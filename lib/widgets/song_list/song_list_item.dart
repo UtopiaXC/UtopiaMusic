@@ -1,11 +1,17 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:utopia_music/models/song.dart';
 import 'package:utopia_music/generated/l10n.dart';
 import 'package:utopia_music/providers/player_provider.dart';
 import 'package:utopia_music/providers/settings_provider.dart';
+import 'package:utopia_music/theme/fluent_theme.dart';
+import 'package:utopia_music/utils/platform_utils.dart';
+import 'package:utopia_music/widgets/common/auto_scroll_text.dart';
 import 'package:utopia_music/widgets/common/cached_cover_image.dart';
 import 'package:utopia_music/widgets/common/liquid_glass_container.dart';
+import 'package:utopia_music/widgets/fluent/fluent_context_menu.dart';
+import 'package:utopia_music/widgets/fluent/fluent_widgets.dart';
 import 'package:utopia_music/widgets/song_list/add_to_playlist_sheet.dart';
 import 'package:utopia_music/widgets/video/video_detail.dart';
 import 'package:utopia_music/widgets/player/dialogs/play_options_sheet.dart';
@@ -59,36 +65,30 @@ class SongListItem extends StatelessWidget {
   }
 
   void _showAddToLocalPlaylistSheet(BuildContext context) {
-    showModalBottomSheet(
+    showAdaptiveSheetOrDialog(
       context: context,
-      isScrollControlled: true,
+      desktopTitle: S.of(context).weight_song_list_add_to_local,
+      maxWidth: 460,
+      maxHeight: 520,
       builder: (context) => AddToPlaylistSheet(song: song),
     );
   }
 
-  void _handleTap(BuildContext context) {
-    FocusScope.of(context).unfocus();
-    final settingsProvider = Provider.of<SettingsProvider>(
-      context,
-      listen: false,
-    );
-    final playerProvider = Provider.of<PlayerProvider>(context, listen: false);
-
-    if (settingsProvider.quickPlay) {
-      if (playerProvider.playlist.isEmpty || playerProvider.currentSong == null) {
-        playerProvider.setPlaylistAndPlay(contextList, song);
-        onPlayAction?.call();
-      } else {
-        PlayOptionsSheet.executeOrShow(
-          context: context,
-          song: song,
+  void _openVideoDetail(BuildContext context) {
+    if (PlatformUtils.isDesktop || FluentTheme.isFluent(context)) {
+      showAdaptiveSheetOrDialog(
+        context: context,
+        desktopTitle: song.title,
+        maxWidth: 760,
+        maxHeight: 680,
+        builder: (context) => VideoDetailPage(
+          bvid: song.bvid,
+          simplified: false,
           contextList: contextList,
-          onPlayAction: onPlayAction,
-        );
-      }
+        ),
+      );
       return;
     }
-
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
@@ -107,7 +107,9 @@ class SongListItem extends StatelessWidget {
             maxChildSize: 0.95,
             builder: (context, scrollController) {
               return ClipRRect(
-                borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
+                borderRadius: const BorderRadius.vertical(
+                  top: Radius.circular(16),
+                ),
                 child: VideoDetailPage(
                   bvid: song.bvid,
                   simplified: true,
@@ -120,6 +122,117 @@ class SongListItem extends StatelessWidget {
         ],
       ),
     );
+  }
+
+  void _showContextMenu(BuildContext context, Offset globalPosition) {
+    final playerProvider = Provider.of<PlayerProvider>(context, listen: false);
+    final items = <FluentContextMenuEntry>[
+      FluentContextMenuItem(
+        icon: Icons.play_arrow_rounded,
+        label: S.of(context).desktop_context_play_now,
+        onTap: () {
+          playerProvider.setPlaylistAndPlay(contextList, song);
+          onPlayAction?.call();
+        },
+      ),
+      FluentContextMenuItem(
+        icon: Icons.playlist_play_rounded,
+        label: S.of(context).desktop_context_play_next,
+        onTap: () => playerProvider.insertNext(song),
+      ),
+      FluentContextMenuItem(
+        icon: Icons.queue_music_rounded,
+        label: S.of(context).desktop_context_add_queue,
+        onTap: () => playerProvider.addToEnd(song),
+      ),
+      const FluentContextMenuDivider(),
+      FluentContextMenuItem(
+        icon: Icons.playlist_add_outlined,
+        label: S.of(context).weight_song_list_add_to_local,
+        onTap: () => _showAddToLocalPlaylistSheet(context),
+      ),
+      FluentContextMenuItem(
+        icon: Icons.info_outline_rounded,
+        label: S.of(context).desktop_context_view_detail,
+        onTap: () => _openVideoDetail(context),
+      ),
+      FluentContextMenuItem(
+        icon: Icons.link_rounded,
+        label: S.of(context).desktop_context_copy_link,
+        onTap: () {
+          Clipboard.setData(
+            ClipboardData(text: 'https://www.bilibili.com/video/${song.bvid}'),
+          );
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(S.of(context).desktop_context_copied),
+              duration: const Duration(seconds: 2),
+            ),
+          );
+        },
+      ),
+    ];
+
+    if (menuItems != null && menuItems!.isNotEmpty && onMenuSelected != null) {
+      items.add(const FluentContextMenuDivider());
+      for (final entry in menuItems!) {
+        if (entry is PopupMenuItem<String> && entry.value != null) {
+          final val = entry.value!;
+          String label = val;
+          final child = entry.child;
+          if (child is Text && child.data != null) {
+            label = child.data!;
+          } else if (child is Row) {
+            for (final w in child.children) {
+              if (w is Text && w.data != null) {
+                label = w.data!;
+                break;
+              }
+            }
+          }
+          items.add(
+            FluentContextMenuItem(
+              icon: Icons.more_horiz,
+              label: label,
+              onTap: () => onMenuSelected!(val),
+            ),
+          );
+        }
+      }
+    }
+
+    showFluentContextMenu(
+      context: context,
+      globalPosition: globalPosition,
+      items: items,
+    );
+  }
+
+  void _handleTap(BuildContext context) {
+    FocusScope.of(context).unfocus();
+    final settingsProvider = Provider.of<SettingsProvider>(
+      context,
+      listen: false,
+    );
+    final playerProvider = Provider.of<PlayerProvider>(context, listen: false);
+
+    if (settingsProvider.quickPlay) {
+      if (playerProvider.playlist.isEmpty ||
+          playerProvider.currentSong == null) {
+        playerProvider.setPlaylistAndPlay(contextList, song);
+        onPlayAction?.call();
+      } else {
+        PlayOptionsSheet.executeOrShow(
+          context: context,
+          song: song,
+          contextList: contextList,
+          onPlayAction: onPlayAction,
+        );
+      }
+      return;
+    }
+
+    _openVideoDetail(context);
   }
 
   String _formatDuration(int seconds) {
@@ -198,10 +311,12 @@ class SongListItem extends StatelessWidget {
     final colorScheme = theme.colorScheme;
     final hasStats = song.viewCount != null || song.danmakuCount != null;
 
-    return LiquidGlassSurface(
-      fallbackColor: colorScheme.surfaceContainerLow,
-      borderRadius: BorderRadius.circular(12),
-      child: InkWell(
+    return GestureDetector(
+      onSecondaryTapDown: (d) => _showContextMenu(context, d.globalPosition),
+      child: LiquidGlassSurface(
+        fallbackColor: colorScheme.surfaceContainerLow,
+        borderRadius: BorderRadius.circular(12),
+        child: InkWell(
         borderRadius: BorderRadius.circular(12),
         onTap: () => _handleTap(context),
         child: Column(
@@ -349,6 +464,7 @@ class SongListItem extends StatelessWidget {
           ],
         ),
       ),
+      ),
     );
   }
 
@@ -380,14 +496,12 @@ class SongListItem extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.center,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                song.title,
+              AutoScrollText(
+                text: song.title,
                 style: const TextStyle(
                   fontSize: 16,
                   fontWeight: FontWeight.w500,
                 ),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
               ),
               const SizedBox(height: 4),
               Text(
@@ -409,34 +523,40 @@ class SongListItem extends StatelessWidget {
 
     if (isCard) {
       final primaryColor = Theme.of(context).colorScheme.primary;
-      return LiquidGlassSurface(
-        margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-        borderRadius: BorderRadius.circular(14),
-        fallbackColor: Theme.of(context).colorScheme.surface,
-        fallbackBorder: Border.all(
-          color: primaryColor.withValues(alpha: 0.15),
-          width: 0.5,
-        ),
-        fallbackShadow: [
-          BoxShadow(
-            color: primaryColor.withValues(alpha: 0.08),
-            blurRadius: 8,
-            offset: const Offset(0, 2),
-          ),
-        ],
-        child: InkWell(
+      return GestureDetector(
+        onSecondaryTapDown: (d) => _showContextMenu(context, d.globalPosition),
+        child: LiquidGlassSurface(
+          margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
           borderRadius: BorderRadius.circular(14),
-          onTap: () => _handleTap(context),
-          child: Padding(padding: const EdgeInsets.all(12), child: content),
+          fallbackColor: Theme.of(context).colorScheme.surface,
+          fallbackBorder: Border.all(
+            color: primaryColor.withValues(alpha: 0.15),
+            width: 0.5,
+          ),
+          fallbackShadow: [
+            BoxShadow(
+              color: primaryColor.withValues(alpha: 0.08),
+              blurRadius: 8,
+              offset: const Offset(0, 2),
+            ),
+          ],
+          child: InkWell(
+            borderRadius: BorderRadius.circular(14),
+            onTap: () => _handleTap(context),
+            child: Padding(padding: const EdgeInsets.all(12), child: content),
+          ),
         ),
       );
     }
 
-    return InkWell(
-      onTap: () => _handleTap(context),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-        child: content,
+    return GestureDetector(
+      onSecondaryTapDown: (d) => _showContextMenu(context, d.globalPosition),
+      child: InkWell(
+        onTap: () => _handleTap(context),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+          child: content,
+        ),
       ),
     );
   }

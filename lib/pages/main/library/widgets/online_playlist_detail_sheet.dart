@@ -6,8 +6,11 @@ import 'package:utopia_music/providers/library_provider.dart';
 import 'package:utopia_music/providers/player_provider.dart';
 import 'package:utopia_music/services/database_service.dart';
 import 'package:utopia_music/services/download_manager.dart';
+import 'package:utopia_music/theme/fluent_theme.dart';
+import 'package:utopia_music/utils/platform_utils.dart';
 import 'package:utopia_music/widgets/common/liquid_glass_container.dart';
 import 'package:utopia_music/widgets/common/liquid_glass_switch.dart';
+import 'package:utopia_music/widgets/fluent/fluent_widgets.dart';
 import 'package:utopia_music/widgets/song_list/song_list.dart';
 import 'package:utopia_music/generated/l10n.dart';
 import 'package:utopia_music/connection/video/library.dart';
@@ -251,9 +254,11 @@ class _OnlinePlaylistDetailSheetState extends State<OnlinePlaylistDetailSheet> {
   Future<void> _handleEdit() async {
     if (_isActuallyCollection) return;
 
-    await showModalBottomSheet(
+    await showAdaptiveSheetOrDialog(
       context: context,
-      isScrollControlled: true,
+      desktopTitle: S.of(context).pages_library_playlist_edit,
+      maxWidth: 460,
+      maxHeight: 360,
       builder: (context) => _BilibiliPlaylistEditSheet(
         mediaId: int.parse(_currentPlaylistInfo.id),
         initialTitle: _currentPlaylistInfo.title,
@@ -345,6 +350,240 @@ class _OnlinePlaylistDetailSheetState extends State<OnlinePlaylistDetailSheet> {
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
+    final isDesktop =
+        PlatformUtils.isDesktop || FluentTheme.isFluent(context);
+
+    Widget buildBody(ScrollController? scrollController) {
+      return Column(
+        children: [
+          Stack(
+            children: [
+              Padding(
+                padding: const EdgeInsets.all(16.0),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Container(
+                      width: 100,
+                      height: 100,
+                      decoration: BoxDecoration(
+                        color: colorScheme.surfaceContainerHighest,
+                        borderRadius: BorderRadius.circular(8),
+                        image: _currentPlaylistInfo.coverUrl.isNotEmpty
+                            ? DecorationImage(
+                                image: NetworkImage(
+                                  _currentPlaylistInfo.coverUrl,
+                                ),
+                                fit: BoxFit.cover,
+                              )
+                            : null,
+                      ),
+                      child: Stack(
+                        children: [
+                          if (_currentPlaylistInfo.coverUrl.isEmpty)
+                            Center(
+                              child: Icon(
+                                Icons.music_note,
+                                size: 48,
+                                color: colorScheme.onSurfaceVariant,
+                              ),
+                            ),
+                          Positioned(
+                            right: 4,
+                            bottom: 4,
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 4,
+                                vertical: 2,
+                              ),
+                              decoration: BoxDecoration(
+                                color: Colors.black.withValues(alpha: 0.6),
+                                borderRadius: BorderRadius.circular(4),
+                              ),
+                              child: Text(
+                                '${_currentPlaylistInfo.count}',
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 16),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            _currentPlaylistInfo.title,
+                            style: Theme.of(context).textTheme.titleLarge,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          const SizedBox(height: 8),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 2,
+                            ),
+                            decoration: BoxDecoration(
+                              color: colorScheme.secondaryContainer,
+                              borderRadius: BorderRadius.circular(4),
+                            ),
+                            child: Text(
+                              '${_currentPlaylistInfo.count}${S.of(context).common_count_of_songs}',
+                              style: Theme.of(context).textTheme.bodySmall
+                                  ?.copyWith(
+                                    color: colorScheme.onSecondaryContainer,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    if (!isDesktop) const SizedBox(width: 40),
+                  ],
+                ),
+              ),
+              if (!isDesktop)
+                Positioned(
+                  top: 8,
+                  right: 8,
+                  child: IconButton(
+                    icon: const Icon(Icons.close),
+                    onPressed: () => Navigator.pop(context),
+                  ),
+                ),
+            ],
+          ),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16.0),
+            child: Row(
+              children: [
+                Expanded(
+                  child: FilledButton.icon(
+                    onPressed: _handlePlay,
+                    icon: const Icon(Icons.play_arrow),
+                    label: Text(S.of(context).common_play),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: FilledButton.tonalIcon(
+                    onPressed: _handleClone,
+                    icon: const Icon(Icons.save_alt),
+                    label: const Text('克隆'),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                if (!_isActuallyCollection && !_isMultiPart) ...[
+                  IconButton.filledTonal(
+                    onPressed: _handleEdit,
+                    icon: const Icon(Icons.edit),
+                    tooltip: S.of(context).pages_library_playlist_edit,
+                  ),
+                  const SizedBox(width: 8),
+                ],
+                IconButton.filledTonal(
+                  onPressed: _handleDownload,
+                  icon: const Icon(Icons.download),
+                  tooltip: S.of(context).common_download,
+                ),
+              ],
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: 16.0,
+              vertical: 8.0,
+            ),
+            child: Row(
+              children: [
+                const Expanded(child: Divider()),
+                const SizedBox(width: 8),
+                Material(
+                  color: Colors.transparent,
+                  child: InkWell(
+                    onTap: _toggleSortOrder,
+                    borderRadius: BorderRadius.circular(20),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 4,
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            _isDescending
+                                ? Icons.arrow_downward
+                                : Icons.arrow_upward,
+                            size: 18,
+                            color: colorScheme.primary,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Expanded(
+            child: _isLoading
+                ? const Center(child: CircularProgressIndicator())
+                : _displaySongs.isEmpty
+                ? Center(
+                    child: Text(
+                      S.of(context).pages_library_playlist_empty,
+                    ),
+                  )
+                : SongList(
+                    songs: _displaySongs,
+                    scrollController: scrollController,
+                    hasMore: false,
+                    showFooter: false,
+                    followGlobalStyle: false,
+                    useCardStyle: false,
+                    onPlayAction: () {
+                      Navigator.pop(context);
+                    },
+                    itemMenuItems: [
+                      if (!_isActuallyCollection)
+                        PopupMenuItem(
+                          value: 'remove',
+                          child: Row(
+                            children: [
+                              const Icon(Icons.delete_outline, size: 20),
+                              const SizedBox(width: 12),
+                              Text(
+                                S
+                                    .of(context)
+                                    .pages_library_online_remove_video,
+                              ),
+                            ],
+                          ),
+                        ),
+                    ],
+                    onItemMenuSelected: (value, song) {
+                      if (value == 'remove') {
+                        _handleRemoveSong(song);
+                      }
+                    },
+                  ),
+          ),
+        ],
+      );
+    }
+
+    if (isDesktop) {
+      return Material(type: MaterialType.transparency, child: buildBody(null));
+    }
 
     return DraggableScrollableSheet(
       initialChildSize: 0.9,
@@ -354,238 +593,7 @@ class _OnlinePlaylistDetailSheetState extends State<OnlinePlaylistDetailSheet> {
         return LiquidGlassSheetSurface(
           fallbackColor: colorScheme.surface,
           borderRadius: const BorderRadius.vertical(top: Radius.circular(22)),
-          child: Column(
-            children: [
-              Stack(
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.all(16.0),
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Container(
-                          width: 100,
-                          height: 100,
-                          decoration: BoxDecoration(
-                            color: colorScheme.surfaceContainerHighest,
-                            borderRadius: BorderRadius.circular(8),
-                            image: _currentPlaylistInfo.coverUrl.isNotEmpty
-                                ? DecorationImage(
-                                    image: NetworkImage(
-                                      _currentPlaylistInfo.coverUrl,
-                                    ),
-                                    fit: BoxFit.cover,
-                                  )
-                                : null,
-                          ),
-                          child: Stack(
-                            children: [
-                              if (_currentPlaylistInfo.coverUrl.isEmpty)
-                                Center(
-                                  child: Icon(
-                                    Icons.music_note,
-                                    size: 48,
-                                    color: colorScheme.onSurfaceVariant,
-                                  ),
-                                ),
-                              Positioned(
-                                right: 4,
-                                bottom: 4,
-                                child: Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 4,
-                                    vertical: 2,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: Colors.black.withValues(alpha: 0.6),
-                                    borderRadius: BorderRadius.circular(4),
-                                  ),
-                                  child: Text(
-                                    '${_currentPlaylistInfo.count}',
-                                    style: const TextStyle(
-                                      color: Colors.white,
-                                      fontSize: 10,
-                                      fontWeight: FontWeight.bold,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(width: 16),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                _currentPlaylistInfo.title,
-                                style: Theme.of(context).textTheme.titleLarge,
-                                maxLines: 2,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                              const SizedBox(height: 8),
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 8,
-                                  vertical: 2,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: colorScheme.secondaryContainer,
-                                  borderRadius: BorderRadius.circular(4),
-                                ),
-                                child: Text(
-                                  '${_currentPlaylistInfo.count}${S.of(context).common_count_of_songs}',
-                                  style: Theme.of(context).textTheme.bodySmall
-                                      ?.copyWith(
-                                        color: colorScheme.onSecondaryContainer,
-                                        fontWeight: FontWeight.bold,
-                                      ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(width: 40),
-                      ],
-                    ),
-                  ),
-                  Positioned(
-                    top: 8,
-                    right: 8,
-                    child: IconButton(
-                      icon: const Icon(Icons.close),
-                      onPressed: () => Navigator.pop(context),
-                    ),
-                  ),
-                ],
-              ),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16.0),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: FilledButton.icon(
-                        onPressed: _handlePlay,
-                        icon: const Icon(Icons.play_arrow),
-                        label: Text(S.of(context).common_play),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: FilledButton.tonalIcon(
-                        onPressed: _handleClone,
-                        icon: const Icon(Icons.save_alt),
-                        label: const Text('克隆'),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    if (!_isActuallyCollection && !_isMultiPart) ...[
-                      IconButton.filledTonal(
-                        onPressed: _handleEdit,
-                        icon: const Icon(Icons.edit),
-                        tooltip: S.of(context).pages_library_playlist_edit,
-                      ),
-                      const SizedBox(width: 8),
-                    ],
-                    IconButton.filledTonal(
-                      onPressed: _handleDownload,
-                      icon: const Icon(Icons.download),
-                      tooltip: S.of(context).common_download,
-                    ),
-                  ],
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 16.0,
-                  vertical: 8.0,
-                ),
-                child: Row(
-                  children: [
-                    const Expanded(child: Divider()),
-                    const SizedBox(width: 8),
-                    Material(
-                      color: Colors.transparent,
-                      child: InkWell(
-                        onTap: _toggleSortOrder,
-                        borderRadius: BorderRadius.circular(20),
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 8,
-                            vertical: 4,
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(
-                                _isDescending
-                                    ? Icons.arrow_downward
-                                    : Icons.arrow_upward,
-                                size: 18,
-                                color: colorScheme.primary,
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              Expanded(
-                child: _isLoading
-                    ? const Center(child: CircularProgressIndicator())
-                    : _displaySongs.isEmpty
-                    ? GestureDetector(
-                        behavior: HitTestBehavior.translucent,
-                        onVerticalDragUpdate: (details) {
-                          if (details.primaryDelta! > 10) {
-                            Navigator.pop(context);
-                          }
-                        },
-                        child: Center(
-                          child: Text(
-                            S.of(context).pages_library_playlist_empty,
-                          ),
-                        ),
-                      )
-                    : SongList(
-                        songs: _displaySongs,
-                        scrollController: scrollController,
-                        hasMore: false,
-                        showFooter: false,
-                        followGlobalStyle: false,
-                        useCardStyle: false,
-                        onPlayAction: () {
-                          Navigator.pop(context);
-                        },
-                        itemMenuItems: [
-                          if (!_isActuallyCollection)
-                            PopupMenuItem(
-                              value: 'remove',
-                              child: Row(
-                                children: [
-                                  const Icon(Icons.delete_outline, size: 20),
-                                  const SizedBox(width: 12),
-                                  Text(
-                                    S
-                                        .of(context)
-                                        .pages_library_online_remove_video,
-                                  ),
-                                ],
-                              ),
-                            ),
-                        ],
-                        onItemMenuSelected: (value, song) {
-                          if (value == 'remove') {
-                            _handleRemoveSong(song);
-                          }
-                        },
-                      ),
-              ),
-            ],
-          ),
+          child: buildBody(scrollController),
         );
       },
     );

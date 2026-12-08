@@ -1,8 +1,8 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:just_audio/just_audio.dart';
-import 'package:marquee/marquee.dart';
 import 'package:provider/provider.dart';
+import 'package:utopia_music/widgets/common/auto_scroll_text.dart';
 import 'package:utopia_music/models/live_room.dart';
 import 'package:utopia_music/models/song.dart';
 import 'package:utopia_music/providers/player_provider.dart';
@@ -733,62 +733,17 @@ class _FullPlayerPageState extends State<FullPlayerPage> {
                               children: [
                                 SizedBox(
                                   height: 24,
-                                  child: LayoutBuilder(
-                                    builder: (context, constraints) {
-                                      final textStyle = TextStyle(
-                                        fontSize: 16,
-                                        fontWeight: FontWeight.bold,
-                                        color: themeData
-                                            .textTheme
-                                            .bodyLarge
-                                            ?.color,
-                                      );
-                                      final textPainter = TextPainter(
-                                        text: TextSpan(
-                                          text: widget.song.title,
-                                          style: textStyle,
-                                        ),
-                                        textDirection: TextDirection.ltr,
-                                        maxLines: 1,
-                                      )..layout();
-
-                                      if (textPainter.width >
-                                              constraints.maxWidth &&
-                                          constraints.maxWidth > 0) {
-                                        return RepaintBoundary(
-                                          child: ClipRect(
-                                            child: Marquee(
-                                              text: widget.song.title,
-                                              style: textStyle,
-                                              scrollAxis: Axis.horizontal,
-                                              crossAxisAlignment:
-                                                  CrossAxisAlignment.center,
-                                              blankSpace: 20.0,
-                                              velocity: 30.0,
-                                              pauseAfterRound: const Duration(
-                                                seconds: 1,
-                                              ),
-                                              startPadding: 0.0,
-                                              accelerationDuration:
-                                                  const Duration(seconds: 1),
-                                              accelerationCurve: Curves.linear,
-                                              decelerationDuration:
-                                                  const Duration(
-                                                    milliseconds: 500,
-                                                  ),
-                                              decelerationCurve: Curves.easeOut,
-                                            ),
-                                          ),
-                                        );
-                                      }
-                                      return Text(
-                                        widget.song.title,
-                                        style: textStyle,
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        textAlign: TextAlign.center,
-                                      );
-                                    },
+                                  child: AutoScrollText(
+                                    text: widget.song.title,
+                                    textAlign: TextAlign.center,
+                                    style: TextStyle(
+                                      fontSize: 16,
+                                      fontWeight: FontWeight.bold,
+                                      color: themeData
+                                          .textTheme
+                                          .bodyLarge
+                                          ?.color,
+                                    ),
                                   ),
                                 ),
                                 GestureDetector(

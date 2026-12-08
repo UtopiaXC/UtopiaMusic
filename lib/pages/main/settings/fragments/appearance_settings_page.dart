@@ -10,7 +10,9 @@ import 'package:utopia_music/providers/library_provider.dart';
 import 'package:utopia_music/providers/discover_provider.dart';
 import 'package:utopia_music/pages/main/library/widgets/playlist_category_widget.dart';
 import 'package:utopia_music/pages/main/settings/widgets/settings_widgets.dart';
+import 'package:utopia_music/theme/fluent_theme.dart';
 import 'package:utopia_music/widgets/common/liquid_glass_switch.dart';
+import 'package:utopia_music/widgets/fluent/fluent_widgets.dart';
 import 'package:utopia_music/generated/l10n.dart';
 
 class AppearanceSettingsPage extends StatelessWidget {
@@ -28,6 +30,8 @@ class AppearanceSettingsPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final settingsProvider = Provider.of<SettingsProvider>(context);
+    final bool isDesktopUi = FluentTheme.isFluent(context);
+    final bool isZh = Localizations.localeOf(context).languageCode == 'zh';
 
     final listView = ListView(
       padding: const EdgeInsets.symmetric(vertical: 16.0),
@@ -35,7 +39,26 @@ class AppearanceSettingsPage extends StatelessWidget {
         SettingsGroup(
           title: S.of(context).pages_settings_appearance_global,
           children: [
-            _buildThemeModeItem(context, settingsProvider),
+            _buildThemeModeItem(context, settingsProvider, isDesktopUi),
+            if (isDesktopUi) ...[
+              _buildDesktopNavPositionItem(context, settingsProvider),
+              _buildDesktopUiScaleItem(context, settingsProvider),
+            ],
+            LiquidGlassSwitchListTile(
+              secondary: isDesktopUi
+                  ? const Icon(Icons.layers_outlined, size: 20)
+                  : null,
+              title: Text(isZh ? '旧版 UI' : 'Classic UI'),
+              subtitle: Text(
+                isZh
+                    ? '使用旧版 B 站频道发现页，关闭则使用默认音乐播放器布局'
+                    : 'Use classic Bilibili-style Discover layout instead of the default Music Player layout',
+              ),
+              value: !settingsProvider.enableMusicPlayerMode,
+              onChanged: (bool value) {
+                settingsProvider.setEnableMusicPlayerMode(!value);
+              },
+            ),
             if (_isAndroid) _buildMonetColorItem(context, settingsProvider),
             _buildColorItem(context, settingsProvider),
             _buildSongListStyleItem(context, settingsProvider),
@@ -69,29 +92,22 @@ class AppearanceSettingsPage extends StatelessWidget {
             ),
           ],
         ),
-        SettingsGroup(
-          title: S.of(context).pages_settings_appearance_experimental,
-          children: [
-            LiquidGlassSwitchListTile(
-              title: Text(S.of(context).pages_settings_appearance_liquid_glass),
-              subtitle: Text(
-                S.of(context).pages_settings_appearance_liquid_glass_desc,
+        if (!isDesktopUi)
+          SettingsGroup(
+            title: S.of(context).pages_settings_appearance_experimental,
+            children: [
+              LiquidGlassSwitchListTile(
+                title: Text(
+                  S.of(context).pages_settings_appearance_liquid_glass,
+                ),
+                subtitle: Text(
+                  S.of(context).pages_settings_appearance_liquid_glass_desc,
+                ),
+                value: settingsProvider.enableLiquidGlass,
+                onChanged: settingsProvider.setEnableLiquidGlass,
               ),
-              value: settingsProvider.enableLiquidGlass,
-              onChanged: settingsProvider.setEnableLiquidGlass,
-            ),
-            LiquidGlassSwitchListTile(
-              title: Text(
-                S.of(context).pages_settings_appearance_music_player_mode,
-              ),
-              subtitle: Text(
-                S.of(context).pages_settings_appearance_music_player_mode_desc,
-              ),
-              value: settingsProvider.enableMusicPlayerMode,
-              onChanged: settingsProvider.setEnableMusicPlayerMode,
-            ),
-          ],
-        ),
+            ],
+          ),
       ],
     );
 
@@ -102,7 +118,35 @@ class AppearanceSettingsPage extends StatelessWidget {
     );
   }
 
-  Widget _buildThemeModeItem(BuildContext context, SettingsProvider provider) {
+  Widget _buildThemeModeItem(
+    BuildContext context,
+    SettingsProvider provider,
+    bool isDesktopUi,
+  ) {
+    if (isDesktopUi) {
+      return ListTile(
+        leading: const Icon(Icons.contrast_outlined, size: 20),
+        title: Text(S.of(context).pages_settings_appearance_dark_mode),
+        trailing: FluentSegmentedControl<ThemeMode>(
+          value: provider.themeMode,
+          onChanged: provider.setThemeMode,
+          items: [
+            FluentSegmentItem(
+              value: ThemeMode.system,
+              label: S.of(context).pages_settings_appearance_dark_mode_system,
+            ),
+            FluentSegmentItem(
+              value: ThemeMode.light,
+              label: S.of(context).pages_settings_appearance_dark_mode_light,
+            ),
+            FluentSegmentItem(
+              value: ThemeMode.dark,
+              label: S.of(context).pages_settings_appearance_dark_mode_dark,
+            ),
+          ],
+        ),
+      );
+    }
     return ListTile(
       title: Text(S.of(context).pages_settings_appearance_dark_mode),
       trailing: DropdownButton<ThemeMode>(
@@ -130,6 +174,78 @@ class AppearanceSettingsPage extends StatelessWidget {
         onChanged: (value) {
           if (value != null) provider.setThemeMode(value);
         },
+      ),
+    );
+  }
+
+  Widget _buildDesktopNavPositionItem(
+    BuildContext context,
+    SettingsProvider provider,
+  ) {
+    return ListTile(
+      leading: const Icon(Icons.view_sidebar_outlined, size: 20),
+      title: Text(S.of(context).desktop_nav_position),
+      subtitle: Text(S.of(context).desktop_nav_position_desc),
+      trailing: FluentSegmentedControl<DesktopNavPosition>(
+        value: provider.desktopNavPosition,
+        onChanged: provider.setDesktopNavPosition,
+        items: [
+          FluentSegmentItem(
+            value: DesktopNavPosition.side,
+            icon: Icons.dock_outlined,
+            label: S.of(context).desktop_nav_position_side,
+          ),
+          FluentSegmentItem(
+            value: DesktopNavPosition.top,
+            icon: Icons.web_asset_outlined,
+            label: S.of(context).desktop_nav_position_top,
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildDesktopUiScaleItem(
+    BuildContext context,
+    SettingsProvider provider,
+  ) {
+    final pct = (provider.desktopUiScale * 100).round();
+    return ListTile(
+      leading: const Icon(Icons.zoom_in_outlined, size: 20),
+      title: Text(S.of(context).desktop_ui_scale),
+      subtitle: Text(S.of(context).desktop_ui_scale_desc),
+      trailing: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          SizedBox(
+            width: 130,
+            child: Slider(
+              value: provider.desktopUiScale,
+              min: 0.8,
+              max: 1.5,
+              divisions: 14,
+              onChanged: provider.setDesktopUiScale,
+            ),
+          ),
+          SizedBox(
+            width: 44,
+            child: Text(
+              '$pct%',
+              textAlign: TextAlign.right,
+              style: const TextStyle(
+                fontSize: 12.5,
+                fontFeatures: [FontFeature.tabularFigures()],
+              ),
+            ),
+          ),
+          const SizedBox(width: 8),
+          FluentButton(
+            onPressed: (provider.desktopUiScale - 1.0).abs() < 0.01
+                ? null
+                : () => provider.setDesktopUiScale(1.0),
+            child: Text(S.of(context).desktop_ui_scale_reset),
+          ),
+        ],
       ),
     );
   }

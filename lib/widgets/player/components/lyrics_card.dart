@@ -1,8 +1,8 @@
 import 'dart:async';
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:utopia_music/connection/live/live_danmaku_service.dart';
-import 'package:utopia_music/connection/subtitles/danmaku_api.dart';
 import 'package:utopia_music/connection/subtitles/subtitle_api.dart';
 import 'package:utopia_music/connection/video/video_detail.dart';
 import 'package:utopia_music/models/danmaku.dart' as model;
@@ -11,6 +11,10 @@ import 'package:utopia_music/models/song.dart';
 import 'package:utopia_music/providers/auth_provider.dart';
 import 'package:utopia_music/providers/player_provider.dart';
 import 'package:utopia_music/providers/settings_provider.dart';
+import 'package:utopia_music/services/danmaku/danmaku_service.dart';
+import 'package:utopia_music/theme/fluent_theme.dart';
+import 'package:utopia_music/utils/platform_utils.dart';
+import 'package:utopia_music/widgets/fluent/fluent_widgets.dart';
 import 'package:utopia_music/widgets/player/components/player_controls.dart';
 import 'package:just_audio/just_audio.dart';
 import 'package:scrollable_positioned_list/scrollable_positioned_list.dart';
@@ -27,11 +31,13 @@ class _MergedDanmaku {
   String content;
   double time;
   int count;
+  String userHash;
 
   _MergedDanmaku({
     required this.content,
     required this.time,
     required this.count,
+    this.userHash = '',
   });
 }
 
@@ -84,12 +90,16 @@ class LyricsPage extends StatefulWidget {
   final Song? song;
   final VoidCallback onBack;
   final VoidCallback onPlaylist;
+  final bool showControls;
+  final bool showBackButton;
 
   const LyricsPage({
     super.key,
     this.song,
     required this.onBack,
     required this.onPlaylist,
+    this.showControls = true,
+    this.showBackButton = true,
   });
 
   @override
@@ -102,9 +112,10 @@ class _LyricsPageState extends State<LyricsPage>
   double _dragValue = 0.0;
   late TabController _tabController;
   final SubtitleApi _subtitleApi = SubtitleApi();
-  final DanmakuApi _danmakuApi = DanmakuApi();
   final VideoDetailApi _videoDetailApi = VideoDetailApi();
   final LiveDanmakuService _liveDanmakuService = LiveDanmakuService();
+  final DanmakuService _danmakuService = DanmakuService();
+  static const double _danmakuDurationSeconds = 8.0;
 
   // Subtitle state
   SubtitleResult? _subtitleResult;
@@ -114,6 +125,7 @@ class _LyricsPageState extends State<LyricsPage>
 
   // Danmaku state
   List<model.DanmakuItem> _rawDanmakus = [];
+  List<model.DanmakuItem> _filteredDanmakus = [];
   final List<LiveDanmakuMessage> _liveMessages = [];
   bool _isLoadingDanmaku = false;
   bool _hasDanmaku = false;
@@ -190,27 +202,78 @@ class _LyricsPageState extends State<LyricsPage>
         _isLoadingDanmaku = false;
       });
       if (playerProvider.isPlaying && _danmakuController != null) {
-        _danmakuController!.addDanmaku(
-          DanmakuContentItem(
-            msg.content,
-            color: Color(msg.color | 0xFF000000),
-            type: msg.mode == 4
-                ? DanmakuItemType.bottom
-                : (msg.mode == 5
-                      ? DanmakuItemType.top
-                      : DanmakuItemType.scroll),
-          ),
-        );
+        final shouldSkip =
+            _danmakuService.mergeSameOnScreen &&
+            _hasActiveOnScreenText(_danmakuController!, msg.content.trim());
+        if (!shouldSkip) {
+          _danmakuController!.addDanmaku(
+            DanmakuContentItem(
+              msg.content,
+              color: Color(msg.color | 0xFF000000),
+              type: msg.mode == 4
+                  ? DanmakuItemType.bottom
+                  : (msg.mode == 5
+                        ? DanmakuItemType.top
+                        : DanmakuItemType.scroll),
+            ),
+          );
+        }
       }
     });
 
     settingsProvider.addListener(_updateWakelock);
+    _danmakuService.addListener(_onDanmakuFiltersChanged);
 
     WidgetsBinding.instance.addPostFrameCallback((_) => _updateWakelock());
   }
 
+  void _onDanmakuFiltersChanged() {
+    if (!mounted) return;
+    _applyDanmakuFilters();
+    _danmakuController?.updateOption(_buildDanmakuOption());
+    if (_tabController.index == 1 && !_isLiveMode) {
+      final posSec =
+          Provider.of<PlayerProvider>(
+            context,
+            listen: false,
+          ).player.position.inMilliseconds /
+          1000.0;
+      _resetDanmakuCursor(posSec, seedActive: true);
+    }
+  }
+
+  void _applyDanmakuFilters() {
+    final filtered = _danmakuService.applyFilters(_rawDanmakus);
+    setState(() {
+      _filteredDanmakus = filtered;
+      _hasDanmaku = filtered.isNotEmpty;
+    });
+  }
+
+  DanmakuOption _buildDanmakuOption() {
+    return DanmakuOption(
+      opacity: 0.9,
+      fontSize: 18,
+      area: 0.9,
+      duration: _danmakuDurationSeconds,
+      hideScroll: _danmakuService.blockScroll,
+      hideTop: _danmakuService.blockTop,
+      hideBottom: _danmakuService.blockBottom,
+    );
+  }
+
   void _onTabChanged() {
-    if (mounted) setState(() {});
+    if (!mounted) return;
+    setState(() {});
+    if (_tabController.index == 1 && !_isLiveMode) {
+      final posSec =
+          Provider.of<PlayerProvider>(
+            context,
+            listen: false,
+          ).player.position.inMilliseconds /
+          1000.0;
+      _resetDanmakuCursor(posSec, seedActive: true);
+    }
   }
 
   @override
@@ -218,6 +281,7 @@ class _LyricsPageState extends State<LyricsPage>
     Log.v(_tag, "dispose");
     _tabController.removeListener(_onTabChanged);
     _tabController.dispose();
+    _danmakuService.removeListener(_onDanmakuFiltersChanged);
     _subtitleTimer?.cancel();
     _danmakuTimer?.cancel();
     _danmakuSyncSubscription?.cancel();
@@ -253,6 +317,7 @@ class _LyricsPageState extends State<LyricsPage>
       _hasSubtitles = false;
 
       _rawDanmakus = [];
+      _filteredDanmakus = [];
       _liveMessages.clear();
       _isLoadingDanmaku = true;
       _hasDanmaku = false;
@@ -298,7 +363,12 @@ class _LyricsPageState extends State<LyricsPage>
 
     final playerProvider = Provider.of<PlayerProvider>(context, listen: false);
     if (playerProvider.isPlaying && _danmakuController != null) {
+      final seenLive = <String>{};
       for (final msg in history.take(12)) {
+        final norm = msg.content.trim();
+        if (_danmakuService.mergeSameOnScreen && !seenLive.add(norm)) {
+          continue;
+        }
         _danmakuController!.addDanmaku(
           DanmakuContentItem(
             msg.content,
@@ -328,22 +398,18 @@ class _LyricsPageState extends State<LyricsPage>
     }
 
     final snapshot = _liveMessages.reversed.toList(growable: false);
-    showModalBottomSheet(
+    final isDesktop =
+        PlatformUtils.isDesktop || FluentTheme.isFluent(context);
+    showAdaptiveSheetOrDialog(
       context: context,
-      backgroundColor: Theme.of(context).colorScheme.surface,
-      isScrollControlled: true,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
+      desktopTitle: '${S.of(context).common_danmuku} (${snapshot.length})',
+      maxWidth: 560,
+      maxHeight: 620,
       builder: (context) {
-        return DraggableScrollableSheet(
-          initialChildSize: 0.6,
-          minChildSize: 0.3,
-          maxChildSize: 0.9,
-          expand: false,
-          builder: (context, scrollController) {
-            return Column(
-              children: [
+        Widget buildList(ScrollController? scrollController) {
+          return Column(
+            children: [
+              if (!isDesktop) ...[
                 Container(
                   margin: const EdgeInsets.only(top: 12),
                   width: 40,
@@ -368,29 +434,41 @@ class _LyricsPageState extends State<LyricsPage>
                   ),
                 ),
                 const Divider(height: 1),
-                Expanded(
-                  child: ListView.builder(
-                    controller: scrollController,
-                    itemCount: snapshot.length,
-                    itemBuilder: (context, index) {
-                      final msg = snapshot[index];
-                      return ListTile(
-                        dense: true,
-                        title: Text(msg.content),
-                        subtitle: msg.sender.isNotEmpty
-                            ? Text(
-                                msg.sender,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                              )
-                            : null,
-                      );
-                    },
-                  ),
-                ),
               ],
-            );
-          },
+              Expanded(
+                child: ListView.builder(
+                  controller: scrollController,
+                  itemCount: snapshot.length,
+                  itemBuilder: (context, index) {
+                    final msg = snapshot[index];
+                    return ListTile(
+                      dense: true,
+                      title: Text(msg.content),
+                      subtitle: msg.sender.isNotEmpty
+                          ? Text(
+                              msg.sender,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            )
+                          : null,
+                    );
+                  },
+                ),
+              ),
+            ],
+          );
+        }
+
+        if (isDesktop) {
+          return Material(type: MaterialType.transparency, child: buildList(null));
+        }
+
+        return DraggableScrollableSheet(
+          initialChildSize: 0.6,
+          minChildSize: 0.3,
+          maxChildSize: 0.9,
+          expand: false,
+          builder: (context, scrollController) => buildList(scrollController),
         );
       },
     );
@@ -409,7 +487,9 @@ class _LyricsPageState extends State<LyricsPage>
     _danmakuTimer?.cancel();
 
     final cachedResult = _LyricsCache.getSubtitleResult(currentId);
-    final cachedDanmakus = _LyricsCache.getDanmakus(currentId);
+    final cachedDanmakus =
+        _danmakuService.getCached(song.bvid, song.cid) ??
+        _LyricsCache.getDanmakus(currentId);
 
     if (cachedResult != null) {
       Log.v(_tag, "Using cached subtitle result for $currentId");
@@ -425,14 +505,17 @@ class _LyricsPageState extends State<LyricsPage>
 
     if (cachedDanmakus != null) {
       Log.v(_tag, "Using cached danmakus for $currentId");
+      final filtered = _danmakuService.applyFilters(cachedDanmakus);
       setState(() {
         _rawDanmakus = cachedDanmakus;
-        _hasDanmaku = cachedDanmakus.isNotEmpty;
+        _filteredDanmakus = filtered;
+        _hasDanmaku = filtered.isNotEmpty;
         _isLoadingDanmaku = false;
       });
       if (mounted) {
         _resetDanmakuCursor(
           playerProvider.player.position.inMilliseconds / 1000.0,
+          seedActive: _tabController.index == 1,
         );
       }
     } else {
@@ -443,7 +526,7 @@ class _LyricsPageState extends State<LyricsPage>
       return;
     }
 
-    _subtitleTimer = Timer(const Duration(milliseconds: 300), () async {
+    _subtitleTimer = Timer(const Duration(milliseconds: 200), () async {
       if (!mounted) return;
       if (_currentSongId != currentId) return;
 
@@ -459,11 +542,7 @@ class _LyricsPageState extends State<LyricsPage>
       }
 
       if (cachedDanmakus == null) {
-        _danmakuTimer = Timer(const Duration(milliseconds: 300), () {
-          if (mounted && _currentSongId == currentId) {
-            _loadDanmaku(song, currentId, realCid);
-          }
-        });
+        unawaited(_loadDanmaku(song, currentId, realCid));
       }
     });
   }
@@ -520,12 +599,17 @@ class _LyricsPageState extends State<LyricsPage>
     }
 
     try {
-      final danmakus = await _danmakuApi.getDanmaku(cid);
+      final danmakus = await _danmakuService.loadDanmakus(
+        bvid: song.bvid,
+        cid: cid,
+      );
       if (mounted && _currentSongId == originalId) {
         _LyricsCache.setDanmakus(originalId, danmakus);
+        final filtered = _danmakuService.applyFilters(danmakus);
         setState(() {
           _rawDanmakus = danmakus;
-          _hasDanmaku = danmakus.isNotEmpty;
+          _filteredDanmakus = filtered;
+          _hasDanmaku = filtered.isNotEmpty;
           _isLoadingDanmaku = false;
         });
         if (mounted) {
@@ -535,6 +619,7 @@ class _LyricsPageState extends State<LyricsPage>
                   listen: false,
                 ).player.position.inMilliseconds /
                 1000.0,
+            seedActive: _tabController.index == 1,
           );
         }
       }
@@ -579,12 +664,11 @@ class _LyricsPageState extends State<LyricsPage>
       return;
     }
 
-    showModalBottomSheet(
+    showAdaptiveSheetOrDialog(
       context: context,
-      backgroundColor: Theme.of(context).colorScheme.surface,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
+      desktopTitle: '切换字幕',
+      maxWidth: 440,
+      maxHeight: 480,
       builder: (context) {
         return SafeArea(
           child: Column(
@@ -667,128 +751,40 @@ class _LyricsPageState extends State<LyricsPage>
     }
 
     final playerProvider = Provider.of<PlayerProvider>(context, listen: false);
+    final isZh = Localizations.localeOf(context).languageCode == 'zh';
+    final isDesktop =
+        PlatformUtils.isDesktop || FluentTheme.isFluent(context);
 
-    // Merge duplicate danmaku at the same time
-    final mergedDanmakus = _mergeDuplicateDanmakus(_rawDanmakus);
-
-    showModalBottomSheet(
+    showAdaptiveSheetOrDialog(
       context: context,
-      backgroundColor: Theme.of(context).colorScheme.surface,
-      isScrollControlled: true,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      desktopTitle: isZh
+          ? '弹幕列表 (${_filteredDanmakus.length}/${_rawDanmakus.length})'
+          : 'Danmaku (${_filteredDanmakus.length}/${_rawDanmakus.length})',
+      maxWidth: 600,
+      maxHeight: 640,
+      builder: (sheetCtx) => _DanmakuListDialogContent(
+        rawDanmakus: _rawDanmakus,
+        danmakuService: _danmakuService,
+        mergeDuplicates: _mergeDuplicateDanmakus,
+        formatDuration: _formatDuration,
+        isDesktop: isDesktop,
+        onSeek: (pos) {
+          Navigator.pop(sheetCtx);
+          playerProvider.player.seek(pos);
+        },
+        onOpenFilterSettings: () => _showDanmakuFilterSettings(sheetCtx),
       ),
-      builder: (context) {
-        return DraggableScrollableSheet(
-          initialChildSize: 0.6,
-          minChildSize: 0.3,
-          maxChildSize: 0.9,
-          expand: false,
-          builder: (context, scrollController) {
-            return Column(
-              children: [
-                // Handle
-                Container(
-                  margin: const EdgeInsets.only(top: 12),
-                  width: 40,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: Colors.grey[400],
-                    borderRadius: BorderRadius.circular(2),
-                  ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.all(16.0),
-                  child: Row(
-                    children: [
-                      const Icon(Icons.list),
-                      const SizedBox(width: 12),
-                      Text(
-                        '弹幕列表 (${_rawDanmakus.length})',
-                        style: Theme.of(context).textTheme.titleMedium
-                            ?.copyWith(fontWeight: FontWeight.bold),
-                      ),
-                      if (mergedDanmakus.length != _rawDanmakus.length) ...[
-                        const SizedBox(width: 8),
-                        Text(
-                          '合并后 ${mergedDanmakus.length}',
-                          style: Theme.of(context).textTheme.bodySmall
-                              ?.copyWith(
-                                color: Theme.of(
-                                  context,
-                                ).colorScheme.onSurfaceVariant,
-                              ),
-                        ),
-                      ],
-                    ],
-                  ),
-                ),
-                const Divider(height: 1),
-                Expanded(
-                  child: Scrollbar(
-                    controller: scrollController,
-                    thumbVisibility: false,
-                    interactive: true,
-                    thickness: 6,
-                    radius: const Radius.circular(3),
-                    child: ListView.builder(
-                      controller: scrollController,
-                      itemCount: mergedDanmakus.length,
-                      itemBuilder: (context, index) {
-                        final item = mergedDanmakus[index];
-                        final time = Duration(
-                          milliseconds: (item.time * 1000).toInt(),
-                        );
-                        final timeStr = _formatDuration(time);
+    );
+  }
 
-                        return ListTile(
-                          dense: true,
-                          leading: Text(
-                            timeStr,
-                            style: TextStyle(
-                              color: Theme.of(context).colorScheme.primary,
-                              fontFamily: 'monospace',
-                              fontSize: 13,
-                            ),
-                          ),
-                          title: Row(
-                            children: [
-                              Expanded(
-                                child: Text(
-                                  item.content,
-                                  maxLines: 2,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                              ),
-                              if (item.count > 1) ...[
-                                const SizedBox(width: 8),
-                                Text(
-                                  'x${item.count}',
-                                  style: TextStyle(
-                                    color: Theme.of(
-                                      context,
-                                    ).colorScheme.onSurfaceVariant,
-                                    fontSize: 11,
-                                    fontWeight: FontWeight.w500,
-                                  ),
-                                ),
-                              ],
-                            ],
-                          ),
-                          onTap: () {
-                            Navigator.pop(context);
-                            playerProvider.player.seek(time);
-                          },
-                        );
-                      },
-                    ),
-                  ),
-                ),
-              ],
-            );
-          },
-        );
-      },
+  void _showDanmakuFilterSettings(BuildContext context) {
+    final isZh = Localizations.localeOf(context).languageCode == 'zh';
+    showAdaptiveSheetOrDialog(
+      context: context,
+      desktopTitle: isZh ? '弹幕屏蔽与云同步' : 'Danmaku Filter & Cloud Sync',
+      maxWidth: 520,
+      maxHeight: 600,
+      builder: (_) => _DanmakuFilterSettingsDialog(service: _danmakuService),
     );
   }
 
@@ -799,13 +795,10 @@ class _LyricsPageState extends State<LyricsPage>
     final Map<String, _MergedDanmaku> merged = {};
 
     for (var d in danmakus) {
-      // Use content as key (merge all identical content regardless of time)
-      // Or use time bucket + content for time-sensitive merging
       final key = d.content;
 
       if (merged.containsKey(key)) {
         merged[key]!.count++;
-        // Keep the earliest time
         if (d.time < merged[key]!.time) {
           merged[key]!.time = d.time;
         }
@@ -814,11 +807,11 @@ class _LyricsPageState extends State<LyricsPage>
           content: d.content,
           time: d.time,
           count: 1,
+          userHash: d.userHash,
         );
       }
     }
 
-    // Sort by time
     final result = merged.values.toList();
     result.sort((a, b) => a.time.compareTo(b.time));
     return result;
@@ -830,47 +823,174 @@ class _LyricsPageState extends State<LyricsPage>
     return '$minutes:$seconds';
   }
 
+  DanmakuItemType _mapDanmakuType(int mode) {
+    if (mode == 4) return DanmakuItemType.bottom;
+    if (mode == 5) return DanmakuItemType.top;
+    return DanmakuItemType.scroll;
+  }
+
+  bool _hasActiveOnScreenText(
+    DanmakuController controller,
+    String normalizedText,
+  ) {
+    for (final item in controller.scrollDanmaku) {
+      if (!item.expired && item.content.text.trim() == normalizedText) {
+        return true;
+      }
+    }
+    for (final item in controller.staticDanmaku) {
+      if (!item.expired && item.content.text.trim() == normalizedText) {
+        return true;
+      }
+    }
+    return false;
+  }
+
   void _syncDanmaku(Duration position) {
-    if (_rawDanmakus.isEmpty || _danmakuController == null) return;
+    final controller = _danmakuController;
+    if (_filteredDanmakus.isEmpty || controller == null) return;
 
     final double currentSeconds = position.inMilliseconds / 1000.0;
     if (currentSeconds < _lastPositionSeconds ||
         (currentSeconds - _lastPositionSeconds).abs() > 1.5) {
-      _resetDanmakuCursor(currentSeconds);
+      _resetDanmakuCursor(currentSeconds, seedActive: true);
       return;
     }
 
     int i = _lastProcessedIndex;
-    while (i < _rawDanmakus.length) {
-      final item = _rawDanmakus[i];
+    final batch = <model.DanmakuItem>[];
+    while (i < _filteredDanmakus.length) {
+      final item = _filteredDanmakus[i];
       if (item.time > currentSeconds) break;
       if (item.time >= _lastPositionSeconds) {
-        _danmakuController!.addDanmaku(
-          DanmakuContentItem(
-            item.content,
-            color: Color(item.color | 0xFF000000),
-            type: DanmakuItemType.scroll,
-          ),
-        );
+        batch.add(item);
       }
       i++;
     }
     _lastProcessedIndex = i;
     _lastPositionSeconds = currentSeconds;
+
+    if (batch.isEmpty) return;
+    final mergeSame = _danmakuService.mergeSameOnScreen;
+    final merged = DanmakuService.mergeBatch(batch, mergeSame: mergeSame);
+    for (final entry in merged) {
+      final item = entry.item;
+      if (mergeSame &&
+          _hasActiveOnScreenText(controller, item.content.trim())) {
+        continue;
+      }
+      controller.addDanmaku(
+        DanmakuContentItem(
+          item.content,
+          color: Color(item.color | 0xFF000000),
+          type: _mapDanmakuType(item.mode),
+          count: entry.count > 1 ? entry.count : null,
+        ),
+      );
+    }
   }
 
-  void _resetDanmakuCursor(double targetSeconds) {
-    Log.v(_tag, "_resetDanmakuCursor, targetSeconds: $targetSeconds");
+  void _resetDanmakuCursor(
+    double targetSeconds, {
+    bool seedActive = false,
+  }) {
+    Log.v(
+      _tag,
+      "_resetDanmakuCursor, targetSeconds: $targetSeconds, seedActive: $seedActive",
+    );
     _danmakuController?.clear();
     _lastPositionSeconds = targetSeconds;
-    int newIndex = 0;
-    for (int i = 0; i < _rawDanmakus.length; i++) {
-      if (_rawDanmakus[i].time >= targetSeconds) {
+    int newIndex = _filteredDanmakus.length;
+    for (int i = 0; i < _filteredDanmakus.length; i++) {
+      if (_filteredDanmakus[i].time >= targetSeconds) {
         newIndex = i;
         break;
       }
     }
     _lastProcessedIndex = newIndex;
+
+    if (seedActive && _filteredDanmakus.isNotEmpty) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted || _danmakuController == null) return;
+        _seedActiveDanmakus(targetSeconds);
+      });
+    }
+  }
+
+  /// Renders danmaku already in flight around [targetSeconds] directly at their
+  /// proportional horizontal progress so switching into Danmaku mid-track or
+  /// seeking never starts from an empty screen.
+  void _seedActiveDanmakus(double targetSeconds) {
+    final controller = _danmakuController;
+    if (controller == null || _filteredDanmakus.isEmpty) return;
+    final viewWidth = controller.getViewWidth();
+    if (viewWidth <= 0) return;
+
+    final double windowStart = math.max(
+      0.0,
+      targetSeconds - _danmakuDurationSeconds,
+    );
+    final active = <model.DanmakuItem>[];
+    for (final d in _filteredDanmakus) {
+      if (d.time > targetSeconds) break;
+      if (d.time >= windowStart) {
+        active.add(d);
+      }
+    }
+    if (active.isEmpty) return;
+
+    final mergedActive = DanmakuService.mergeBatch(
+      active,
+      mergeSame: _danmakuService.mergeSameOnScreen,
+    );
+    final capped = mergedActive.length > 45
+        ? mergedActive.sublist(mergedActive.length - 45)
+        : mergedActive;
+    for (final entry in capped) {
+      final dm = entry.item;
+      final badgeCount = entry.count > 1 ? entry.count : null;
+      final elapsed = targetSeconds - dm.time;
+      final type = _mapDanmakuType(dm.mode);
+      if (type != DanmakuItemType.scroll) {
+        if (elapsed <= 4.0) {
+          controller.addDanmaku(
+            DanmakuContentItem(
+              dm.content,
+              color: Color(dm.color | 0xFF000000),
+              type: type,
+              count: badgeCount,
+            ),
+          );
+        }
+        continue;
+      }
+
+      final beforeCount = controller.scrollDanmaku.length;
+      controller.addDanmaku(
+        DanmakuContentItem(
+          dm.content,
+          color: Color(dm.color | 0xFF000000),
+          type: DanmakuItemType.scroll,
+          count: badgeCount,
+        ),
+      );
+      if (controller.scrollDanmaku.length > beforeCount) {
+        final added = controller.scrollDanmaku.last;
+        final progress = (elapsed / _danmakuDurationSeconds).clamp(0.02, 0.96);
+        final distance = viewWidth + added.width;
+        added.xPosition = viewWidth - progress * distance;
+      }
+    }
+
+    final isPlaying = Provider.of<PlayerProvider>(
+      context,
+      listen: false,
+    ).isPlaying;
+    if (isPlaying) {
+      controller.resume();
+    } else {
+      controller.pause();
+    }
   }
 
   bool _calculateSubtitleIndex(Duration position) {
@@ -919,7 +1039,7 @@ class _LyricsPageState extends State<LyricsPage>
       _isDragging = false;
       _autoScroll = true;
     });
-    _resetDanmakuCursor(value);
+    _resetDanmakuCursor(value, seedActive: _tabController.index == 1);
   }
 
   @override
@@ -999,12 +1119,16 @@ class _LyricsPageState extends State<LyricsPage>
           Scaffold(
             backgroundColor: Colors.transparent,
             body: GestureDetector(
-              onHorizontalDragUpdate: (details) {
-                if (details.primaryDelta! > 10) widget.onBack();
-              },
-              onVerticalDragUpdate: (details) {
-                if (details.primaryDelta! > 10) widget.onBack();
-              },
+              onHorizontalDragUpdate: widget.showBackButton
+                  ? (details) {
+                      if (details.primaryDelta! > 10) widget.onBack();
+                    }
+                  : null,
+              onVerticalDragUpdate: widget.showBackButton
+                  ? (details) {
+                      if (details.primaryDelta! > 10) widget.onBack();
+                    }
+                  : null,
               child: Stack(
                 children: [
                   Column(
@@ -1016,17 +1140,20 @@ class _LyricsPageState extends State<LyricsPage>
                         child: Row(
                           children: [
                             // Left: Back button
-                            IconButton(
-                              onPressed: widget.onBack,
-                              icon: Icon(
-                                Icons.keyboard_arrow_down,
-                                color: useLightText
-                                    ? Colors.white.withValues(alpha: 0.9)
-                                    : themeData.iconTheme.color,
-                                size: 28,
-                              ),
-                              tooltip: S.of(context).common_retract,
-                            ),
+                            if (widget.showBackButton)
+                              IconButton(
+                                onPressed: widget.onBack,
+                                icon: Icon(
+                                  Icons.keyboard_arrow_down,
+                                  color: useLightText
+                                      ? Colors.white.withValues(alpha: 0.9)
+                                      : themeData.iconTheme.color,
+                                  size: 28,
+                                ),
+                                tooltip: S.of(context).common_retract,
+                              )
+                            else
+                              const SizedBox(width: 40),
                             // Center: Tab capsule (expanded to take remaining space)
                             Expanded(
                               child: Center(
@@ -1061,34 +1188,55 @@ class _LyricsPageState extends State<LyricsPage>
                                 ),
                               ),
                             ),
-                            // Right: Action button
-                            AnimatedSwitcher(
-                              duration: const Duration(milliseconds: 200),
-                              child: IconButton(
-                                key: ValueKey('${isOnSubtitleTab}_$isLiveMode'),
-                                onPressed: (isLiveMode && isOnSubtitleTab)
-                                    ? null
-                                    : () {
-                                        if (isOnSubtitleTab) {
-                                          _showSubtitleSwitcher(context);
-                                        } else if (isLiveMode) {
-                                          _showLiveDanmakuList(context);
-                                        } else {
-                                          _showDanmakuList(context);
-                                        }
-                                      },
-                                icon: Icon(
-                                  isOnSubtitleTab
-                                      ? Icons.translate
-                                      : Icons.list,
-                                  color: (isLiveMode && isOnSubtitleTab)
-                                      ? themeData.disabledColor
-                                      : (useLightText
-                                            ? Colors.white.withValues(alpha: 0.9)
-                                            : Colors.black54),
+                            // Right: Action button + filter settings on Danmaku tab
+                            Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                if (!isOnSubtitleTab && !isLiveMode)
+                                  IconButton(
+                                    onPressed: () =>
+                                        _showDanmakuFilterSettings(context),
+                                    icon: Icon(
+                                      Icons.filter_alt_outlined,
+                                      color: useLightText
+                                          ? Colors.white.withValues(alpha: 0.9)
+                                          : Colors.black54,
+                                    ),
+                                    tooltip: '弹幕屏蔽设置',
+                                  ),
+                                AnimatedSwitcher(
+                                  duration: const Duration(milliseconds: 200),
+                                  child: IconButton(
+                                    key: ValueKey(
+                                      '${isOnSubtitleTab}_$isLiveMode',
+                                    ),
+                                    onPressed: (isLiveMode && isOnSubtitleTab)
+                                        ? null
+                                        : () {
+                                            if (isOnSubtitleTab) {
+                                              _showSubtitleSwitcher(context);
+                                            } else if (isLiveMode) {
+                                              _showLiveDanmakuList(context);
+                                            } else {
+                                              _showDanmakuList(context);
+                                            }
+                                          },
+                                    icon: Icon(
+                                      isOnSubtitleTab
+                                          ? Icons.translate
+                                          : Icons.list,
+                                      color: (isLiveMode && isOnSubtitleTab)
+                                          ? themeData.disabledColor
+                                          : (useLightText
+                                                ? Colors.white.withValues(
+                                                    alpha: 0.9,
+                                                  )
+                                                : Colors.black54),
+                                    ),
+                                    tooltip: isOnSubtitleTab ? '切换字幕' : '弹幕列表',
+                                  ),
                                 ),
-                                tooltip: isOnSubtitleTab ? '切换字幕' : '弹幕列表',
-                              ),
+                              ],
                             ),
                           ],
                         ),
@@ -1143,11 +1291,29 @@ class _LyricsPageState extends State<LyricsPage>
                               screenKey: ValueKey(
                                 isLiveMode
                                     ? 'live_${liveRoomId ?? 0}'
-                                    : 'danmaku_${_rawDanmakus.length}',
+                                    : 'danmaku_${song.bvid}_${song.cid}',
                               ),
-                              rawDanmakus: _rawDanmakus,
-                              onControllerCreated: (controller) =>
-                                  _danmakuController = controller,
+                              option: _buildDanmakuOption(),
+                              onControllerCreated: (controller) {
+                                _danmakuController = controller;
+                                if (!isLiveMode && _filteredDanmakus.isNotEmpty) {
+                                  WidgetsBinding.instance.addPostFrameCallback(
+                                    (_) {
+                                      if (!mounted) return;
+                                      final posSec =
+                                          playerProvider
+                                              .player
+                                              .position
+                                              .inMilliseconds /
+                                          1000.0;
+                                      _resetDanmakuCursor(
+                                        posSec,
+                                        seedActive: true,
+                                      );
+                                    },
+                                  );
+                                }
+                              },
                               textColor: useLightText
                                   ? Colors.white
                                   : Colors.black,
@@ -1156,8 +1322,9 @@ class _LyricsPageState extends State<LyricsPage>
                         ),
                       ),
 
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 48.0, top: 24.0),
+                      if (widget.showControls)
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 48.0, top: 24.0),
                         child: Center(
                           child: ConstrainedBox(
                             constraints: const BoxConstraints(maxWidth: 680),
@@ -1346,7 +1513,7 @@ class _DanmakuPage extends StatefulWidget {
   final bool isLiveMode;
   final bool isWaitingLiveMessages;
   final Key screenKey;
-  final List<model.DanmakuItem> rawDanmakus;
+  final DanmakuOption option;
   final Function(DanmakuController) onControllerCreated;
   final Color textColor;
 
@@ -1356,7 +1523,7 @@ class _DanmakuPage extends StatefulWidget {
     required this.isLiveMode,
     required this.isWaitingLiveMessages,
     required this.screenKey,
-    required this.rawDanmakus,
+    required this.option,
     required this.onControllerCreated,
     required this.textColor,
   });
@@ -1407,18 +1574,517 @@ class _DanmakuPageState extends State<_DanmakuPage>
           DanmakuScreen(
             key: widget.screenKey,
             createdController: widget.onControllerCreated,
-            option: DanmakuOption(
-              opacity: 0.9,
-              fontSize: 18,
-              area: 0.9,
-              duration: 8,
-              hideScroll: false,
-              hideTop: false,
-              hideBottom: false,
-            ),
+            option: widget.option,
           ),
         ],
       ),
+    );
+  }
+}
+
+class _DanmakuListDialogContent extends StatefulWidget {
+  final List<model.DanmakuItem> rawDanmakus;
+  final DanmakuService danmakuService;
+  final List<_MergedDanmaku> Function(List<model.DanmakuItem>) mergeDuplicates;
+  final String Function(Duration) formatDuration;
+  final bool isDesktop;
+  final ValueChanged<Duration> onSeek;
+  final VoidCallback onOpenFilterSettings;
+
+  const _DanmakuListDialogContent({
+    required this.rawDanmakus,
+    required this.danmakuService,
+    required this.mergeDuplicates,
+    required this.formatDuration,
+    required this.isDesktop,
+    required this.onSeek,
+    required this.onOpenFilterSettings,
+  });
+
+  @override
+  State<_DanmakuListDialogContent> createState() =>
+      _DanmakuListDialogContentState();
+}
+
+class _DanmakuListDialogContentState extends State<_DanmakuListDialogContent> {
+  final TextEditingController _searchController = TextEditingController();
+  bool _mergeRepeated = true;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.danmakuService.addListener(_onFilterChanged);
+  }
+
+  @override
+  void dispose() {
+    widget.danmakuService.removeListener(_onFilterChanged);
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  void _onFilterChanged() {
+    if (mounted) setState(() {});
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final isZh = Localizations.localeOf(context).languageCode == 'zh';
+    final filtered = widget.danmakuService.applyFilters(widget.rawDanmakus);
+    final query = _searchController.text.trim().toLowerCase();
+    final List<_MergedDanmaku> rows = _mergeRepeated
+        ? widget.mergeDuplicates(filtered)
+        : filtered
+              .map(
+                (d) => _MergedDanmaku(
+                  content: d.content,
+                  time: d.time,
+                  count: 1,
+                  userHash: d.userHash,
+                ),
+              )
+              .toList();
+    final displayRows = query.isEmpty
+        ? rows
+        : rows.where((r) => r.content.toLowerCase().contains(query)).toList();
+
+    Widget buildBody(ScrollController? scrollController) {
+      return Column(
+        children: [
+          if (!widget.isDesktop) ...[
+            Container(
+              margin: const EdgeInsets.only(top: 12),
+              width: 40,
+              height: 4,
+              decoration: BoxDecoration(
+                color: Colors.grey[400],
+                borderRadius: BorderRadius.circular(2),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 8, 8),
+              child: Row(
+                children: [
+                  const Icon(Icons.list),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      isZh
+                          ? '弹幕列表 (${filtered.length})'
+                          : 'Danmaku (${filtered.length})',
+                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+          Padding(
+            padding: const EdgeInsets.fromLTRB(14, 10, 14, 8),
+            child: Row(
+              children: [
+                Expanded(
+                  child: TextField(
+                    controller: _searchController,
+                    onChanged: (_) => setState(() {}),
+                    decoration: InputDecoration(
+                      hintText: isZh ? '搜索弹幕内容...' : 'Search danmaku...',
+                      prefixIcon: const Icon(Icons.search, size: 18),
+                      suffixIcon: query.isNotEmpty
+                          ? IconButton(
+                              icon: const Icon(Icons.clear, size: 16),
+                              onPressed: () {
+                                _searchController.clear();
+                                setState(() {});
+                              },
+                            )
+                          : null,
+                      isDense: true,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                IconButton(
+                  tooltip: isZh ? '合并重复弹幕' : 'Merge duplicates',
+                  icon: Icon(
+                    _mergeRepeated
+                        ? Icons.compress_rounded
+                        : Icons.view_headline_rounded,
+                    color: _mergeRepeated
+                        ? Theme.of(context).colorScheme.primary
+                        : null,
+                    size: 20,
+                  ),
+                  onPressed: () =>
+                      setState(() => _mergeRepeated = !_mergeRepeated),
+                ),
+                IconButton(
+                  tooltip: isZh ? '弹幕屏蔽设置' : 'Filter Settings',
+                  icon: const Icon(Icons.filter_alt_outlined, size: 20),
+                  onPressed: widget.onOpenFilterSettings,
+                ),
+              ],
+            ),
+          ),
+          const Divider(height: 1),
+          Expanded(
+            child: displayRows.isEmpty
+                ? Center(
+                    child: Text(
+                      isZh ? '无匹配弹幕' : 'No matching danmaku',
+                      style: TextStyle(
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  )
+                : Scrollbar(
+                    controller: scrollController,
+                    thumbVisibility: widget.isDesktop,
+                    interactive: true,
+                    thickness: 6,
+                    radius: const Radius.circular(3),
+                    child: ListView.builder(
+                      controller: scrollController,
+                      itemCount: displayRows.length,
+                      itemBuilder: (context, index) {
+                        final item = displayRows[index];
+                        final time = Duration(
+                          milliseconds: (item.time * 1000).toInt(),
+                        );
+                        final timeStr = widget.formatDuration(time);
+
+                        return ListTile(
+                          dense: true,
+                          leading: Text(
+                            timeStr,
+                            style: TextStyle(
+                              color: Theme.of(context).colorScheme.primary,
+                              fontFamily: 'monospace',
+                              fontSize: 13,
+                            ),
+                          ),
+                          title: Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  item.content,
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                              if (item.count > 1) ...[
+                                const SizedBox(width: 8),
+                                Text(
+                                  'x${item.count}',
+                                  style: TextStyle(
+                                    color: Theme.of(
+                                      context,
+                                    ).colorScheme.onSurfaceVariant,
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w500,
+                                  ),
+                                ),
+                              ],
+                            ],
+                          ),
+                          trailing: PopupMenuButton<String>(
+                            icon: const Icon(Icons.more_horiz, size: 18),
+                            onSelected: (val) async {
+                              if (val == 'block_text') {
+                                await widget.danmakuService.addBlockedKeyword(
+                                  item.content,
+                                );
+                              } else if (val == 'block_user' &&
+                                  item.userHash.isNotEmpty) {
+                                await widget.danmakuService.addBlockedUser(
+                                  item.userHash,
+                                );
+                              }
+                            },
+                            itemBuilder: (_) => [
+                              PopupMenuItem(
+                                value: 'block_text',
+                                child: Text(
+                                  isZh ? '屏蔽此弹幕文本' : 'Block this text',
+                                ),
+                              ),
+                              if (item.userHash.isNotEmpty)
+                                PopupMenuItem(
+                                  value: 'block_user',
+                                  child: Text(
+                                    isZh ? '屏蔽该发送者' : 'Block sender',
+                                  ),
+                                ),
+                            ],
+                          ),
+                          onTap: () => widget.onSeek(time),
+                        );
+                      },
+                    ),
+                  ),
+          ),
+        ],
+      );
+    }
+
+    if (widget.isDesktop) {
+      return Material(type: MaterialType.transparency, child: buildBody(null));
+    }
+
+    return DraggableScrollableSheet(
+      initialChildSize: 0.65,
+      minChildSize: 0.35,
+      maxChildSize: 0.9,
+      expand: false,
+      builder: (context, scrollController) => buildBody(scrollController),
+    );
+  }
+}
+
+class _DanmakuFilterSettingsDialog extends StatefulWidget {
+  final DanmakuService service;
+
+  const _DanmakuFilterSettingsDialog({required this.service});
+
+  @override
+  State<_DanmakuFilterSettingsDialog> createState() =>
+      _DanmakuFilterSettingsDialogState();
+}
+
+class _DanmakuFilterSettingsDialogState
+    extends State<_DanmakuFilterSettingsDialog> {
+  final TextEditingController _keywordController = TextEditingController();
+
+  @override
+  void initState() {
+    super.initState();
+    widget.service.addListener(_refresh);
+  }
+
+  @override
+  void dispose() {
+    widget.service.removeListener(_refresh);
+    _keywordController.dispose();
+    super.dispose();
+  }
+
+  void _refresh() {
+    if (mounted) setState(() {});
+  }
+
+  Future<void> _addKeyword() async {
+    final kw = _keywordController.text.trim();
+    if (kw.isEmpty) return;
+    _keywordController.clear();
+    await widget.service.addBlockedKeyword(kw);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = widget.service;
+    final isZh = Localizations.localeOf(context).languageCode == 'zh';
+    final isDesktop =
+        PlatformUtils.isDesktop || FluentTheme.isFluent(context);
+    final cloudTotal =
+        s.cloudKeywords.length + s.cloudRegexes.length + s.cloudUsers.length;
+    final bottomInset = MediaQuery.viewInsetsOf(context).bottom;
+
+    return SafeArea(
+      top: false,
+      child: Material(
+        type: MaterialType.transparency,
+        child: SingleChildScrollView(
+          padding: EdgeInsets.fromLTRB(
+            16,
+            isDesktop ? 16 : 12,
+            16,
+            16 + bottomInset,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (!isDesktop) ...[
+                Center(
+                  child: Container(
+                    width: 40,
+                    height: 4,
+                    margin: const EdgeInsets.only(bottom: 12),
+                    decoration: BoxDecoration(
+                      color: Colors.grey[400],
+                      borderRadius: BorderRadius.circular(2),
+                    ),
+                  ),
+                ),
+                Row(
+                  children: [
+                    const Icon(Icons.filter_alt_outlined, size: 20),
+                    const SizedBox(width: 8),
+                    Text(
+                      isZh ? '弹幕屏蔽与云同步' : 'Danmaku Filter & Cloud Sync',
+                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                const Divider(height: 1),
+              ],
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: Text(
+                  isZh ? '合并同屏相同弹幕' : 'Merge Duplicate On-Screen Danmaku',
+                ),
+                subtitle: Text(
+                  isZh
+                      ? '自动合并同屏内重复出现的相同弹幕内容'
+                      : 'Combine identical danmaku currently on screen',
+                ),
+                value: s.mergeSameOnScreen,
+                onChanged: s.setMergeSameOnScreen,
+              ),
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: Text(isZh ? '同步 B 站云端屏蔽词' : 'Sync Bilibili Cloud Blocklist'),
+                subtitle: Text(
+                  isZh
+                      ? '已同步 $cloudTotal 条云端规则（关键词/正则/用户）'
+                      : '$cloudTotal synced cloud rules',
+                ),
+                value: s.enableCloudSync,
+                onChanged: s.setEnableCloudSync,
+              ),
+            Align(
+              alignment: Alignment.centerRight,
+              child: OutlinedButton.icon(
+                onPressed: s.isSyncingCloud
+                    ? null
+                    : () async {
+                        final ok = await s.syncCloudFilters(force: true);
+                        if (!context.mounted) return;
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text(
+                              ok
+                                  ? (isZh ? '云端弹幕规则已同步' : 'Cloud rules synced')
+                                  : (isZh
+                                        ? '同步失败，请先登录 B 站账号'
+                                        : 'Sync failed, please sign in'),
+                            ),
+                          ),
+                        );
+                      },
+                icon: s.isSyncingCloud
+                    ? const SizedBox(
+                        width: 14,
+                        height: 14,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Icon(Icons.sync, size: 16),
+                label: Text(isZh ? '立即同步云端屏蔽规则' : 'Sync Cloud Rules Now'),
+              ),
+            ),
+            const Divider(height: 20),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                FilterChip(
+                  label: Text(isZh ? '屏蔽滚动' : 'Block Scroll'),
+                  selected: s.blockScroll,
+                  onSelected: (v) => s.setTypeFilter(scroll: v),
+                ),
+                FilterChip(
+                  label: Text(isZh ? '屏蔽顶部' : 'Block Top'),
+                  selected: s.blockTop,
+                  onSelected: (v) => s.setTypeFilter(top: v),
+                ),
+                FilterChip(
+                  label: Text(isZh ? '屏蔽底部' : 'Block Bottom'),
+                  selected: s.blockBottom,
+                  onSelected: (v) => s.setTypeFilter(bottom: v),
+                ),
+                FilterChip(
+                  label: Text(isZh ? '屏蔽彩色' : 'Block Colored'),
+                  selected: s.blockColor,
+                  onSelected: (v) => s.setTypeFilter(color: v),
+                ),
+              ],
+            ),
+            const SizedBox(height: 16),
+            Row(
+              children: [
+                Expanded(
+                  child: TextField(
+                    controller: _keywordController,
+                    onSubmitted: (_) => _addKeyword(),
+                    decoration: InputDecoration(
+                      labelText: isZh ? '添加本地屏蔽关键词' : 'Add blocked keyword',
+                      isDense: true,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                FilledButton(
+                  onPressed: _addKeyword,
+                  child: Text(isZh ? '添加' : 'Add'),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            if (s.localKeywords.isNotEmpty) ...[
+              Text(
+                isZh ? '本地屏蔽关键词' : 'Local Blocked Keywords',
+                style: Theme.of(context).textTheme.labelMedium,
+              ),
+              const SizedBox(height: 6),
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxHeight: 110),
+                child: SingleChildScrollView(
+                  child: Wrap(
+                    spacing: 6,
+                    runSpacing: 6,
+                    children: s.localKeywords
+                        .map(
+                          (kw) => InputChip(
+                            label: Text(kw),
+                            onDeleted: () => s.removeBlockedKeyword(kw),
+                          ),
+                        )
+                        .toList(),
+                  ),
+                ),
+              ),
+            ],
+            if (s.localUsers.isNotEmpty) ...[
+              const SizedBox(height: 10),
+              Text(
+                isZh
+                    ? '已屏蔽发送者 (${s.localUsers.length})'
+                    : 'Blocked Senders (${s.localUsers.length})',
+                style: Theme.of(context).textTheme.labelMedium,
+              ),
+              const SizedBox(height: 6),
+              Wrap(
+                spacing: 6,
+                runSpacing: 6,
+                children: s.localUsers
+                    .map(
+                      (u) => InputChip(
+                        label: Text(u),
+                        onDeleted: () => s.removeBlockedUser(u),
+                      ),
+                    )
+                    .toList(),
+              ),
+            ],
+          ],
+        ),
+      ),
+    ),
     );
   }
 }

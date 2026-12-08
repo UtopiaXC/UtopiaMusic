@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:utopia_music/generated/l10n.dart';
+import 'package:utopia_music/theme/fluent_theme.dart';
+import 'package:utopia_music/utils/platform_utils.dart';
 
 class PlaylistFormSheet extends StatefulWidget {
   final String? initialTitle;
@@ -37,24 +39,28 @@ class _PlaylistFormSheetState extends State<PlaylistFormSheet> {
 
   @override
   Widget build(BuildContext context) {
+    final isDesktop =
+        PlatformUtils.isDesktop || FluentTheme.isFluent(context);
     return Padding(
       padding: EdgeInsets.only(
         bottom: MediaQuery.of(context).viewInsets.bottom,
         left: 16,
         right: 16,
-        top: 16,
+        top: isDesktop ? 12 : 16,
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(
-            widget.initialTitle == null
-                ? S.of(context).pages_library_playlist_create
-                : S.of(context).pages_library_playlist_edit,
-            style: Theme.of(context).textTheme.titleLarge,
-          ),
-          const SizedBox(height: 16),
+          if (!isDesktop) ...[
+            Text(
+              widget.initialTitle == null
+                  ? S.of(context).pages_library_playlist_create
+                  : S.of(context).pages_library_playlist_edit,
+              style: Theme.of(context).textTheme.titleLarge,
+            ),
+            const SizedBox(height: 16),
+          ],
           TextField(
             controller: _titleController,
             decoration: InputDecoration(

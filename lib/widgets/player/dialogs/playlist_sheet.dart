@@ -6,6 +6,7 @@ import 'package:utopia_music/generated/l10n.dart';
 import 'package:utopia_music/pages/main/library/widgets/playlist_form_sheet.dart';
 import 'package:utopia_music/services/database_service.dart';
 import 'package:utopia_music/providers/library_provider.dart';
+import 'package:utopia_music/widgets/common/auto_scroll_text.dart';
 import 'package:utopia_music/widgets/common/liquid_glass_container.dart';
 
 import 'package:utopia_music/utils/log.dart';
@@ -202,10 +203,8 @@ class _PlaylistSheetState extends State<PlaylistSheet> {
                               '${index + 1}',
                               style: Theme.of(context).textTheme.bodyMedium,
                             ),
-                      title: Text(
-                        song.title,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
+                      title: AutoScrollText(
+                        text: song.title,
                         style: TextStyle(
                           color: isPlaying
                               ? Theme.of(context).colorScheme.primary

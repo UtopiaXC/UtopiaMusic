@@ -137,6 +137,71 @@ class MessageLookup extends MessageLookupByLibrary {
     "connection_error_update_no_release": MessageLookupByLibrary.simpleMessage(
       "No release",
     ),
+    "desktop_always_on_top": MessageLookupByLibrary.simpleMessage(
+      "Always on Top",
+    ),
+    "desktop_always_on_top_desc": MessageLookupByLibrary.simpleMessage(
+      "Keep the main window above other desktop windows",
+    ),
+    "desktop_context_add_queue": MessageLookupByLibrary.simpleMessage(
+      "Add to Queue",
+    ),
+    "desktop_context_copied": MessageLookupByLibrary.simpleMessage(
+      "Link copied to clipboard",
+    ),
+    "desktop_context_copy_link": MessageLookupByLibrary.simpleMessage(
+      "Copy Bilibili Link",
+    ),
+    "desktop_context_play_next": MessageLookupByLibrary.simpleMessage(
+      "Play Next",
+    ),
+    "desktop_context_play_now": MessageLookupByLibrary.simpleMessage(
+      "Play Now",
+    ),
+    "desktop_context_remove_from_queue": MessageLookupByLibrary.simpleMessage(
+      "Remove from Queue",
+    ),
+    "desktop_context_view_detail": MessageLookupByLibrary.simpleMessage(
+      "View Video Detail",
+    ),
+    "desktop_lyrics_color": MessageLookupByLibrary.simpleMessage(
+      "Desktop Lyrics Color",
+    ),
+    "desktop_lyrics_enable": MessageLookupByLibrary.simpleMessage(
+      "Enable Desktop Lyrics",
+    ),
+    "desktop_lyrics_enable_desc": MessageLookupByLibrary.simpleMessage(
+      "Show a floating transparent subtitle overlay even when minimized to tray",
+    ),
+    "desktop_lyrics_font_size": MessageLookupByLibrary.simpleMessage(
+      "Desktop Lyrics Font Size",
+    ),
+    "desktop_lyrics_lock": MessageLookupByLibrary.simpleMessage(
+      "Lock Desktop Lyrics (Click-through)",
+    ),
+    "desktop_lyrics_lock_desc": MessageLookupByLibrary.simpleMessage(
+      "Pass mouse clicks through the overlay; unlock from the player bar or tray",
+    ),
+    "desktop_lyrics_opacity": MessageLookupByLibrary.simpleMessage(
+      "Desktop Lyrics Opacity",
+    ),
+    "desktop_lyrics_section": MessageLookupByLibrary.simpleMessage(
+      "Desktop Lyrics",
+    ),
+    "desktop_minimize_to_tray": MessageLookupByLibrary.simpleMessage(
+      "Minimize to System Tray on Close",
+    ),
+    "desktop_minimize_to_tray_desc": MessageLookupByLibrary.simpleMessage(
+      "Hide to the system tray and keep playing when closing the window",
+    ),
+    "desktop_nav_position": MessageLookupByLibrary.simpleMessage(
+      "Navigation Position",
+    ),
+    "desktop_nav_position_desc": MessageLookupByLibrary.simpleMessage(
+      "Switch between top navigation bar and left sidebar rail",
+    ),
+    "desktop_nav_position_side": MessageLookupByLibrary.simpleMessage("Side"),
+    "desktop_nav_position_top": MessageLookupByLibrary.simpleMessage("Top"),
     "desktop_player_lyrics": MessageLookupByLibrary.simpleMessage("Lyrics"),
     "desktop_player_speed": MessageLookupByLibrary.simpleMessage("Speed"),
     "desktop_sidebar_downloads": MessageLookupByLibrary.simpleMessage(
@@ -149,6 +214,18 @@ class MessageLookup extends MessageLookupByLibrary {
       "Playlists",
     ),
     "desktop_top_back": MessageLookupByLibrary.simpleMessage("Back"),
+    "desktop_tray_quit": MessageLookupByLibrary.simpleMessage(
+      "Quit Utopia Music",
+    ),
+    "desktop_tray_show_hide": MessageLookupByLibrary.simpleMessage(
+      "Show / Hide Window",
+    ),
+    "desktop_ui_scale": MessageLookupByLibrary.simpleMessage("Interface Scale"),
+    "desktop_ui_scale_desc": MessageLookupByLibrary.simpleMessage(
+      "Adjust text and control scaling (80%–150%)",
+    ),
+    "desktop_ui_scale_reset": MessageLookupByLibrary.simpleMessage("Reset"),
+    "desktop_volume": MessageLookupByLibrary.simpleMessage("Volume"),
     "dialog_source_invalid": MessageLookupByLibrary.simpleMessage(
       "Source Invalid",
     ),
@@ -255,7 +332,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "pages_library_category_empty_online": m0,
     "pages_library_category_empty_parts": MessageLookupByLibrary.simpleMessage(
-      "No saved tracks have multiple parts. You can save multi-part videos to your online favorites or local playlists.",
+      "No local multi-part collections yet. You can save multi-part videos to your local parts list from the player.",
     ),
     "pages_library_category_favorites": MessageLookupByLibrary.simpleMessage(
       "Favorites",

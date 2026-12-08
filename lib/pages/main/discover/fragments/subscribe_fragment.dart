@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:utopia_music/connection/user/user.dart';
 import 'package:utopia_music/providers/auth_provider.dart';
+import 'package:utopia_music/widgets/fluent/fluent_widgets.dart';
 import 'package:utopia_music/widgets/user/space_sheet.dart';
 import 'package:utopia_music/widgets/user/user_list_item.dart';
 import 'package:utopia_music/widgets/login/login_dialog.dart';
@@ -158,10 +159,11 @@ class _SubscribeFragmentState extends State<SubscribeFragment>
                     subtitle: user['sign'] ?? '',
                     useCardStyle: true,
                     onTap: () {
-                      showModalBottomSheet(
+                      showAdaptiveSheetOrDialog(
                         context: context,
-                        isScrollControlled: true,
-                        backgroundColor: Colors.transparent,
+                        desktopTitle: user['uname']?.toString(),
+                        maxWidth: 680,
+                        maxHeight: 680,
                         builder: (context) => SpaceSheet(mid: user['mid']),
                       );
                     },

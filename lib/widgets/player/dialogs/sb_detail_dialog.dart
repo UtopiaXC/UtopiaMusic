@@ -4,6 +4,8 @@ import 'package:utopia_music/models/sponsor_block/segment_model.dart';
 import 'package:utopia_music/models/sponsor_block/segment_type.dart';
 import 'package:utopia_music/models/sponsor_block/skip_type.dart';
 import 'package:utopia_music/providers/sponsor_block_provider.dart';
+import 'package:utopia_music/theme/fluent_theme.dart';
+import 'package:utopia_music/utils/platform_utils.dart';
 
 class SBDetailDialog extends StatelessWidget {
   final Function(Duration) onSeek;
@@ -131,6 +133,74 @@ class SBDetailDialog extends StatelessWidget {
     final provider = Provider.of<SponsorBlockProvider>(context);
     final segments = provider.currentSegments;
     final theme = Theme.of(context);
+    final isDesktop =
+        PlatformUtils.isDesktop || FluentTheme.isFluent(context);
+
+    final listContent = segments.isEmpty
+        ? const Padding(
+            padding: EdgeInsets.symmetric(vertical: 24.0),
+            child: Center(child: Text('当前曲目无空降片段数据')),
+          )
+        : ListView.separated(
+            shrinkWrap: !isDesktop,
+            itemCount: segments.length,
+            separatorBuilder: (context, index) => const Divider(height: 1),
+            itemBuilder: (ctx, index) {
+              final seg = segments[index];
+              final color = provider.getColor(seg.segmentType);
+              final isShowOnly = seg.skipType == SkipType.showOnly;
+
+              return ListTile(
+                contentPadding: isDesktop
+                    ? const EdgeInsets.symmetric(horizontal: 16, vertical: 4)
+                    : EdgeInsets.zero,
+                leading: Container(
+                  width: 12,
+                  height: 12,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: color,
+                  ),
+                ),
+                title: Text(
+                  seg.segmentType.title,
+                  style: const TextStyle(fontWeight: FontWeight.w500),
+                ),
+                subtitle: Text(
+                  '${_formatMs(seg.segment.$1)} 至 ${_formatMs(seg.segment.$2)} · ${seg.skipType.label}',
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: theme.colorScheme.outline,
+                  ),
+                ),
+                trailing: IconButton(
+                  tooltip: isShowOnly ? '跳至此片段' : '跳过此片段',
+                  icon: Icon(
+                    isShowOnly ? Icons.my_location : Icons.skip_next,
+                    size: 20,
+                  ),
+                  onPressed: () {
+                    Navigator.of(context).pop();
+                    final targetMs = isShowOnly
+                        ? seg.segment.$1
+                        : seg.segment.$2;
+                    onSeek(Duration(milliseconds: targetMs));
+                  },
+                ),
+                onTap: () => _showVoteDialog(context, provider, seg),
+              );
+            },
+          );
+
+    if (isDesktop) {
+      return Material(
+        type: MaterialType.transparency,
+        child: SizedBox(
+          height: 380,
+          child: listContent,
+        ),
+      );
+    }
 
     return AlertDialog(
       title: const Row(
@@ -142,57 +212,7 @@ class SBDetailDialog extends StatelessWidget {
       ),
       content: SizedBox(
         width: double.maxFinite,
-        child: segments.isEmpty
-            ? const Padding(
-                padding: EdgeInsets.symmetric(vertical: 24.0),
-                child: Center(child: Text('当前曲目无空降片段数据')),
-              )
-            : ListView.separated(
-                shrinkWrap: true,
-                itemCount: segments.length,
-                separatorBuilder: (context, index) => const Divider(height: 1),
-                itemBuilder: (ctx, index) {
-                  final seg = segments[index];
-                  final color = provider.getColor(seg.segmentType);
-                  final isShowOnly = seg.skipType == SkipType.showOnly;
-
-                  return ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    leading: Container(
-                      width: 12,
-                      height: 12,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: color,
-                      ),
-                    ),
-                    title: Text(
-                      seg.segmentType.title,
-                      style: const TextStyle(fontWeight: FontWeight.w500),
-                    ),
-                    subtitle: Text(
-                      '${_formatMs(seg.segment.$1)} 至 ${_formatMs(seg.segment.$2)} · ${seg.skipType.label}',
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: theme.colorScheme.outline,
-                      ),
-                    ),
-                    trailing: IconButton(
-                      tooltip: isShowOnly ? '跳至此片段' : '跳过此片段',
-                      icon: Icon(
-                        isShowOnly ? Icons.my_location : Icons.skip_next,
-                        size: 20,
-                      ),
-                      onPressed: () {
-                        Navigator.of(context).pop();
-                        final targetMs = isShowOnly ? seg.segment.$1 : seg.segment.$2;
-                        onSeek(Duration(milliseconds: targetMs));
-                      },
-                    ),
-                    onTap: () => _showVoteDialog(context, provider, seg),
-                  );
-                },
-              ),
+        child: listContent,
       ),
       actions: [
         TextButton(

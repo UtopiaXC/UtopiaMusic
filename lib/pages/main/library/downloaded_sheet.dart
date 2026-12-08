@@ -8,6 +8,7 @@ import 'package:utopia_music/services/download_manager.dart';
 import 'package:utopia_music/utils/quality_utils.dart';
 import 'package:utopia_music/widgets/song_list/add_to_playlist_sheet.dart';
 import 'package:utopia_music/widgets/common/liquid_glass_container.dart';
+import 'package:utopia_music/widgets/fluent/fluent_widgets.dart';
 import 'package:utopia_music/widgets/video/video_detail.dart';
 import 'package:utopia_music/providers/player_provider.dart';
 import 'package:utopia_music/widgets/player/dialogs/play_options_sheet.dart';
@@ -15,14 +16,19 @@ import 'package:utopia_music/generated/l10n.dart';
 
 class DownloadedSheet extends StatefulWidget {
   final bool asPage;
+  final bool showAppBar;
 
-  const DownloadedSheet({super.key, this.asPage = false});
+  const DownloadedSheet({
+    super.key,
+    this.asPage = false,
+    this.showAppBar = true,
+  });
 
   @override
-  State<DownloadedSheet> createState() => _DownloadedSheetState();
+  State<DownloadedSheet> createState() => DownloadedSheetState();
 }
 
-class _DownloadedSheetState extends State<DownloadedSheet> {
+class DownloadedSheetState extends State<DownloadedSheet> {
   final DownloadManager _downloadManager = DownloadManager();
   final DatabaseService _dbService = DatabaseService();
   List<Map<String, dynamic>> _allDownloads = [];
@@ -51,6 +57,8 @@ class _DownloadedSheetState extends State<DownloadedSheet> {
     _updateSubscription?.cancel();
     super.dispose();
   }
+
+  Future<void> refresh() => _loadDownloads(showLoading: false);
 
   Future<void> _loadDownloads({bool showLoading = false}) async {
     if (showLoading && _allDownloads.isEmpty) {
@@ -234,14 +242,33 @@ class _DownloadedSheetState extends State<DownloadedSheet> {
   }
 
   void _showAddToPlaylist(Song song) {
-    showModalBottomSheet(
+    showAdaptiveSheetOrDialog(
       context: context,
-      isScrollControlled: true,
+      desktopTitle: S.of(context).weight_song_list_add_to_local,
+      maxWidth: 460,
+      maxHeight: 520,
       builder: (context) => AddToPlaylistSheet(song: song),
     );
   }
 
   void _showDetail(String bvid) {
+    final isDesktop =
+        Theme.of(context).platform == TargetPlatform.windows ||
+        Theme.of(context).platform == TargetPlatform.macOS ||
+        Theme.of(context).platform == TargetPlatform.linux;
+    if (isDesktop) {
+      showAdaptiveSheetOrDialog(
+        context: context,
+        desktopTitle: S.of(context).common_detail,
+        maxWidth: 760,
+        maxHeight: 680,
+        builder: (context) => VideoDetailPage(
+          bvid: bvid,
+          simplified: false,
+        ),
+      );
+      return;
+    }
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
@@ -413,14 +440,29 @@ class _DownloadedSheetState extends State<DownloadedSheet> {
 
     if (widget.asPage) {
       return Scaffold(
-        appBar: AppBar(
-          title: Text(S.of(context).pages_library_download_manager),
-          actions: actions,
-        ),
+        backgroundColor: Colors.transparent,
+        appBar: widget.showAppBar
+            ? AppBar(
+                title: Text(S.of(context).pages_library_download_manager),
+                actions: actions,
+              )
+            : null,
         body: Center(
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 960),
-            child: body,
+            child: Column(
+              children: [
+                if (!widget.showAppBar && actions.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 10, 16, 4),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.end,
+                      children: actions,
+                    ),
+                  ),
+                Expanded(child: body),
+              ],
+            ),
           ),
         ),
       );

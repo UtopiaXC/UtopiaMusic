@@ -6,17 +6,20 @@ import 'package:utopia_music/services/download_manager.dart';
 import 'package:utopia_music/pages/main/library/widgets/playlist_form_sheet.dart';
 import 'package:utopia_music/providers/player_provider.dart';
 import 'package:utopia_music/widgets/common/liquid_glass_container.dart';
+import 'package:utopia_music/widgets/fluent/fluent_widgets.dart';
 import 'package:utopia_music/widgets/song_list/song_list_item.dart';
 import 'package:utopia_music/generated/l10n.dart';
 
 class PlaylistDetailSheet extends StatefulWidget {
   final LocalPlaylist playlist;
   final Function() onUpdate;
+  final bool isPartCollection;
 
   const PlaylistDetailSheet({
     super.key,
     required this.playlist,
     required this.onUpdate,
+    this.isPartCollection = false,
   });
 
   @override
@@ -34,13 +37,18 @@ class _PlaylistDetailSheetState extends State<PlaylistDetailSheet> {
   void initState() {
     super.initState();
     _playlist = widget.playlist;
+    _isDescending = !widget.isPartCollection;
     _loadSongs();
   }
 
   Future<void> _loadSongs() async {
     setState(() => _isLoading = true);
-    final songs = await DatabaseService().getLocalPlaylistSongs(_playlist.id);
-    final playlists = await DatabaseService().getLocalPlaylists();
+    final songs = widget.isPartCollection
+        ? await DatabaseService().getLocalPartSongs(_playlist.id)
+        : await DatabaseService().getLocalPlaylistSongs(_playlist.id);
+    final playlists = widget.isPartCollection
+        ? await DatabaseService().getLocalPartCollections()
+        : await DatabaseService().getLocalPlaylists();
     final updatedPlaylist = playlists.firstWhere(
       (p) => p.id == _playlist.id,
       orElse: () => _playlist,
@@ -71,18 +79,28 @@ class _PlaylistDetailSheetState extends State<PlaylistDetailSheet> {
   }
 
   Future<void> _handleEdit() async {
-    showModalBottomSheet(
+    await showAdaptiveSheetOrDialog(
       context: context,
-      isScrollControlled: true,
+      desktopTitle: S.of(context).pages_library_playlist_edit,
+      maxWidth: 460,
+      maxHeight: 360,
       builder: (context) => PlaylistFormSheet(
         initialTitle: _playlist.title,
         initialDescription: _playlist.description,
         onSubmit: (title, description) async {
-          await DatabaseService().updateLocalPlaylist(
-            _playlist.id,
-            title,
-            description,
-          );
+          if (widget.isPartCollection) {
+            await DatabaseService().updateLocalPartCollection(
+              _playlist.id,
+              title,
+              description,
+            );
+          } else {
+            await DatabaseService().updateLocalPlaylist(
+              _playlist.id,
+              title,
+              description,
+            );
+          }
           widget.onUpdate();
           _loadSongs();
         },
@@ -105,7 +123,11 @@ class _PlaylistDetailSheetState extends State<PlaylistDetailSheet> {
           ),
           TextButton(
             onPressed: () async {
-              await DatabaseService().deleteLocalPlaylist(_playlist.id);
+              if (widget.isPartCollection) {
+                await DatabaseService().deleteLocalPartCollection(_playlist.id);
+              } else {
+                await DatabaseService().deleteLocalPlaylist(_playlist.id);
+              }
               widget.onUpdate();
               if (mounted) {
                 Navigator.pop(context);
@@ -255,16 +277,13 @@ class _PlaylistDetailSheetState extends State<PlaylistDetailSheet> {
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
+    final isDesktop =
+        Theme.of(context).platform == TargetPlatform.windows ||
+        Theme.of(context).platform == TargetPlatform.macOS ||
+        Theme.of(context).platform == TargetPlatform.linux;
 
-    return DraggableScrollableSheet(
-      initialChildSize: 0.9,
-      minChildSize: 0.5,
-      maxChildSize: 0.95,
-      builder: (context, scrollController) {
-        return LiquidGlassSheetSurface(
-          fallbackColor: colorScheme.surface,
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(22)),
-          child: Column(
+    Widget buildBody(ScrollController? scrollController) {
+      return Column(
             children: [
               Stack(
                 children: [
@@ -320,18 +339,19 @@ class _PlaylistDetailSheetState extends State<PlaylistDetailSheet> {
                             ],
                           ),
                         ),
-                        const SizedBox(width: 40),
+                        if (!isDesktop) const SizedBox(width: 40),
                       ],
                     ),
                   ),
-                  Positioned(
-                    top: 8,
-                    right: 8,
-                    child: IconButton(
-                      icon: const Icon(Icons.close),
-                      onPressed: () => Navigator.pop(context),
+                  if (!isDesktop)
+                    Positioned(
+                      top: 8,
+                      right: 8,
+                      child: IconButton(
+                        icon: const Icon(Icons.close),
+                        onPressed: () => Navigator.pop(context),
+                      ),
                     ),
-                  ),
                 ],
               ),
               Padding(
@@ -407,125 +427,143 @@ class _PlaylistDetailSheetState extends State<PlaylistDetailSheet> {
                 child: _isLoading
                     ? const Center(child: CircularProgressIndicator())
                     : _displaySongs.isEmpty
-                    ? GestureDetector(
-                        behavior: HitTestBehavior.translucent,
-                        onVerticalDragUpdate: (details) {
-                          if (details.primaryDelta! > 10) {
-                            Navigator.pop(context);
-                          }
-                        },
-                        child: Center(
-                          child: Text(
-                            S.of(context).pages_library_playlist_empty,
-                          ),
+                    ? Center(
+                        child: Text(
+                          S.of(context).pages_library_playlist_empty,
                         ),
                       )
-                    : NotificationListener<ScrollNotification>(
-                        onNotification: (notification) {
-                          if (notification is ScrollUpdateNotification) {
-                            if (notification.metrics.pixels <= 0 &&
-                                notification.scrollDelta! < 0) {}
-                          }
-                          return false;
-                        },
-                        child: Scrollbar(
-                          controller: scrollController,
-                          thumbVisibility: false,
-                          interactive: true,
-                          thickness: 6,
-                          radius: const Radius.circular(3),
-                          child: ReorderableListView.builder(
-                            scrollController: scrollController,
-                            physics: const AlwaysScrollableScrollPhysics(),
-                            itemCount: _displaySongs.length,
-                            onReorder: _handleReorder,
-                            itemBuilder: (context, index) {
-                              final song = _displaySongs[index];
-                              return SongListItem(
-                                key: ValueKey(
-                                  '${song.bvid}_${song.cid}_$index',
-                                ),
-                                song: song,
-                                contextList: _displaySongs,
-                                followGlobalStyle: false,
-                                useCardStyle: false,
-                                onPlayAction: () {
-                                  Navigator.pop(context);
+                    : Scrollbar(
+                        controller: scrollController,
+                        thumbVisibility: isDesktop,
+                        interactive: true,
+                        thickness: 6,
+                        radius: const Radius.circular(3),
+                        child: widget.isPartCollection
+                            ? ListView.builder(
+                                controller: scrollController,
+                                itemCount: _displaySongs.length,
+                                itemBuilder: (context, index) {
+                                  final song = _displaySongs[index];
+                                  return SongListItem(
+                                    key: ValueKey(
+                                      'part_${song.bvid}_${song.cid}_$index',
+                                    ),
+                                    song: song,
+                                    contextList: _displaySongs,
+                                    followGlobalStyle: false,
+                                    useCardStyle: false,
+                                    onPlayAction: () {
+                                      Navigator.pop(context);
+                                    },
+                                  );
                                 },
-                                menuItems: [
-                                  PopupMenuItem(
-                                    value: 'rename',
-                                    child: Row(
-                                      children: [
-                                        const Icon(Icons.edit, size: 20),
-                                        const SizedBox(width: 12),
-                                        Text(
-                                          S
-                                              .of(context)
-                                              .pages_library_playlist_menu_rename,
-                                        ),
-                                      ],
+                              )
+                            : ReorderableListView.builder(
+                                scrollController: scrollController,
+                                physics: const AlwaysScrollableScrollPhysics(),
+                                itemCount: _displaySongs.length,
+                                onReorder: _handleReorder,
+                                itemBuilder: (context, index) {
+                                  final song = _displaySongs[index];
+                                  return SongListItem(
+                                    key: ValueKey(
+                                      '${song.bvid}_${song.cid}_$index',
                                     ),
-                                  ),
-                                  PopupMenuItem(
-                                    value: 'reset_title',
-                                    child: Row(
-                                      children: [
-                                        const Icon(Icons.restore, size: 20),
-                                        const SizedBox(width: 12),
-                                        Text(
-                                          S
-                                              .of(context)
-                                              .pages_library_playlist_menu_reset_title,
+                                    song: song,
+                                    contextList: _displaySongs,
+                                    followGlobalStyle: false,
+                                    useCardStyle: false,
+                                    onPlayAction: () {
+                                      Navigator.pop(context);
+                                    },
+                                    menuItems: [
+                                      PopupMenuItem(
+                                        value: 'rename',
+                                        child: Row(
+                                          children: [
+                                            const Icon(Icons.edit, size: 20),
+                                            const SizedBox(width: 12),
+                                            Text(
+                                              S
+                                                  .of(context)
+                                                  .pages_library_playlist_menu_rename,
+                                            ),
+                                          ],
                                         ),
-                                      ],
-                                    ),
-                                  ),
-                                  PopupMenuItem(
-                                    value: 'remove_from_playlist',
-                                    child: Row(
-                                      children: [
-                                        const Icon(Icons.delete, size: 20),
-                                        const SizedBox(width: 12),
-                                        Text(
-                                          S
-                                              .of(context)
-                                              .pages_library_playlist_menu_remove,
+                                      ),
+                                      PopupMenuItem(
+                                        value: 'reset_title',
+                                        child: Row(
+                                          children: [
+                                            const Icon(Icons.restore, size: 20),
+                                            const SizedBox(width: 12),
+                                            Text(
+                                              S
+                                                  .of(context)
+                                                  .pages_library_playlist_menu_reset_title,
+                                            ),
+                                          ],
                                         ),
-                                      ],
-                                    ),
-                                  ),
-                                ],
-                                onMenuSelected: (value) async {
-                                  if (value == 'rename') {
-                                    _showRenameDialog(song);
-                                  } else if (value == 'reset_title') {
-                                    await DatabaseService()
-                                        .resetLocalPlaylistSongTitle(
-                                          _playlist.id,
-                                          song.bvid,
-                                          song.cid,
-                                        );
-                                    _loadSongs();
-                                  } else if (value == 'remove_from_playlist') {
-                                    await DatabaseService()
-                                        .removeSongFromLocalPlaylist(
-                                          _playlist.id,
-                                          song.bvid,
-                                          song.cid,
-                                        );
-                                    _loadSongs();
-                                    widget.onUpdate();
-                                  }
+                                      ),
+                                      PopupMenuItem(
+                                        value: 'remove_from_playlist',
+                                        child: Row(
+                                          children: [
+                                            const Icon(Icons.delete, size: 20),
+                                            const SizedBox(width: 12),
+                                            Text(
+                                              S
+                                                  .of(context)
+                                                  .pages_library_playlist_menu_remove,
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    ],
+                                    onMenuSelected: (value) async {
+                                      if (value == 'rename') {
+                                        _showRenameDialog(song);
+                                      } else if (value == 'reset_title') {
+                                        await DatabaseService()
+                                            .resetLocalPlaylistSongTitle(
+                                              _playlist.id,
+                                              song.bvid,
+                                              song.cid,
+                                            );
+                                        _loadSongs();
+                                      } else if (value == 'remove_from_playlist') {
+                                        await DatabaseService()
+                                            .removeSongFromLocalPlaylist(
+                                              _playlist.id,
+                                              song.bvid,
+                                              song.cid,
+                                            );
+                                        _loadSongs();
+                                        widget.onUpdate();
+                                      }
+                                    },
+                                  );
                                 },
-                              );
-                            },
-                          ),
-                        ),
+                              ),
                       ),
               ),
             ],
-          ),
+      );
+    }
+
+    if (isDesktop) {
+      return buildBody(null);
+    }
+
+    return DraggableScrollableSheet(
+      initialChildSize: 0.9,
+      minChildSize: 0.5,
+      maxChildSize: 0.95,
+      builder: (context, scrollController) {
+        return LiquidGlassSheetSurface(
+          fallbackColor: colorScheme.surface,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(22)),
+          child: buildBody(scrollController),
         );
       },
     );

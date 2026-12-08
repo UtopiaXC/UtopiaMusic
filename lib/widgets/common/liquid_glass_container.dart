@@ -4,6 +4,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:liquid_glass_renderer/liquid_glass_renderer.dart';
 import 'package:utopia_music/theme/app_theme.dart';
+import 'package:utopia_music/theme/fluent_theme.dart';
 
 /// Real optical Liquid Glass surface powered by `liquid_glass_renderer`.
 ///
@@ -72,31 +73,24 @@ class LiquidGlassContainer extends StatelessWidget {
 
     final double resolvedBlur =
         blurSigma ?? (highContrastScrim ? 12.0 : 4.5);
-    final double resolvedThickness = (refractionStrength * 0.9).clamp(
-      10.0,
-      36.0,
-    );
-    final double resolvedRefractiveIndex = (1.12 + refractionStrength * 0.008)
-        .clamp(1.10, 1.42);
-    final double resolvedAberration = (chromaticAberration * 0.02).clamp(
+    final double resolvedHeight = (refractionStrength * 0.9).clamp(10.0, 36.0);
+    final double resolvedAmount = (refractionStrength * 2.2).clamp(24.0, 80.0);
+    final double resolvedDispersion = (chromaticAberration * 0.15).clamp(
       0.0,
-      0.10,
+      0.5,
     );
-    final double resolvedLightIntensity = (highlightStrength * 0.8).clamp(
+    final double resolvedHighlight = (highlightStrength * 0.85).clamp(
       0.2,
       0.95,
     );
 
     final settings = LiquidGlassSettings(
-      blur: resolvedBlur,
-      thickness: resolvedThickness,
-      refractiveIndex: resolvedRefractiveIndex,
-      chromaticAberration: resolvedAberration,
-      lightAngle: 0.25 * math.pi,
-      lightIntensity: resolvedLightIntensity,
-      ambientStrength: isDark ? 0.38 : 0.55,
-      saturation: 1.25,
-      glassColor: resolvedTint,
+      frost: resolvedBlur,
+      refractionHeight: resolvedHeight,
+      refractionAmount: resolvedAmount,
+      dispersion: resolvedDispersion,
+      highlight: resolvedHighlight,
+      tintAmount: highContrastScrim ? 0.45 : 0.2,
     );
 
     final Widget innerChild = padding != null
@@ -105,8 +99,8 @@ class LiquidGlassContainer extends StatelessWidget {
 
     Widget glassWidget = LiquidGlass.withOwnLayer(
       settings: settings,
+      appearance: LiquidGlassAppearance(tint: resolvedTint),
       fake: !supportsShader,
-      glassContainsChild: false,
       shape: LiquidRoundedSuperellipse(borderRadius: _resolveRadius()),
       child: GlassGlowLayer(
         child: GlassGlow(
@@ -289,16 +283,30 @@ class LiquidGlassSurface extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final bool isLiquidGlass = AppTheme.isLiquidGlass(context);
-    final BoxDecoration decoration = isLiquidGlass
-        ? glassDecoration(context, borderRadius: borderRadius)
-        : BoxDecoration(
-            color:
-                fallbackColor ?? Theme.of(context).colorScheme.surfaceContainerLow,
-            borderRadius: borderRadius,
-            border: fallbackBorder,
-            boxShadow: fallbackShadow,
-          );
+    final bool isFluent = FluentTheme.isFluent(context);
+    final bool isLiquidGlass = !isFluent && AppTheme.isLiquidGlass(context);
+    final fluent = FluentTheme.of(context);
+    final BorderRadius resolvedRadius = isFluent
+        ? BorderRadius.circular(fluent.radiusLarge)
+        : borderRadius;
+    final BoxDecoration decoration = isFluent
+        ? BoxDecoration(
+            color: fallbackColor ?? fluent.cardSurface,
+            borderRadius: resolvedRadius,
+            border:
+                fallbackBorder ??
+                Border.all(color: fluent.borderSubtle, width: 1),
+          )
+        : (isLiquidGlass
+              ? glassDecoration(context, borderRadius: borderRadius)
+              : BoxDecoration(
+                  color:
+                      fallbackColor ??
+                      Theme.of(context).colorScheme.surfaceContainerLow,
+                  borderRadius: borderRadius,
+                  border: fallbackBorder,
+                  boxShadow: fallbackShadow,
+                ));
 
     return Container(
       margin: margin,
@@ -306,7 +314,7 @@ class LiquidGlassSurface extends StatelessWidget {
       clipBehavior: Clip.antiAlias,
       child: Material(
         type: MaterialType.transparency,
-        borderRadius: borderRadius,
+        borderRadius: resolvedRadius,
         child: padding != null ? Padding(padding: padding!, child: child) : child,
       ),
     );
@@ -334,9 +342,28 @@ class LiquidGlassSheetSurface extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final bool isLiquidGlass = AppTheme.isLiquidGlass(context);
-    final Color resolvedFallback =
-        fallbackColor ?? Theme.of(context).colorScheme.surface;
+    final bool isFluent = FluentTheme.isFluent(context);
+    final bool isLiquidGlass = !isFluent && AppTheme.isLiquidGlass(context);
+    final fluent = FluentTheme.of(context);
+    final Color resolvedFallback = isFluent
+        ? (fallbackColor ?? fluent.elevatedSurface)
+        : (fallbackColor ?? Theme.of(context).colorScheme.surface);
+
+    if (isFluent) {
+      return Material(
+        color: resolvedFallback,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(fluent.radiusLarge),
+          side: BorderSide(color: fluent.borderStrong, width: 1),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: SizedBox(
+          width: width,
+          height: height,
+          child: padding != null ? Padding(padding: padding!, child: child) : child,
+        ),
+      );
+    }
 
     if (!isLiquidGlass) {
       return Material(

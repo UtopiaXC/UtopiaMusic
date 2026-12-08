@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:utopia_music/theme/app_theme.dart';
+import 'package:utopia_music/theme/fluent_theme.dart';
 import 'package:utopia_music/widgets/common/liquid_glass_container.dart';
 
 /// Shared container shell for settings fragments supporting standalone mobile
@@ -57,42 +58,70 @@ class SettingsGroup extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
-    final bool isLiquidGlass = AppTheme.isLiquidGlass(context);
+    final bool isFluent = FluentTheme.isFluent(context);
+    final bool isLiquidGlass = !isFluent && AppTheme.isLiquidGlass(context);
+    final fluent = FluentTheme.of(context);
 
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
+      padding: EdgeInsets.symmetric(
+        horizontal: isFluent ? 24.0 : 16.0,
+        vertical: 8.0,
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           if (title != null && title!.isNotEmpty)
             Padding(
-              padding: const EdgeInsets.only(left: 4.0, bottom: 8.0, top: 4.0),
+              padding: const EdgeInsets.only(left: 2.0, bottom: 8.0, top: 4.0),
               child: Text(
                 title!,
                 style: TextStyle(
-                  color: colorScheme.primary,
-                  fontWeight: FontWeight.bold,
-                  fontSize: 14,
+                  color: isFluent ? fluent.textSecondary : colorScheme.primary,
+                  fontWeight: FontWeight.w600,
+                  fontSize: isFluent ? 12.5 : 14,
                 ),
               ),
             ),
-          isLiquidGlass
-              ? LiquidGlassSurface(
-                  borderRadius: BorderRadius.circular(20),
-                  child: Column(children: children),
-                )
-              : Card(
-                  elevation: 0,
-                  color: colorScheme.surfaceContainerLow,
-                  clipBehavior: Clip.antiAlias,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                    side: BorderSide(
-                      color: colorScheme.outlineVariant.withValues(alpha: 0.3),
-                    ),
-                  ),
-                  child: Column(children: children),
+          if (isFluent)
+            Material(
+              color: fluent.cardSurface,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(fluent.radiusLarge),
+                side: BorderSide(color: fluent.borderSubtle, width: 1),
+              ),
+              clipBehavior: Clip.antiAlias,
+              child: Column(
+                children: [
+                  for (int i = 0; i < children.length; i++) ...[
+                    if (i > 0)
+                      Divider(
+                        height: 1,
+                        thickness: 1,
+                        color: fluent.borderSubtle,
+                      ),
+                    children[i],
+                  ],
+                ],
+              ),
+            )
+          else if (isLiquidGlass)
+            LiquidGlassSurface(
+              borderRadius: BorderRadius.circular(20),
+              child: Column(children: children),
+            )
+          else
+            Card(
+              elevation: 0,
+              color: colorScheme.surfaceContainerLow,
+              clipBehavior: Clip.antiAlias,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+                side: BorderSide(
+                  color: colorScheme.outlineVariant.withValues(alpha: 0.3),
                 ),
+              ),
+              child: Column(children: children),
+            ),
         ],
       ),
     );

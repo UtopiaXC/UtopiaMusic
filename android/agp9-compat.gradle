@@ -1,0 +1,34 @@
+// Compatibility shims for third-party Flutter plugins on AGP 9+:
+// 1. Remap deprecated getDefaultProguardFile('proguard-android.txt') to 'proguard-android-optimize.txt'.
+// 2. Ensure older library plugins (e.g. privacy_screen with compileSdk 31) use at least the app's compileSdk.
+subprojects { subproject ->
+    subproject.pluginManager.withPlugin("com.android.library") {
+        def ext = subproject.extensions.findByName("android")
+        if (ext != null) {
+            def targetMethod = ext.getClass().getMethod("getDefaultProguardFile", String)
+            ext.metaClass.getDefaultProguardFile = { String name ->
+                def resolved = (name == "proguard-android.txt")
+                    ? "proguard-android-optimize.txt"
+                    : name
+                return targetMethod.invoke(ext, resolved)
+            }
+        }
+    }
+
+    if (subproject.name != "app") {
+        subproject.afterEvaluate {
+            def ext = subproject.extensions.findByName("android")
+            def appExt = rootProject.findProject(":app")?.extensions?.findByName("android")
+            def targetCompileSdk = appExt?.compileSdk
+            if (ext != null && targetCompileSdk != null) {
+                try {
+                    def currentSdk = ext.compileSdk
+                    if (currentSdk == null || currentSdk < targetCompileSdk) {
+                        ext.compileSdk = targetCompileSdk
+                    }
+                } catch (Throwable ignored) {
+                }
+            }
+        }
+    }
+}

@@ -1,23 +1,28 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:utopia_music/generated/l10n.dart';
 import 'package:utopia_music/layouts/desktop/desktop_player_bar.dart';
 import 'package:utopia_music/layouts/desktop/desktop_playlist_drawer.dart';
 import 'package:utopia_music/layouts/desktop/desktop_sidebar.dart';
 import 'package:utopia_music/layouts/desktop/desktop_top_bar.dart';
+import 'package:utopia_music/layouts/desktop/fluent_full_player.dart';
+import 'package:utopia_music/layouts/desktop/fluent_title_bar.dart';
 import 'package:utopia_music/pages/main/discover/music_player_discover_page.dart';
 import 'package:utopia_music/pages/main/library/downloaded_sheet.dart';
 import 'package:utopia_music/pages/search/search_page.dart';
 import 'package:utopia_music/providers/discover_provider.dart';
 import 'package:utopia_music/providers/player_provider.dart';
 import 'package:utopia_music/providers/settings_provider.dart';
-import 'package:utopia_music/theme/app_theme.dart';
-import 'package:utopia_music/widgets/common/liquid_glass_container.dart';
-import 'package:utopia_music/widgets/player/full_player_card.dart';
+import 'package:utopia_music/services/desktop/desktop_lifecycle_coordinator.dart';
+import 'package:utopia_music/theme/fluent_theme.dart';
 
-/// Biu-inspired desktop shell with persistent sidebar, top search/profile bar,
-/// responsive multi-column content pane, full-width bottom playback bar,
-/// and slide-over playlist drawer.
+/// Fluent Design desktop application shell modeled after Argus Task Manager.
+///
+/// Features a custom frameless title bar, switchable top/side navigation,
+/// explicit Refresh button + shortcuts, right-click context menus, inline
+/// Downloads tab, bottom playback/status bar, queue drawer, and two-column
+/// full-screen player.
 class DesktopLayout extends StatefulWidget {
   final int selectedIndex;
   final List<Widget> pages;
@@ -26,6 +31,7 @@ class DesktopLayout extends StatefulWidget {
   final ValueChanged<DiscoverCategoryType> onSelectDiscoverCategory;
   final MusicDiscoverSection? activeMusicSection;
   final ValueChanged<MusicDiscoverSection>? onSelectMusicSection;
+  final Future<void> Function()? onRefresh;
 
   const DesktopLayout({
     super.key,
@@ -36,6 +42,7 @@ class DesktopLayout extends StatefulWidget {
     required this.onSelectDiscoverCategory,
     this.activeMusicSection,
     this.onSelectMusicSection,
+    this.onRefresh,
   });
 
   @override
@@ -44,9 +51,62 @@ class DesktopLayout extends StatefulWidget {
 
 class _DesktopLayoutState extends State<DesktopLayout> {
   bool _isQueueDrawerOpen = false;
+  bool _downloadsSelected = false;
+  bool _isSearchOpen = false;
+  bool _isRefreshing = false;
+  final GlobalKey<DownloadedSheetState> _downloadedKey = GlobalKey();
 
-  String _resolveTopBarTitle(BuildContext context, int selectedIndex) {
-    if (selectedIndex == 0) {
+  /// Desktop tab index: 0 = Discover, 1 = Library, 2 = Downloads, 3 = Settings.
+  int get _effectiveDesktopTab {
+    if (_downloadsSelected) return 2;
+    if (widget.selectedIndex == 2) return 3;
+    return widget.selectedIndex.clamp(0, 1);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final playerProvider = Provider.of<PlayerProvider>(context, listen: false);
+    final settingsProvider = Provider.of<SettingsProvider>(
+      context,
+      listen: false,
+    );
+    DesktopLifecycleCoordinator().attach(
+      playerProvider: playerProvider,
+      settingsProvider: settingsProvider,
+    );
+  }
+
+  void _selectDesktopTab(int desktopTabIndex) {
+    if (desktopTabIndex == 2) {
+      setState(() {
+        _downloadsSelected = true;
+        _isSearchOpen = false;
+      });
+      final playerProvider = Provider.of<PlayerProvider>(
+        context,
+        listen: false,
+      );
+      if (playerProvider.isPlayerExpanded) {
+        playerProvider.collapsePlayer();
+      }
+      return;
+    }
+
+    setState(() {
+      _downloadsSelected = false;
+      _isSearchOpen = false;
+    });
+    final mappedMainIndex = desktopTabIndex == 3 ? 2 : desktopTabIndex;
+    widget.onItemTapped(mappedMainIndex);
+  }
+
+  String _resolveTopBarTitle(BuildContext context, int desktopTab) {
+    if (_isSearchOpen) {
+      final isZh = Localizations.localeOf(context).languageCode == 'zh';
+      return isZh ? '搜索' : 'Search';
+    }
+    if (desktopTab == 0) {
       final isMusicMode = Provider.of<SettingsProvider>(
         context,
         listen: false,
@@ -56,8 +116,11 @@ class _DesktopLayoutState extends State<DesktopLayout> {
       }
       return _titleForCategory(context, widget.activeDiscoverCategory);
     }
-    if (selectedIndex == 1) {
+    if (desktopTab == 1) {
       return S.of(context).pages_tag_library;
+    }
+    if (desktopTab == 2) {
+      return S.of(context).desktop_sidebar_downloads;
     }
     return S.of(context).pages_tag_settings;
   }
@@ -71,7 +134,7 @@ class _DesktopLayoutState extends State<DesktopLayout> {
       case MusicDiscoverSection.curated:
         return isZh ? '精选音乐' : 'For You';
       case MusicDiscoverSection.hot:
-        return isZh ? '热歌精选' : 'Hot Music';
+        return isZh ? '热歌精选' : 'Hot Hits';
       case MusicDiscoverSection.newMusic:
         return isZh ? '新歌分区' : 'New Releases';
       case MusicDiscoverSection.podcasts:
@@ -115,63 +178,107 @@ class _DesktopLayoutState extends State<DesktopLayout> {
 
   void _openSearch() {
     final playerProvider = Provider.of<PlayerProvider>(context, listen: false);
-    Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (context) =>
-            SearchPage(onSongSelected: playerProvider.playSong),
-      ),
-    );
+    if (playerProvider.isPlayerExpanded) {
+      playerProvider.collapsePlayer();
+    }
+    setState(() {
+      _isSearchOpen = true;
+    });
   }
 
-  void _openDownloads() {
-    Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (context) => const DownloadedSheet(asPage: true),
-      ),
-    );
+  Future<void> _handleRefresh() async {
+    if (_isRefreshing) return;
+    setState(() => _isRefreshing = true);
+    try {
+      if (_downloadsSelected) {
+        await _downloadedKey.currentState?.refresh();
+      } else {
+        await widget.onRefresh?.call();
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _isRefreshing = false);
+      }
+    }
+  }
+
+  bool get _isEditingText {
+    final focus = FocusManager.instance.primaryFocus;
+    return focus?.context?.widget is EditableText;
   }
 
   @override
   Widget build(BuildContext context) {
+    final fluent = FluentTheme.of(context);
     final playerProvider = Provider.of<PlayerProvider>(context);
+    final settingsProvider = Provider.of<SettingsProvider>(context);
     final currentSong = playerProvider.currentSong;
     final isPlayerExpanded = playerProvider.isPlayerExpanded;
     final showFullPlayer = playerProvider.showFullPlayer;
-    final bool isLiquidGlass = AppTheme.isLiquidGlass(context);
+    final desktopTab = _effectiveDesktopTab;
+    final navPos = settingsProvider.desktopNavPosition;
 
-    final mainShell = Column(
+    final bool showSidebar =
+        navPos == DesktopNavPosition.side ||
+        desktopTab == 0 ||
+        desktopTab == 1;
+
+    final Widget activeContent = _isSearchOpen
+        ? SearchPage(
+            embedded: true,
+            onClose: () => setState(() => _isSearchOpen = false),
+            onSongSelected: playerProvider.playSong,
+          )
+        : _downloadsSelected
+        ? DownloadedSheet(key: _downloadedKey, asPage: true, showAppBar: false)
+        : IndexedStack(index: widget.selectedIndex, children: widget.pages);
+
+    final shell = Column(
       children: [
+        DesktopTopBar(
+          title: _resolveTopBarTitle(context, desktopTab),
+          selectedIndex: desktopTab,
+          navPosition: navPos,
+          onSelectTab: _selectDesktopTab,
+          onOpenSearch: _openSearch,
+          onRefresh: _handleRefresh,
+          isRefreshing: _isRefreshing,
+          desktopLyricsEnabled: settingsProvider.desktopLyricsEnabled,
+          onToggleDesktopLyrics: () => settingsProvider.setDesktopLyricsEnabled(
+            !settingsProvider.desktopLyricsEnabled,
+          ),
+        ),
         Expanded(
           child: Row(
             children: [
-              DesktopSidebar(
-                selectedIndex: widget.selectedIndex,
-                activeDiscoverCategory: widget.activeDiscoverCategory,
-                onSelectDiscoverCategory: widget.onSelectDiscoverCategory,
-                activeMusicSection: widget.activeMusicSection,
-                onSelectMusicSection: widget.onSelectMusicSection,
-                onSelectMainTab: widget.onItemTapped,
-                onOpenDownloads: _openDownloads,
-              ),
+              if (showSidebar)
+                DesktopSidebar(
+                  selectedIndex: desktopTab,
+                  navPosition: navPos,
+                  activeDiscoverCategory: widget.activeDiscoverCategory,
+                  onSelectDiscoverCategory: (cat) {
+                    setState(() {
+                      _downloadsSelected = false;
+                      _isSearchOpen = false;
+                    });
+                    widget.onSelectDiscoverCategory(cat);
+                  },
+                  activeMusicSection: widget.activeMusicSection,
+                  onSelectMusicSection: (sec) {
+                    setState(() {
+                      _downloadsSelected = false;
+                      _isSearchOpen = false;
+                    });
+                    widget.onSelectMusicSection?.call(sec);
+                  },
+                  onSelectMainTab: _selectDesktopTab,
+                ),
               Expanded(
                 child: Stack(
                   children: [
-                    Column(
-                      children: [
-                        DesktopTopBar(
-                          title: _resolveTopBarTitle(
-                            context,
-                            widget.selectedIndex,
-                          ),
-                          onOpenSearch: _openSearch,
-                        ),
-                        Expanded(
-                          child: IndexedStack(
-                            index: widget.selectedIndex,
-                            children: widget.pages,
-                          ),
-                        ),
-                      ],
+                    Container(
+                      color: fluent.micaBackground,
+                      child: activeContent,
                     ),
                     if (_isQueueDrawerOpen &&
                         currentSong != null &&
@@ -208,46 +315,109 @@ class _DesktopLayoutState extends State<DesktopLayout> {
       ],
     );
 
-    return PopScope(
-      canPop: false,
-      onPopInvokedWithResult: (didPop, result) {
-        if (didPop) return;
-        if (playerProvider.isPlayerExpanded) {
-          playerProvider.collapsePlayer();
-        } else if (_isQueueDrawerOpen) {
-          setState(() {
-            _isQueueDrawerOpen = false;
-          });
-        }
+    return CallbackShortcuts(
+      bindings: {
+        const SingleActivator(LogicalKeyboardKey.f5): _handleRefresh,
+        const SingleActivator(LogicalKeyboardKey.keyR, control: true):
+            _handleRefresh,
+        const SingleActivator(LogicalKeyboardKey.keyF, control: true):
+            _openSearch,
+        const SingleActivator(LogicalKeyboardKey.digit1, control: true): () =>
+            _selectDesktopTab(0),
+        const SingleActivator(LogicalKeyboardKey.digit2, control: true): () =>
+            _selectDesktopTab(1),
+        const SingleActivator(LogicalKeyboardKey.digit3, control: true): () =>
+            _selectDesktopTab(2),
+        const SingleActivator(LogicalKeyboardKey.digit4, control: true): () =>
+            _selectDesktopTab(3),
+        const SingleActivator(LogicalKeyboardKey.keyL, control: true): () {
+          settingsProvider.setDesktopLyricsEnabled(
+            !settingsProvider.desktopLyricsEnabled,
+          );
+        },
+        const SingleActivator(LogicalKeyboardKey.arrowLeft, control: true): () {
+          if (playerProvider.hasPrevious) playerProvider.playPrevious();
+        },
+        const SingleActivator(LogicalKeyboardKey.arrowRight, control: true):
+            () {
+              if (playerProvider.hasNext) playerProvider.playNext();
+            },
+        const SingleActivator(LogicalKeyboardKey.space): () {
+          if (!_isEditingText && playerProvider.currentSong != null) {
+            playerProvider.togglePlayPause();
+          }
+        },
+        const SingleActivator(LogicalKeyboardKey.escape): () {
+          if (playerProvider.isPlayerExpanded) {
+            playerProvider.collapsePlayer();
+          } else if (_isQueueDrawerOpen) {
+            setState(() => _isQueueDrawerOpen = false);
+          } else if (_isSearchOpen) {
+            setState(() => _isSearchOpen = false);
+          }
+        },
       },
-      child: Scaffold(
-        backgroundColor: isLiquidGlass ? Colors.transparent : null,
-        body: Stack(
-          children: [
-            isLiquidGlass ? LiquidGlassBackdrop(child: mainShell) : mainShell,
-            if (showFullPlayer && currentSong != null)
-              Positioned.fill(
-                child: AnimatedSlide(
-                  offset: isPlayerExpanded ? Offset.zero : const Offset(0, 1),
-                  duration: const Duration(milliseconds: 300),
-                  curve: Curves.easeInOutCubic,
-                  child: TickerMode(
-                    enabled: isPlayerExpanded,
-                    child: IgnorePointer(
-                      ignoring: !isPlayerExpanded,
-                      child: Container(
-                        color: Theme.of(context).scaffoldBackgroundColor,
-                        child: FullPlayerPage(
-                          song: currentSong,
-                          onCollapse: playerProvider.collapsePlayer,
-                          onSongSelected: playerProvider.playSong,
+      child: Focus(
+        autofocus: true,
+        child: PopScope(
+          canPop: false,
+          onPopInvokedWithResult: (didPop, result) {
+            if (didPop) return;
+            if (playerProvider.isPlayerExpanded) {
+              playerProvider.collapsePlayer();
+            } else if (_isQueueDrawerOpen) {
+              setState(() {
+                _isQueueDrawerOpen = false;
+              });
+            } else if (_isSearchOpen) {
+              setState(() {
+                _isSearchOpen = false;
+              });
+            }
+          },
+          child: Scaffold(
+            backgroundColor: fluent.micaBackground,
+            body: Column(
+              children: [
+                FluentTitleBar(
+                  subtitle: currentSong != null
+                      ? '${currentSong.title} - ${currentSong.artist}'
+                      : null,
+                ),
+                Expanded(
+                  child: Stack(
+                    children: [
+                      shell,
+                      if (showFullPlayer && currentSong != null)
+                        Positioned.fill(
+                          child: AnimatedSlide(
+                            offset: isPlayerExpanded
+                                ? Offset.zero
+                                : const Offset(0, 1),
+                            duration: const Duration(milliseconds: 240),
+                            curve: Curves.easeOutCubic,
+                            child: TickerMode(
+                              enabled: isPlayerExpanded,
+                              child: IgnorePointer(
+                                ignoring: !isPlayerExpanded,
+                                child: FluentFullPlayer(
+                                  song: currentSong,
+                                  onCollapse: playerProvider.collapsePlayer,
+                                  onToggleQueue: () {
+                                    playerProvider.collapsePlayer();
+                                    setState(() => _isQueueDrawerOpen = true);
+                                  },
+                                ),
+                              ),
+                            ),
+                          ),
                         ),
-                      ),
-                    ),
+                    ],
                   ),
                 ),
-              ),
-          ],
+              ],
+            ),
+          ),
         ),
       ),
     );

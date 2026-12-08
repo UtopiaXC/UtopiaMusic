@@ -120,6 +120,19 @@ class DiscoverPageState extends State<DiscoverPage>
     _musicDiscoverKey.currentState?.selectSection(section);
   }
 
+  Future<void> refreshCurrent() async {
+    if (Provider.of<SettingsProvider>(
+      context,
+      listen: false,
+    ).enableMusicPlayerMode) {
+      await _musicDiscoverKey.currentState?.refreshCurrent();
+      return;
+    }
+    if (_currentTabIndex >= 0 && _currentTabIndex < _refreshKeys.length) {
+      await _refreshKeys[_currentTabIndex].currentState?.show();
+    }
+  }
+
   void selectCategory(DiscoverCategoryType category) {
     if (Provider.of<SettingsProvider>(
       context,

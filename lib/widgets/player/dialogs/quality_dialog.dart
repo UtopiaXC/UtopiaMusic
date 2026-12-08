@@ -5,6 +5,8 @@ import 'package:utopia_music/connection/video/search.dart';
 import 'package:utopia_music/models/song.dart';
 import 'package:utopia_music/providers/player_provider.dart';
 import 'package:utopia_music/providers/settings_provider.dart';
+import 'package:utopia_music/theme/fluent_theme.dart';
+import 'package:utopia_music/utils/platform_utils.dart';
 import 'package:utopia_music/utils/quality_utils.dart';
 import 'package:utopia_music/generated/l10n.dart';
 import 'package:utopia_music/utils/log.dart';
@@ -81,35 +83,39 @@ class _QualityDialogState extends State<QualityDialog>
   @override
   Widget build(BuildContext context) {
     Log.v(_tag, "build");
-    return SafeArea(
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16.0),
-        child: SizedBox(
-          height: 400,
-          child: Column(
-            children: [
-              const SizedBox(height: 16),
-              TabBar(
+    final isDesktop =
+        PlatformUtils.isDesktop || FluentTheme.isFluent(context);
+    final body = Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16.0),
+      child: SizedBox(
+        height: isDesktop ? 420 : 400,
+        child: Column(
+          children: [
+            if (!isDesktop) const SizedBox(height: 16),
+            TabBar(
+              controller: _tabController,
+              tabs: [
+                Tab(text: S.of(context).weight_player_audio_quilty_default),
+                Tab(text: S.of(context).weight_player_audio_quilty_for_this),
+              ],
+            ),
+            Expanded(
+              child: TabBarView(
                 controller: _tabController,
-                tabs: [
-                  Tab(text: S.of(context).weight_player_audio_quilty_default),
-                  Tab(text: S.of(context).weight_player_audio_quilty_for_this),
+                children: [
+                  _buildDefaultQualityTab(),
+                  _buildAvailableQualityTab(),
                 ],
               ),
-              Expanded(
-                child: TabBarView(
-                  controller: _tabController,
-                  children: [
-                    _buildDefaultQualityTab(),
-                    _buildAvailableQualityTab(),
-                  ],
-                ),
-              ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );
+    if (isDesktop) {
+      return Material(type: MaterialType.transparency, child: body);
+    }
+    return SafeArea(child: body);
   }
 
   Widget _buildDefaultQualityTab() {

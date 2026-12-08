@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:liquid_glass_renderer/liquid_glass_renderer.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:utopia_music/generated/l10n.dart';
@@ -14,7 +13,6 @@ import 'package:utopia_music/providers/player_provider.dart';
 import 'package:utopia_music/providers/settings_provider.dart';
 import 'package:utopia_music/providers/sponsor_block_provider.dart';
 import 'package:utopia_music/theme/app_theme.dart';
-import 'package:utopia_music/widgets/common/liquid_glass_container.dart';
 import 'package:utopia_music/widgets/player/components/lyrics_card.dart';
 import 'package:utopia_music/widgets/player/full_player_card.dart';
 
@@ -165,19 +163,20 @@ void main() {
   );
 
   testWidgets(
-    'DesktopPlaylistDrawer and DesktopPlayerBar use BackdropFilter and high-contrast frosted tint in Liquid Glass',
+    'DesktopPlaylistDrawer and DesktopPlayerBar render Fluent Design surfaces and controls',
     (WidgetTester tester) async {
       tester.view.physicalSize = const Size(1280, 800);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.reset);
 
       final playerProvider = PlayerProvider();
+      final settingsProvider = SettingsProvider();
       final sbProvider = SponsorBlockProvider();
       final song = Song(
-        bvid: 'BV1glassTest',
+        bvid: 'BV1fluentTest',
         cid: 77,
-        title: 'Glass Track',
-        artist: 'Glass Artist',
+        title: 'Fluent Track',
+        artist: 'Fluent Artist',
         coverUrl: '',
         lyrics: '',
         colorValue: 0,
@@ -187,15 +186,15 @@ void main() {
         MultiProvider(
           providers: [
             ChangeNotifierProvider.value(value: playerProvider),
+            ChangeNotifierProvider.value(value: settingsProvider),
             ChangeNotifierProvider.value(value: sbProvider),
           ],
           child: MaterialApp(
             localizationsDelegates: const [S.delegate],
             locale: const Locale('zh'),
-            theme: AppTheme.buildTheme(
-              brightness: Brightness.light,
-              seedColor: Colors.blue,
-              enableLiquidGlass: true,
+            theme: AppTheme.buildDesktopFluentTheme(
+              brightness: Brightness.dark,
+              seedColor: Colors.deepPurple,
             ),
             home: Scaffold(
               body: DesktopPlaylistDrawer(onClose: () {}),
@@ -211,39 +210,10 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(
-        find.descendant(
-          of: find.byType(DesktopPlaylistDrawer),
-          matching: find.byType(LiquidGlass),
-        ),
-        findsOneWidget,
-      );
-      expect(
-        find.descendant(
-          of: find.byType(DesktopPlayerBar),
-          matching: find.byType(LiquidGlass),
-        ),
-        findsAtLeastNWidgets(1),
-      );
-
-      final drawerGlass = tester.widget<LiquidGlassContainer>(
-        find.descendant(
-          of: find.byType(DesktopPlaylistDrawer),
-          matching: find.byType(LiquidGlassContainer),
-        ),
-      );
-      expect(drawerGlass.highContrastScrim, isTrue);
-      expect(drawerGlass.tintColor!.a, greaterThanOrEqualTo(0.78));
-
-      final barGlass = tester.widget<LiquidGlassContainer>(
-        find
-            .descendant(
-              of: find.byType(DesktopPlayerBar),
-              matching: find.byType(LiquidGlassContainer),
-            )
-            .first,
-      );
-      expect(barGlass.refractionStrength, greaterThan(0));
+      expect(find.byType(DesktopPlaylistDrawer), findsOneWidget);
+      expect(find.byType(DesktopPlayerBar), findsOneWidget);
+      expect(find.byIcon(Icons.subtitles_outlined), findsOneWidget);
+      expect(find.byIcon(Icons.volume_up_rounded), findsOneWidget);
 
       await tester.pumpWidget(const SizedBox.shrink());
       await tester.pump(const Duration(seconds: 2));

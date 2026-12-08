@@ -13,6 +13,10 @@ const String _tag = "SETTINGS_PROVIDER";
 
 enum SongListStyle { cardGrid, cardList, seamlessList }
 
+enum DesktopNavPosition { top, side }
+
+enum DesktopCloseAction { ask, minimizeToTray, exit }
+
 class SettingsProvider extends ChangeNotifier {
   static const String _themeModeKey = 'theme_mode';
   static const String _seedColorKey = 'seed_color';
@@ -49,6 +53,17 @@ class SettingsProvider extends ChangeNotifier {
   static const String _enableMonetColorKey = 'enable_monet_color';
   static const String _enableMusicPlayerModeKey = 'enable_music_player_mode';
   static const String _songListStyleKey = 'song_list_style';
+  static const String _desktopNavPositionKey = 'desktop_nav_position';
+  static const String _desktopCloseActionKey = 'desktop_close_action';
+  static const String _desktopMinimizeToTrayKey = 'desktop_minimize_to_tray';
+  static const String _desktopAlwaysOnTopKey = 'desktop_always_on_top';
+  static const String _desktopUiScaleKey = 'desktop_ui_scale';
+  static const String _desktopLyricsEnabledKey = 'desktop_lyrics_enabled';
+  static const String _desktopLyricsLockedKey = 'desktop_lyrics_locked';
+  static const String _desktopLyricsFontSizeKey = 'desktop_lyrics_font_size';
+  static const String _desktopLyricsColorValueKey =
+      'desktop_lyrics_color_value';
+  static const String _desktopLyricsOpacityKey = 'desktop_lyrics_opacity';
 
   ThemeMode _themeMode = ThemeMode.system;
   Color _seedColor = Colors.deepPurple;
@@ -79,8 +94,17 @@ class SettingsProvider extends ChangeNotifier {
   int _quickPlaylistReplace = 0;
   bool _enableLiquidGlass = false;
   bool _enableMonetColor = false;
-  bool _enableMusicPlayerMode = false;
+  bool _enableMusicPlayerMode = true;
   SongListStyle _songListStyle = SongListStyle.cardGrid;
+  DesktopNavPosition _desktopNavPosition = DesktopNavPosition.top;
+  DesktopCloseAction _desktopCloseAction = DesktopCloseAction.ask;
+  bool _desktopAlwaysOnTop = false;
+  double _desktopUiScale = 1.0;
+  bool _desktopLyricsEnabled = false;
+  bool _desktopLyricsLocked = false;
+  double _desktopLyricsFontSize = 26.0;
+  int _desktopLyricsColorValue = 0xFFFFFFFF;
+  double _desktopLyricsOpacity = 0.95;
 
   ThemeMode get themeMode => _themeMode;
 
@@ -146,6 +170,27 @@ class SettingsProvider extends ChangeNotifier {
 
   SongListStyle get songListStyle => _songListStyle;
 
+  DesktopNavPosition get desktopNavPosition => _desktopNavPosition;
+
+  DesktopCloseAction get desktopCloseAction => _desktopCloseAction;
+
+  bool get desktopMinimizeToTray =>
+      _desktopCloseAction == DesktopCloseAction.minimizeToTray;
+
+  bool get desktopAlwaysOnTop => _desktopAlwaysOnTop;
+
+  double get desktopUiScale => _desktopUiScale;
+
+  bool get desktopLyricsEnabled => _desktopLyricsEnabled;
+
+  bool get desktopLyricsLocked => _desktopLyricsLocked;
+
+  double get desktopLyricsFontSize => _desktopLyricsFontSize;
+
+  int get desktopLyricsColorValue => _desktopLyricsColorValue;
+
+  double get desktopLyricsOpacity => _desktopLyricsOpacity;
+
   SettingsProvider() {
     _loadSettings();
   }
@@ -167,11 +212,7 @@ class SettingsProvider extends ChangeNotifier {
     _requestDelay = prefs.getInt(_requestDelayKey) ?? 10;
 
     final localeCode = prefs.getString(_localeKey);
-    if (localeCode != null) {
-      _locale = Locale(localeCode);
-    } else {
-      _locale = null;
-    }
+    _locale = parseLocale(localeCode);
     _cacheLimit = prefs.getInt(_cacheLimitKey) ?? 200;
     _autoCheckUpdate = prefs.getBool(_autoCheckUpdateKey) ?? true;
     _checkPreRelease = prefs.getBool(_checkPreReleaseKey) ?? false;
@@ -204,13 +245,47 @@ class SettingsProvider extends ChangeNotifier {
     _quickPlaylistReplace = prefs.getInt(_quickPlaylistReplaceKey) ?? 0;
     _enableLiquidGlass = prefs.getBool(_enableLiquidGlassKey) ?? false;
     _enableMonetColor = prefs.getBool(_enableMonetColorKey) ?? false;
-    _enableMusicPlayerMode = prefs.getBool(_enableMusicPlayerModeKey) ?? false;
+    _enableMusicPlayerMode = prefs.getBool(_enableMusicPlayerModeKey) ?? true;
     final listStyleIndex =
         prefs.getInt(_songListStyleKey) ?? SongListStyle.cardGrid.index;
     _songListStyle =
         (listStyleIndex >= 0 && listStyleIndex < SongListStyle.values.length)
         ? SongListStyle.values[listStyleIndex]
         : SongListStyle.cardGrid;
+    final desktopNavIdx =
+        prefs.getInt(_desktopNavPositionKey) ?? DesktopNavPosition.top.index;
+    _desktopNavPosition =
+        (desktopNavIdx >= 0 &&
+            desktopNavIdx < DesktopNavPosition.values.length)
+        ? DesktopNavPosition.values[desktopNavIdx]
+        : DesktopNavPosition.top;
+    final savedCloseAction = prefs.getInt(_desktopCloseActionKey);
+    if (savedCloseAction != null &&
+        savedCloseAction >= 0 &&
+        savedCloseAction < DesktopCloseAction.values.length) {
+      _desktopCloseAction = DesktopCloseAction.values[savedCloseAction];
+    } else if (prefs.containsKey(_desktopMinimizeToTrayKey)) {
+      final legacyMinimize =
+          prefs.getBool(_desktopMinimizeToTrayKey) ?? true;
+      _desktopCloseAction = legacyMinimize
+          ? DesktopCloseAction.minimizeToTray
+          : DesktopCloseAction.exit;
+    } else {
+      _desktopCloseAction = DesktopCloseAction.ask;
+    }
+    _desktopAlwaysOnTop = prefs.getBool(_desktopAlwaysOnTopKey) ?? false;
+    _desktopUiScale = (prefs.getDouble(_desktopUiScaleKey) ?? 1.0).clamp(
+      0.8,
+      1.5,
+    );
+    _desktopLyricsEnabled = prefs.getBool(_desktopLyricsEnabledKey) ?? false;
+    _desktopLyricsLocked = prefs.getBool(_desktopLyricsLockedKey) ?? false;
+    _desktopLyricsFontSize =
+        (prefs.getDouble(_desktopLyricsFontSizeKey) ?? 26.0).clamp(16.0, 48.0);
+    _desktopLyricsColorValue =
+        prefs.getInt(_desktopLyricsColorValueKey) ?? 0xFFFFFFFF;
+    _desktopLyricsOpacity = (prefs.getDouble(_desktopLyricsOpacityKey) ?? 0.95)
+        .clamp(0.3, 1.0);
     Log.setLevel(_logLevel);
 
     notifyListeners();
@@ -293,12 +368,127 @@ class SettingsProvider extends ChangeNotifier {
     await prefs.setInt(_requestDelayKey, delay);
   }
 
+  /// Serializes a [Locale] (preserving script and country subtags) for persistence.
+  static String serializeLocale(Locale locale) {
+    final parts = <String>[locale.languageCode];
+    if (locale.scriptCode != null && locale.scriptCode!.isNotEmpty) {
+      parts.add(locale.scriptCode!);
+    }
+    if (locale.countryCode != null && locale.countryCode!.isNotEmpty) {
+      parts.add(locale.countryCode!);
+    }
+    return parts.join('_');
+  }
+
+  /// Parses a persisted locale string (e.g. `zh_Hant`, `pt_BR`, `en`) into a [Locale].
+  static Locale? parseLocale(String? raw) {
+    if (raw == null) return null;
+    final trimmed = raw.trim();
+    if (trimmed.isEmpty) return null;
+    final parts = trimmed.split(RegExp(r'[-_]')).where((p) => p.isNotEmpty).toList();
+    if (parts.isEmpty) return null;
+
+    final languageCode = parts[0].toLowerCase();
+    String? scriptCode;
+    String? countryCode;
+
+    if (parts.length == 2) {
+      if (parts[1].length == 4) {
+        scriptCode =
+            parts[1][0].toUpperCase() + parts[1].substring(1).toLowerCase();
+      } else {
+        countryCode = parts[1].toUpperCase();
+      }
+    } else if (parts.length >= 3) {
+      if (parts[1].length == 4) {
+        scriptCode =
+            parts[1][0].toUpperCase() + parts[1].substring(1).toLowerCase();
+        countryCode = parts[2].toUpperCase();
+      } else {
+        countryCode = parts[1].toUpperCase();
+      }
+    }
+
+    return Locale.fromSubtags(
+      languageCode: languageCode,
+      scriptCode: scriptCode,
+      countryCode: countryCode,
+    );
+  }
+
+  /// Resolves device locale list to one of [supportedLocales], handling
+  /// Traditional Chinese region tags (`TW`, `HK`, `MO`) and `pt` defaults.
+  static Locale resolveSystemLocale(
+    List<Locale>? deviceLocales,
+    Iterable<Locale> supportedLocales,
+  ) {
+    final supported = supportedLocales.toList();
+    if (deviceLocales != null) {
+      for (final device in deviceLocales) {
+        final lang = device.languageCode.toLowerCase();
+        final script = device.scriptCode ?? '';
+        final country = (device.countryCode ?? '').toUpperCase();
+
+        if (lang == 'zh') {
+          final isHant =
+              script.toLowerCase() == 'hant' ||
+              const {'TW', 'HK', 'MO'}.contains(country);
+          if (isHant) {
+            final hant = matchSupportedLocale(
+              const Locale.fromSubtags(languageCode: 'zh', scriptCode: 'Hant'),
+              supported,
+            );
+            if (hant != null) return hant;
+          }
+          final hans = matchSupportedLocale(const Locale('zh'), supported);
+          if (hans != null) return hans;
+        }
+
+        if (lang == 'pt') {
+          final target = country == 'BR'
+              ? const Locale('pt', 'BR')
+              : const Locale('pt', 'PT');
+          final matchedPt = matchSupportedLocale(target, supported);
+          if (matchedPt != null) return matchedPt;
+        }
+
+        final direct = matchSupportedLocale(device, supported);
+        if (direct != null) return direct;
+      }
+    }
+    return matchSupportedLocale(const Locale('en'), supported) ??
+        supported.first;
+  }
+
+  /// Finds the matching supported [Locale] instance, or null if unsupported.
+  static Locale? matchSupportedLocale(
+    Locale? locale,
+    Iterable<Locale> supportedLocales,
+  ) {
+    if (locale == null) return null;
+    for (final candidate in supportedLocales) {
+      if (candidate.languageCode == locale.languageCode &&
+          (candidate.scriptCode ?? '') == (locale.scriptCode ?? '') &&
+          (candidate.countryCode ?? '') == (locale.countryCode ?? '')) {
+        return candidate;
+      }
+    }
+    for (final candidate in supportedLocales) {
+      if (candidate.languageCode == locale.languageCode &&
+          candidate.scriptCode == null &&
+          candidate.countryCode == null) {
+        return candidate;
+      }
+    }
+    return null;
+  }
+
   Future<void> setLocale(Locale? locale) async {
     _locale = locale;
     notifyListeners();
     final prefs = await SharedPreferences.getInstance();
     if (locale != null) {
-      await prefs.setString(_localeKey, locale.languageCode);
+      await prefs.setString(_localeKey, serializeLocale(locale));
     } else {
       await prefs.remove(_localeKey);
     }
@@ -444,8 +634,17 @@ class SettingsProvider extends ChangeNotifier {
     _quickPlaylistReplace = 0;
     _enableLiquidGlass = false;
     _enableMonetColor = false;
-    _enableMusicPlayerMode = false;
+    _enableMusicPlayerMode = true;
     _songListStyle = SongListStyle.cardGrid;
+    _desktopNavPosition = DesktopNavPosition.top;
+    _desktopCloseAction = DesktopCloseAction.ask;
+    _desktopAlwaysOnTop = false;
+    _desktopUiScale = 1.0;
+    _desktopLyricsEnabled = false;
+    _desktopLyricsLocked = false;
+    _desktopLyricsFontSize = 26.0;
+    _desktopLyricsColorValue = 0xFFFFFFFF;
+    _desktopLyricsOpacity = 0.95;
     Log.setLevel(_logLevel);
     AudioPlayerService().setPreferredQuality(_defaultAudioQuality);
     notifyListeners();
@@ -479,6 +678,16 @@ class SettingsProvider extends ChangeNotifier {
     await prefs.remove(_enableMonetColorKey);
     await prefs.remove(_enableMusicPlayerModeKey);
     await prefs.remove(_songListStyleKey);
+    await prefs.remove(_desktopNavPositionKey);
+    await prefs.remove(_desktopCloseActionKey);
+    await prefs.remove(_desktopMinimizeToTrayKey);
+    await prefs.remove(_desktopAlwaysOnTopKey);
+    await prefs.remove(_desktopUiScaleKey);
+    await prefs.remove(_desktopLyricsEnabledKey);
+    await prefs.remove(_desktopLyricsLockedKey);
+    await prefs.remove(_desktopLyricsFontSizeKey);
+    await prefs.remove(_desktopLyricsColorValueKey);
+    await prefs.remove(_desktopLyricsOpacityKey);
   }
 
   Future<void> resetApp() async {
@@ -510,8 +719,17 @@ class SettingsProvider extends ChangeNotifier {
     _quickPlaylistReplace = 0;
     _enableLiquidGlass = false;
     _enableMonetColor = false;
-    _enableMusicPlayerMode = false;
+    _enableMusicPlayerMode = true;
     _songListStyle = SongListStyle.cardGrid;
+    _desktopNavPosition = DesktopNavPosition.top;
+    _desktopCloseAction = DesktopCloseAction.ask;
+    _desktopAlwaysOnTop = false;
+    _desktopUiScale = 1.0;
+    _desktopLyricsEnabled = false;
+    _desktopLyricsLocked = false;
+    _desktopLyricsFontSize = 26.0;
+    _desktopLyricsColorValue = 0xFFFFFFFF;
+    _desktopLyricsOpacity = 0.95;
     notifyListeners();
     try {
       final audioService = AudioPlayerService();
@@ -601,5 +819,77 @@ class SettingsProvider extends ChangeNotifier {
     notifyListeners();
     final prefs = await SharedPreferences.getInstance();
     await prefs.setInt(_quickPlaylistReplaceKey, value);
+  }
+
+  Future<void> setDesktopNavPosition(DesktopNavPosition value) async {
+    _desktopNavPosition = value;
+    notifyListeners();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setInt(_desktopNavPositionKey, value.index);
+  }
+
+  Future<void> setDesktopCloseAction(DesktopCloseAction action) async {
+    _desktopCloseAction = action;
+    notifyListeners();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setInt(_desktopCloseActionKey, action.index);
+  }
+
+  Future<void> setDesktopMinimizeToTray(bool value) async {
+    await setDesktopCloseAction(
+      value ? DesktopCloseAction.minimizeToTray : DesktopCloseAction.exit,
+    );
+  }
+
+  Future<void> setDesktopAlwaysOnTop(bool value) async {
+    _desktopAlwaysOnTop = value;
+    notifyListeners();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_desktopAlwaysOnTopKey, value);
+  }
+
+  Future<void> setDesktopUiScale(double value) async {
+    final clamped = value.clamp(0.8, 1.5);
+    _desktopUiScale = clamped;
+    notifyListeners();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setDouble(_desktopUiScaleKey, clamped);
+  }
+
+  Future<void> setDesktopLyricsEnabled(bool value) async {
+    _desktopLyricsEnabled = value;
+    notifyListeners();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_desktopLyricsEnabledKey, value);
+  }
+
+  Future<void> setDesktopLyricsLocked(bool value) async {
+    _desktopLyricsLocked = value;
+    notifyListeners();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_desktopLyricsLockedKey, value);
+  }
+
+  Future<void> setDesktopLyricsFontSize(double value) async {
+    final clamped = value.clamp(16.0, 48.0);
+    _desktopLyricsFontSize = clamped;
+    notifyListeners();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setDouble(_desktopLyricsFontSizeKey, clamped);
+  }
+
+  Future<void> setDesktopLyricsColorValue(int value) async {
+    _desktopLyricsColorValue = value;
+    notifyListeners();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setInt(_desktopLyricsColorValueKey, value);
+  }
+
+  Future<void> setDesktopLyricsOpacity(double value) async {
+    final clamped = value.clamp(0.3, 1.0);
+    _desktopLyricsOpacity = clamped;
+    notifyListeners();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setDouble(_desktopLyricsOpacityKey, clamped);
   }
 }

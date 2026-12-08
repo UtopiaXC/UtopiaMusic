@@ -11,7 +11,9 @@ import 'package:utopia_music/pages/main/settings/fragments/search_settings_page.
 import 'package:utopia_music/pages/main/settings/fragments/security_settings_page.dart';
 import 'package:utopia_music/providers/auth_provider.dart';
 import 'package:utopia_music/theme/app_theme.dart';
+import 'package:utopia_music/theme/fluent_theme.dart';
 import 'package:utopia_music/widgets/common/liquid_glass_container.dart';
+import 'package:utopia_music/widgets/fluent/fluent_widgets.dart';
 import 'package:utopia_music/widgets/login/login_dialog.dart';
 import 'package:utopia_music/widgets/user/space_sheet.dart';
 
@@ -101,10 +103,11 @@ class _SettingsPageState extends State<SettingsPage> {
       return;
     }
 
-    showModalBottomSheet(
+    showAdaptiveSheetOrDialog(
       context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
+      desktopTitle: userInfo.name,
+      maxWidth: 680,
+      maxHeight: 680,
       builder: (context) => SpaceSheet(mid: userInfo.mid),
     );
   }
@@ -167,139 +170,153 @@ class _SettingsPageState extends State<SettingsPage> {
     List<_SettingsCategory> categories,
     int selectedIndex,
   ) {
-    final colorScheme = Theme.of(context).colorScheme;
-    final bool isLiquidGlass = AppTheme.isLiquidGlass(context);
-    final glass = AppTheme.glassOf(context);
-    final Color dividerColor = isLiquidGlass
-        ? glass.borderColor
-        : colorScheme.outlineVariant.withValues(alpha: 0.35);
+    final fluent = FluentTheme.of(context);
     final activeCategory = categories[selectedIndex];
 
-    return Row(
-      children: [
-        Container(
-          width: 256,
-          decoration: BoxDecoration(
-            color: isLiquidGlass
-                ? glass.glassSecondaryTint.withValues(alpha: 0.35)
-                : colorScheme.surfaceContainerLow.withValues(alpha: 0.5),
-            border: Border(right: BorderSide(color: dividerColor)),
-          ),
-          child: Column(
-            children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(12, 14, 12, 10),
-                child: _buildDesktopUserCard(context),
+    return Container(
+      color: fluent.micaBackground,
+      child: Row(
+        children: [
+          Container(
+            width: 224,
+            decoration: BoxDecoration(
+              color: fluent.micaBackground,
+              border: Border(
+                right: BorderSide(color: fluent.borderSubtle, width: 1),
               ),
-              Divider(height: 1, color: dividerColor),
-              Expanded(
-                child: ListView.builder(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 10,
-                  ),
-                  itemCount: categories.length,
-                  itemBuilder: (context, index) {
-                    final item = categories[index];
-                    final bool isSelected = index == selectedIndex;
-                    return Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 2),
-                      child: Material(
-                        color: Colors.transparent,
-                        child: InkWell(
-                          borderRadius: BorderRadius.circular(10),
-                          onTap: () {
-                            setState(() {
-                              _selectedCategoryIndex = index;
-                            });
-                          },
-                          child: Container(
-                            height: 40,
-                            padding: const EdgeInsets.symmetric(horizontal: 12),
-                            decoration: BoxDecoration(
-                              color: isSelected
-                                  ? (isLiquidGlass
-                                        ? glass.highlightColor
-                                        : colorScheme.primaryContainer
-                                              .withValues(alpha: 0.72))
-                                  : Colors.transparent,
-                              borderRadius: BorderRadius.circular(10),
-                              border: isSelected && isLiquidGlass
-                                  ? Border.all(color: glass.borderColor)
-                                  : null,
+            ),
+            child: Column(
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(10, 14, 10, 10),
+                  child: _buildDesktopUserCard(context),
+                ),
+                Divider(height: 1, color: fluent.borderSubtle),
+                Expanded(
+                  child: ListView.builder(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 10,
+                    ),
+                    itemCount: categories.length,
+                    itemBuilder: (context, index) {
+                      final item = categories[index];
+                      final bool isSelected = index == selectedIndex;
+                      return Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 1.5),
+                        child: Material(
+                          color: Colors.transparent,
+                          child: InkWell(
+                            borderRadius: BorderRadius.circular(
+                              fluent.radiusMedium,
                             ),
-                            child: Row(
-                              children: [
-                                Icon(
-                                  item.icon,
-                                  size: 19,
-                                  color: isSelected
-                                      ? colorScheme.primary
-                                      : colorScheme.onSurfaceVariant,
+                            onTap: () {
+                              setState(() {
+                                _selectedCategoryIndex = index;
+                              });
+                            },
+                            child: Container(
+                              height: 36,
+                              decoration: BoxDecoration(
+                                color: isSelected
+                                    ? fluent.controlFill
+                                    : Colors.transparent,
+                                borderRadius: BorderRadius.circular(
+                                  fluent.radiusMedium,
                                 ),
-                                const SizedBox(width: 11),
-                                Expanded(
-                                  child: Text(
-                                    item.title,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: TextStyle(
-                                      fontSize: 14,
-                                      fontWeight: isSelected
-                                          ? FontWeight.w600
-                                          : FontWeight.normal,
-                                      color: isSelected
-                                          ? colorScheme.onSurface
-                                          : colorScheme.onSurfaceVariant,
+                              ),
+                              child: Stack(
+                                alignment: Alignment.centerLeft,
+                                children: [
+                                  if (isSelected)
+                                    Positioned(
+                                      left: 0,
+                                      top: 9,
+                                      bottom: 9,
+                                      child: Container(
+                                        width: 3,
+                                        decoration: BoxDecoration(
+                                          color: fluent.accent,
+                                          borderRadius: BorderRadius.circular(
+                                            2,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 12,
+                                    ),
+                                    child: Row(
+                                      children: [
+                                        Icon(
+                                          item.icon,
+                                          size: 16,
+                                          color: isSelected
+                                              ? fluent.accent
+                                              : fluent.textSecondary,
+                                        ),
+                                        const SizedBox(width: 10),
+                                        Expanded(
+                                          child: Text(
+                                            item.title,
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: TextStyle(
+                                              fontSize: 13,
+                                              fontWeight: isSelected
+                                                  ? FontWeight.w600
+                                                  : FontWeight.w400,
+                                              color: isSelected
+                                                  ? fluent.textPrimary
+                                                  : fluent.textPrimary
+                                                        .withValues(
+                                                          alpha: 0.88,
+                                                        ),
+                                            ),
+                                          ),
+                                        ),
+                                      ],
                                     ),
                                   ),
-                                ),
-                              ],
+                                ],
+                              ),
                             ),
                           ),
                         ),
-                      ),
-                    );
-                  },
+                      );
+                    },
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
-        ),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(28, 18, 28, 14),
-                child: Row(
-                  children: [
-                    Icon(
-                      activeCategory.icon,
-                      size: 20,
-                      color: colorScheme.primary,
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(28, 18, 28, 12),
+                  child: Text(
+                    activeCategory.title,
+                    style: TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.w600,
+                      color: fluent.textPrimary,
                     ),
-                    const SizedBox(width: 10),
-                    Text(
-                      activeCategory.title,
-                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ],
+                  ),
                 ),
-              ),
-              Divider(height: 1, color: dividerColor),
-              Expanded(
-                child: KeyedSubtree(
-                  key: ValueKey<int>(selectedIndex),
-                  child: activeCategory.builder(true),
+                Expanded(
+                  child: KeyedSubtree(
+                    key: ValueKey<int>(selectedIndex),
+                    child: activeCategory.builder(true),
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 
@@ -377,6 +394,21 @@ class _SettingsPageState extends State<SettingsPage> {
         ),
       ),
     );
+
+    final bool isFluent = FluentTheme.isFluent(context);
+    final fluent = FluentTheme.of(context);
+
+    if (isFluent) {
+      return Container(
+        decoration: BoxDecoration(
+          color: fluent.cardSurface,
+          borderRadius: BorderRadius.circular(fluent.radiusLarge),
+          border: Border.all(color: fluent.borderSubtle, width: 1),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: content,
+      );
+    }
 
     if (isLiquidGlass) {
       return LiquidGlassContainer(

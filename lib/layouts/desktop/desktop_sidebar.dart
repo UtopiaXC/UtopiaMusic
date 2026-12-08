@@ -6,30 +6,36 @@ import 'package:utopia_music/pages/main/library/widgets/playlist_detail_sheet.da
 import 'package:utopia_music/pages/main/library/widgets/playlist_form_sheet.dart';
 import 'package:utopia_music/providers/discover_provider.dart';
 import 'package:utopia_music/providers/library_provider.dart';
+import 'package:utopia_music/providers/player_provider.dart';
 import 'package:utopia_music/providers/settings_provider.dart';
 import 'package:utopia_music/services/database_service.dart';
-import 'package:utopia_music/theme/app_theme.dart';
-import 'package:utopia_music/widgets/common/liquid_glass_container.dart';
+import 'package:utopia_music/theme/fluent_theme.dart';
+import 'package:utopia_music/widgets/fluent/fluent_context_menu.dart';
+import 'package:utopia_music/widgets/fluent/fluent_widgets.dart';
 
-/// Navigation sidebar modeled after Biu's left desktop navigation column.
+/// Argus-inspired Fluent navigation sidebar / sub-category rail.
+///
+/// In [DesktopNavPosition.side], acts as the full left NavigationView rail.
+/// In [DesktopNavPosition.top], renders contextual sub-navigation for Discover
+/// and Library playlists while keeping Settings' own two-pane rail intact.
 class DesktopSidebar extends StatefulWidget {
   final int selectedIndex;
+  final DesktopNavPosition navPosition;
   final DiscoverCategoryType? activeDiscoverCategory;
   final ValueChanged<DiscoverCategoryType> onSelectDiscoverCategory;
   final MusicDiscoverSection? activeMusicSection;
   final ValueChanged<MusicDiscoverSection>? onSelectMusicSection;
   final ValueChanged<int> onSelectMainTab;
-  final VoidCallback onOpenDownloads;
 
   const DesktopSidebar({
     super.key,
     required this.selectedIndex,
+    this.navPosition = DesktopNavPosition.top,
     required this.activeDiscoverCategory,
     required this.onSelectDiscoverCategory,
     this.activeMusicSection,
     this.onSelectMusicSection,
     required this.onSelectMainTab,
-    required this.onOpenDownloads,
   });
 
   @override
@@ -39,6 +45,7 @@ class DesktopSidebar extends StatefulWidget {
 class _DesktopSidebarState extends State<DesktopSidebar> {
   List<LocalPlaylist> _localPlaylists = const [];
   int _lastLibrarySignal = -1;
+  bool _collapsed = false;
 
   @override
   void initState() {
@@ -70,9 +77,11 @@ class _DesktopSidebarState extends State<DesktopSidebar> {
   }
 
   void _createLocalPlaylist() {
-    showModalBottomSheet(
+    showAdaptiveSheetOrDialog(
       context: context,
-      isScrollControlled: true,
+      desktopTitle: S.of(context).pages_library_category_create_local,
+      maxWidth: 460,
+      maxHeight: 360,
       builder: (sheetContext) => PlaylistFormSheet(
         onSubmit: (title, description) async {
           await DatabaseService().createLocalPlaylist(title, description);
@@ -100,6 +109,55 @@ class _DesktopSidebarState extends State<DesktopSidebar> {
           },
         ),
       ),
+    );
+  }
+
+  Future<void> _playAllPlaylist(LocalPlaylist playlist) async {
+    final songs = await DatabaseService().getLocalPlaylistSongs(playlist.id);
+    if (!mounted || songs.isEmpty) return;
+    Provider.of<PlayerProvider>(
+      context,
+      listen: false,
+    ).setPlaylistAndPlay(songs, songs.first);
+  }
+
+  Future<void> _deletePlaylist(LocalPlaylist playlist) async {
+    await DatabaseService().deleteLocalPlaylist(playlist.id);
+    if (mounted) {
+      Provider.of<LibraryProvider>(
+        context,
+        listen: false,
+      ).refreshLibrary(localOnly: true);
+    }
+  }
+
+  void _showPlaylistContextMenu(
+    BuildContext context,
+    Offset globalPosition,
+    LocalPlaylist playlist,
+  ) {
+    showFluentContextMenu(
+      context: context,
+      globalPosition: globalPosition,
+      items: [
+        FluentContextMenuItem(
+          icon: Icons.play_arrow_rounded,
+          label: S.of(context).common_play_all,
+          onTap: () => _playAllPlaylist(playlist),
+        ),
+        FluentContextMenuItem(
+          icon: Icons.open_in_new_rounded,
+          label: S.of(context).common_detail,
+          onTap: () => _openPlaylist(playlist),
+        ),
+        const FluentContextMenuDivider(),
+        FluentContextMenuItem(
+          icon: Icons.delete_outline,
+          label: S.of(context).common_clean,
+          isDestructive: true,
+          onTap: () => _deletePlaylist(playlist),
+        ),
+      ],
     );
   }
 
@@ -147,17 +205,18 @@ class _DesktopSidebarState extends State<DesktopSidebar> {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    final bool isLiquidGlass = AppTheme.isLiquidGlass(context);
+    final fluent = FluentTheme.of(context);
     final discoverProvider = Provider.of<DiscoverProvider>(context);
     final bool isMusicMode = Provider.of<SettingsProvider>(
       context,
     ).enableMusicPlayerMode;
     final bool isZh = Localizations.localeOf(context).languageCode == 'zh';
     final categories = discoverProvider.visibleCategories;
-    final glass = AppTheme.glassOf(context);
     final activeSection =
         widget.activeMusicSection ?? MusicDiscoverSection.curated;
+
+    final bool isSideMode = widget.navPosition == DesktopNavPosition.side;
+    final double width = isSideMode && _collapsed ? 56 : 210;
 
     final musicNavItems = <(MusicDiscoverSection, IconData, String)>[
       (
@@ -210,203 +269,165 @@ class _DesktopSidebarState extends State<DesktopSidebar> {
       ),
     ];
 
-    final sidebarInner = Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(18, 18, 16, 12),
-          child: Row(
-            children: [
-              Container(
-                width: 32,
-                height: 32,
-                decoration: BoxDecoration(
-                  color: colorScheme.primary,
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: Icon(
-                  Icons.music_note_rounded,
-                  color: colorScheme.onPrimary,
-                  size: 18,
-                ),
-              ),
-              const SizedBox(width: 10),
-              const Expanded(
-                child: Text(
-                  'Utopia Music',
-                  style: TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: -0.2,
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 160),
+      width: width,
+      decoration: BoxDecoration(
+        color: fluent.micaBackground,
+        border: Border(right: BorderSide(color: fluent.borderSubtle, width: 1)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (isSideMode)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(10, 8, 10, 4),
+              child: Row(
+                children: [
+                  FluentIconButton(
+                    icon: Icons.menu,
+                    size: 32,
+                    iconSize: 17,
+                    onPressed: () => setState(() => _collapsed = !_collapsed),
                   ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
+                ],
               ),
-            ],
-          ),
-        ),
-        Expanded(
-          child: ListView(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-            children: [
-              if (isMusicMode) ...[
-                _SectionLabel(label: isZh ? '发现音乐' : 'Music'),
-                ...musicNavItems.map((item) {
-                  final bool isSelected =
-                      widget.selectedIndex == 0 && activeSection == item.$1;
-                  return _SidebarNavItem(
-                    icon: item.$2,
-                    label: item.$3,
-                    selected: isSelected,
-                    onTap: () => widget.onSelectMusicSection?.call(item.$1),
-                  );
-                }),
-                const SizedBox(height: 10),
-                _SectionLabel(label: isZh ? 'B站频道' : 'Channels'),
-                ...biliChannelItems.map((item) {
-                  final bool isSelected =
-                      widget.selectedIndex == 0 && activeSection == item.$1;
-                  return _SidebarNavItem(
-                    icon: item.$2,
-                    label: item.$3,
-                    selected: isSelected,
-                    onTap: () => widget.onSelectMusicSection?.call(item.$1),
-                  );
-                }),
-              ] else ...[
-                _SectionLabel(label: S.of(context).pages_tag_discover),
-                ...categories.map((category) {
-                  final bool isSelected =
-                      widget.selectedIndex == 0 &&
-                      widget.activeDiscoverCategory == category;
-                  return _SidebarNavItem(
-                    icon: _iconForDiscover(category),
-                    label: _titleForDiscover(context, category),
-                    selected: isSelected,
-                    onTap: () => widget.onSelectDiscoverCategory(category),
-                  );
-                }),
-              ],
-              const SizedBox(height: 12),
-              _SectionLabel(label: S.of(context).desktop_sidebar_my_music),
-              _SidebarNavItem(
-                icon: Icons.library_music_outlined,
-                label: S.of(context).pages_tag_library,
-                selected: widget.selectedIndex == 1,
-                onTap: () => widget.onSelectMainTab(1),
-              ),
-              _SidebarNavItem(
-                icon: Icons.download_outlined,
-                label: S.of(context).desktop_sidebar_downloads,
-                selected: false,
-                onTap: widget.onOpenDownloads,
-              ),
-              const SizedBox(height: 12),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(10, 4, 4, 4),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          S.of(context).desktop_sidebar_playlists,
-                          style: TextStyle(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w600,
-                            color: colorScheme.onSurfaceVariant,
+            ),
+          Expanded(
+            child: ListView(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
+              children: [
+                if (isSideMode) ...[
+                  if (!_collapsed)
+                    _SectionLabel(label: S.of(context).pages_tag_discover),
+                  _FluentNavItem(
+                    icon: Icons.explore_outlined,
+                    label: S.of(context).pages_tag_discover,
+                    selected: widget.selectedIndex == 0,
+                    collapsed: _collapsed,
+                    onTap: () => widget.onSelectMainTab(0),
+                  ),
+                  _FluentNavItem(
+                    icon: Icons.library_music_outlined,
+                    label: S.of(context).pages_tag_library,
+                    selected: widget.selectedIndex == 1,
+                    collapsed: _collapsed,
+                    onTap: () => widget.onSelectMainTab(1),
+                  ),
+                  _FluentNavItem(
+                    icon: Icons.download_outlined,
+                    label: S.of(context).desktop_sidebar_downloads,
+                    selected: widget.selectedIndex == 2,
+                    collapsed: _collapsed,
+                    onTap: () => widget.onSelectMainTab(2),
+                  ),
+                  if (!_collapsed) const SizedBox(height: 10),
+                ],
+                if (widget.selectedIndex == 0 && (!_collapsed || !isSideMode)) ...[
+                  if (isMusicMode) ...[
+                    _SectionLabel(label: isZh ? '发现音乐' : 'Music'),
+                    for (final item in musicNavItems)
+                      _FluentNavItem(
+                        icon: item.$2,
+                        label: item.$3,
+                        selected: activeSection == item.$1,
+                        onTap: () => widget.onSelectMusicSection?.call(item.$1),
+                      ),
+                    const SizedBox(height: 10),
+                    _SectionLabel(label: isZh ? 'B站频道' : 'Channels'),
+                    for (final item in biliChannelItems)
+                      _FluentNavItem(
+                        icon: item.$2,
+                        label: item.$3,
+                        selected: activeSection == item.$1,
+                        onTap: () => widget.onSelectMusicSection?.call(item.$1),
+                      ),
+                  ] else ...[
+                    _SectionLabel(label: S.of(context).pages_tag_discover),
+                    for (final category in categories)
+                      _FluentNavItem(
+                        icon: _iconForDiscover(category),
+                        label: _titleForDiscover(context, category),
+                        selected: widget.activeDiscoverCategory == category,
+                        onTap: () => widget.onSelectDiscoverCategory(category),
+                      ),
+                  ],
+                  const SizedBox(height: 12),
+                ],
+                if (!_collapsed || !isSideMode) ...[
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(10, 4, 4, 4),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            S.of(context).desktop_sidebar_playlists,
+                            style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w600,
+                              color: fluent.textSecondary,
+                            ),
                           ),
                         ),
-                      ),
-                      IconButton(
-                        onPressed: _createLocalPlaylist,
-                        icon: const Icon(Icons.add, size: 17),
-                        padding: EdgeInsets.zero,
-                        constraints: const BoxConstraints(
-                          minWidth: 26,
-                          minHeight: 26,
+                        FluentIconButton(
+                          icon: Icons.add,
+                          size: 26,
+                          iconSize: 16,
+                          tooltip: S
+                              .of(context)
+                              .pages_library_category_create_local,
+                          onPressed: _createLocalPlaylist,
                         ),
-                        tooltip: S
-                            .of(context)
-                            .pages_library_category_create_local,
-                      ),
-                    ],
-                  ),
-                ),
-                if (_localPlaylists.isEmpty)
-                  Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 6,
-                    ),
-                    child: Text(
-                      S.of(context).pages_library_category_empty_local,
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: colorScheme.onSurfaceVariant.withValues(
-                          alpha: 0.7,
-                        ),
-                      ),
-                    ),
-                  )
-                else
-                  ..._localPlaylists.map(
-                    (playlist) => _SidebarNavItem(
-                      icon: Icons.queue_music_rounded,
-                      label: playlist.title,
-                      selected: false,
-                      onTap: () => _openPlaylist(playlist),
+                      ],
                     ),
                   ),
+                  if (_localPlaylists.isEmpty)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 6,
+                      ),
+                      child: Text(
+                        S.of(context).pages_library_category_empty_local,
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: fluent.textSecondary.withValues(alpha: 0.7),
+                        ),
+                      ),
+                    )
+                  else
+                    for (final playlist in _localPlaylists)
+                      _FluentNavItem(
+                        icon: Icons.queue_music_rounded,
+                        label: playlist.title,
+                        selected: false,
+                        onTap: () => _openPlaylist(playlist),
+                        onSecondaryTapDown: (details) =>
+                            _showPlaylistContextMenu(
+                              context,
+                              details.globalPosition,
+                              playlist,
+                            ),
+                      ),
+                ],
               ],
             ),
           ),
-          Divider(
-            height: 1,
-            color: isLiquidGlass
-                ? glass.borderColor.withValues(alpha: 0.45)
-                : colorScheme.outlineVariant.withValues(alpha: 0.35),
-          ),
-          Padding(
-            padding: const EdgeInsets.all(10),
-            child: _SidebarNavItem(
-              icon: Icons.settings_outlined,
-              label: S.of(context).pages_tag_settings,
-              selected: widget.selectedIndex == 2,
-              onTap: () => widget.onSelectMainTab(2),
+          if (isSideMode) ...[
+            Divider(height: 1, color: fluent.borderSubtle),
+            Padding(
+              padding: const EdgeInsets.all(8),
+              child: _FluentNavItem(
+                icon: Icons.settings_outlined,
+                label: S.of(context).pages_tag_settings,
+                selected: widget.selectedIndex == 3,
+                collapsed: _collapsed,
+                onTap: () => widget.onSelectMainTab(3),
+              ),
             ),
-          ),
+          ],
         ],
-      );
-
-    if (isLiquidGlass) {
-      return LiquidGlassContainer(
-        width: 224,
-        margin: const EdgeInsets.fromLTRB(12, 12, 0, 12),
-        borderRadius: BorderRadius.circular(22),
-        highContrastScrim: true,
-        refractionStrength: 18.0,
-        bezelWidth: 16.0,
-        blurSigma: 10.0,
-        child: Material(
-          type: MaterialType.transparency,
-          borderRadius: BorderRadius.circular(22),
-          child: sidebarInner,
-        ),
-      );
-    }
-
-    return Container(
-      width: 224,
-      decoration: BoxDecoration(
-        color: colorScheme.surfaceContainerLow,
-        border: Border(
-          right: BorderSide(
-            color: colorScheme.outlineVariant.withValues(alpha: 0.35),
-            width: 1,
-          ),
-        ),
       ),
-      child: sidebarInner,
     );
   }
 }
@@ -418,96 +439,130 @@ class _SectionLabel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final fluent = FluentTheme.of(context);
     return Padding(
-      padding: const EdgeInsets.fromLTRB(10, 6, 10, 4),
+      padding: const EdgeInsets.fromLTRB(10, 4, 10, 4),
       child: Text(
         label,
         style: TextStyle(
           fontSize: 11,
           fontWeight: FontWeight.w600,
-          color: Theme.of(context).colorScheme.onSurfaceVariant,
+          color: fluent.textSecondary,
         ),
       ),
     );
   }
 }
 
-class _SidebarNavItem extends StatelessWidget {
+class _FluentNavItem extends StatefulWidget {
   final IconData icon;
   final String label;
   final bool selected;
+  final bool collapsed;
   final VoidCallback onTap;
+  final GestureTapDownCallback? onSecondaryTapDown;
 
-  const _SidebarNavItem({
+  const _FluentNavItem({
     required this.icon,
     required this.label,
     required this.selected,
     required this.onTap,
+    this.collapsed = false,
+    this.onSecondaryTapDown,
   });
 
   @override
+  State<_FluentNavItem> createState() => _FluentNavItemState();
+}
+
+class _FluentNavItemState extends State<_FluentNavItem> {
+  bool _hovered = false;
+
+  @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    final bool isLiquidGlass = AppTheme.isLiquidGlass(context);
-    final radius = BorderRadius.circular(isLiquidGlass ? 14 : 10);
+    final fluent = FluentTheme.of(context);
+    final Color bg = widget.selected
+        ? fluent.controlFill
+        : (_hovered
+              ? fluent.controlFill.withValues(alpha: 0.6)
+              : Colors.transparent);
+
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 1.5),
-      child: Container(
-        decoration: BoxDecoration(
-          color: selected
-              ? colorScheme.primary.withValues(alpha: isLiquidGlass ? 0.18 : 0.14)
-              : Colors.transparent,
-          borderRadius: radius,
-          border: (selected && isLiquidGlass)
-              ? Border.all(
-                  color: colorScheme.primary.withValues(alpha: 0.35),
-                  width: 0.8,
-                )
-              : null,
-        ),
-        child: Material(
-          color: Colors.transparent,
-          borderRadius: radius,
-          child: InkWell(
-            borderRadius: radius,
-            onTap: onTap,
-          child: SizedBox(
-            height: 38,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 10),
-              child: Row(
-                children: [
-                  Icon(
-                    icon,
-                    size: 18,
-                    color: selected
-                        ? colorScheme.primary
-                        : colorScheme.onSurfaceVariant,
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Text(
-                      label,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 13.5,
-                        fontWeight: selected
-                            ? FontWeight.w600
-                            : FontWeight.w500,
-                        color: selected
-                            ? colorScheme.primary
-                            : colorScheme.onSurface,
+      child: MouseRegion(
+        cursor: SystemMouseCursors.click,
+        onEnter: (_) => setState(() => _hovered = true),
+        onExit: (_) => setState(() => _hovered = false),
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: widget.onTap,
+          onSecondaryTapDown: widget.onSecondaryTapDown,
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 110),
+            height: 36,
+            decoration: BoxDecoration(
+              color: bg,
+              borderRadius: BorderRadius.circular(fluent.radiusMedium),
+            ),
+            child: Stack(
+              alignment: Alignment.centerLeft,
+              children: [
+                if (widget.selected)
+                  Positioned(
+                    left: 0,
+                    top: 9,
+                    bottom: 9,
+                    child: Container(
+                      width: 3,
+                      decoration: BoxDecoration(
+                        color: fluent.accent,
+                        borderRadius: BorderRadius.circular(2),
                       ),
                     ),
                   ),
-                ],
-              ),
+                Padding(
+                  padding: EdgeInsets.symmetric(
+                    horizontal: widget.collapsed ? 0 : 12,
+                  ),
+                  child: Row(
+                    mainAxisAlignment: widget.collapsed
+                        ? MainAxisAlignment.center
+                        : MainAxisAlignment.start,
+                    children: [
+                      Icon(
+                        widget.icon,
+                        size: 16,
+                        color: widget.selected
+                            ? fluent.accent
+                            : fluent.textSecondary,
+                      ),
+                      if (!widget.collapsed) ...[
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Text(
+                            widget.label,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 13,
+                              fontWeight: widget.selected
+                                  ? FontWeight.w600
+                                  : FontWeight.w400,
+                              color: widget.selected
+                                  ? fluent.textPrimary
+                                  : fluent.textPrimary.withValues(alpha: 0.88),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              ],
             ),
           ),
         ),
       ),
-    ),
     );
   }
 }

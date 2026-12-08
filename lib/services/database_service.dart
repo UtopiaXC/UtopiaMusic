@@ -63,7 +63,7 @@ class DatabaseService {
     }
     return await openDatabase(
       path,
-      version: 8,
+      version: 9,
       onCreate: _onCreate,
       onUpgrade: _onUpgrade,
     );
@@ -117,6 +117,7 @@ class DatabaseService {
     await _createDownloadsTable(db);
     await _createListCacheTable(db);
     await _createSponsorBlockTable(db);
+    await _createLocalPartsTables(db);
   }
 
   Future<void> _onUpgrade(Database db, int oldVersion, int newVersion) async {
@@ -156,6 +157,9 @@ class DatabaseService {
     }
     if (oldVersion < 8) {
       await _createSponsorBlockTable(db);
+    }
+    if (oldVersion < 9) {
+      await _createLocalPartsTables(db);
     }
   }
 
@@ -1058,6 +1062,199 @@ class DatabaseService {
     } catch (e) {
       Log.e(_tag, 'Failed to delete sponsor block segments', e);
     }
+  }
+
+  Future<void> _createLocalPartsTables(Database db) async {
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS local_parts(
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        bvid TEXT NOT NULL UNIQUE,
+        title TEXT NOT NULL,
+        description TEXT,
+        cover_url TEXT,
+        create_time INTEGER
+      )
+    ''');
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS local_part_songs(
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        part_id INTEGER NOT NULL,
+        title TEXT,
+        origin_title TEXT,
+        artist TEXT,
+        coverUrl TEXT,
+        lyrics TEXT,
+        colorValue INTEGER,
+        bvid TEXT,
+        cid INTEGER,
+        sequence_order INTEGER,
+        FOREIGN KEY (part_id) REFERENCES local_parts(id) ON DELETE CASCADE
+      )
+    ''');
+  }
+
+  /// Saves (or updates) a multi-part video collection purely locally so the
+  /// Library's Parts tab never has to scan all online/local playlists.
+  Future<int> saveLocalPartCollection({
+    required String bvid,
+    required String title,
+    String description = '',
+    String? coverUrl,
+    required List<Song> songs,
+  }) async {
+    Log.v(_tag, "saveLocalPartCollection, bvid: $bvid, count: ${songs.length}");
+    final db = await database;
+    return await db.transaction((txn) async {
+      final existing = await txn.query(
+        'local_parts',
+        columns: ['id'],
+        where: 'bvid = ?',
+        whereArgs: [bvid],
+      );
+      int partId;
+      final effectiveCover =
+          coverUrl ?? (songs.isNotEmpty ? songs.first.coverUrl : null);
+      if (existing.isNotEmpty) {
+        partId = existing.first['id'] as int;
+        await txn.update(
+          'local_parts',
+          {
+            'title': title,
+            'description': description,
+            'cover_url': effectiveCover,
+            'create_time': DateTime.now().millisecondsSinceEpoch,
+          },
+          where: 'id = ?',
+          whereArgs: [partId],
+        );
+        await txn.delete(
+          'local_part_songs',
+          where: 'part_id = ?',
+          whereArgs: [partId],
+        );
+      } else {
+        partId = await txn.insert('local_parts', {
+          'bvid': bvid,
+          'title': title,
+          'description': description,
+          'cover_url': effectiveCover,
+          'create_time': DateTime.now().millisecondsSinceEpoch,
+        });
+      }
+
+      final batch = txn.batch();
+      for (int i = 0; i < songs.length; i++) {
+        final song = songs[i];
+        batch.insert('local_part_songs', {
+          'part_id': partId,
+          'title': song.title,
+          'origin_title': song.originTitle,
+          'artist': song.artist,
+          'coverUrl': song.coverUrl,
+          'lyrics': song.lyrics,
+          'colorValue': song.colorValue,
+          'bvid': song.bvid,
+          'cid': song.cid,
+          'sequence_order': i,
+        });
+      }
+      await batch.commit(noResult: true);
+      return partId;
+    });
+  }
+
+  Future<bool> isLocalPartSaved(String bvid) async {
+    final db = await database;
+    final res = await db.query(
+      'local_parts',
+      columns: ['id'],
+      where: 'bvid = ?',
+      whereArgs: [bvid],
+      limit: 1,
+    );
+    return res.isNotEmpty;
+  }
+
+  Future<List<LocalPlaylist>> getLocalPartCollections() async {
+    Log.v(_tag, "getLocalPartCollections");
+    final db = await database;
+    final List<Map<String, dynamic>> parts = await db.query(
+      'local_parts',
+      orderBy: 'create_time DESC',
+    );
+    final List<LocalPlaylist> result = [];
+    for (final p in parts) {
+      final int id = p['id'] as int;
+      final songs = await db.query(
+        'local_part_songs',
+        columns: ['coverUrl'],
+        where: 'part_id = ?',
+        whereArgs: [id],
+        orderBy: 'sequence_order ASC',
+      );
+      String? coverUrl = p['cover_url'] as String?;
+      if ((coverUrl == null || coverUrl.isEmpty) && songs.isNotEmpty) {
+        coverUrl = songs.first['coverUrl'] as String?;
+      }
+      result.add(
+        LocalPlaylist(
+          id: id,
+          title: p['title'] as String,
+          description: (p['description'] as String?) ?? (p['bvid'] as String),
+          coverUrl: coverUrl,
+          songCount: songs.length,
+        ),
+      );
+    }
+    return result;
+  }
+
+  Future<List<Song>> getLocalPartSongs(int partId) async {
+    Log.v(_tag, "getLocalPartSongs, partId: $partId");
+    final db = await database;
+    final List<Map<String, dynamic>> maps = await db.query(
+      'local_part_songs',
+      where: 'part_id = ?',
+      whereArgs: [partId],
+      orderBy: 'sequence_order ASC',
+    );
+    return List.generate(
+      maps.length,
+      (i) => Song(
+        title: maps[i]['title'] ?? '',
+        originTitle: maps[i]['origin_title'] ?? maps[i]['title'] ?? '',
+        artist: maps[i]['artist'] ?? '',
+        coverUrl: maps[i]['coverUrl'] ?? '',
+        lyrics: maps[i]['lyrics'] ?? '',
+        colorValue: maps[i]['colorValue'] ?? 0,
+        bvid: maps[i]['bvid'] ?? '',
+        cid: maps[i]['cid'] ?? 0,
+      ),
+    );
+  }
+
+  Future<void> updateLocalPartCollection(
+    int id,
+    String title,
+    String description,
+  ) async {
+    Log.v(_tag, "updateLocalPartCollection, id: $id, title: $title");
+    final db = await database;
+    await db.update(
+      'local_parts',
+      {'title': title, 'description': description},
+      where: 'id = ?',
+      whereArgs: [id],
+    );
+  }
+
+  Future<void> deleteLocalPartCollection(int id) async {
+    Log.v(_tag, "deleteLocalPartCollection, id: $id");
+    final db = await database;
+    await db.transaction((txn) async {
+      await txn.delete('local_part_songs', where: 'part_id = ?', whereArgs: [id]);
+      await txn.delete('local_parts', where: 'id = ?', whereArgs: [id]);
+    });
   }
 
   Future<void> deleteDatabaseFile() async {

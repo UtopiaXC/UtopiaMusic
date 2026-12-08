@@ -3,6 +3,7 @@ import 'package:utopia_music/services/download_manager.dart';
 import 'package:utopia_music/models/song.dart';
 import 'package:utopia_music/generated/l10n.dart';
 import 'package:utopia_music/theme/app_theme.dart';
+import 'package:utopia_music/widgets/fluent/fluent_widgets.dart';
 
 class VideoDetailInfo extends StatefulWidget {
   final Map<String, dynamic> data;
@@ -177,15 +178,11 @@ class _VideoDetailInfoState extends State<VideoDetailInfo> {
       selectedCids.addAll(pages.map((p) => p['cid'] as int? ?? 0));
     }
 
-    await showModalBottomSheet(
+    await showAdaptiveSheetOrDialog(
       context: context,
-      isScrollControlled: true,
-      backgroundColor: AppTheme.isLiquidGlass(context)
-          ? null
-          : Theme.of(context).scaffoldBackgroundColor,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
-      ),
+      desktopTitle: S.of(context).common_download,
+      maxWidth: 480,
+      maxHeight: 560,
       builder: (sheetContext) {
         return StatefulBuilder(
           builder: (context, setSheetState) {

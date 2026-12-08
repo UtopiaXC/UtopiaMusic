@@ -8,6 +8,7 @@ import 'package:utopia_music/models/song.dart';
 import 'package:utopia_music/providers/player_provider.dart';
 import 'package:utopia_music/services/audio/bili_audio_source.dart';
 import 'package:utopia_music/services/audio/ios_now_playing_service.dart';
+import 'package:utopia_music/services/desktop/desktop_media_controls_service.dart';
 import 'package:utopia_music/services/download_manager.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -33,6 +34,8 @@ class AudioPlayerService {
   );
 
   final IosNowPlayingService _iosNowPlayingService = IosNowPlayingService();
+  final DesktopMediaControlsService _desktopMediaControlsService =
+      DesktopMediaControlsService();
   StreamSubscription? _positionSubscription;
 
   List<Song> _globalQueue = [];
@@ -100,6 +103,8 @@ class AudioPlayerService {
 
       if (_isIOS) {
         _iosNowPlayingService.updatePlaybackState(state.playing);
+      } else if (_isDesktop) {
+        _desktopMediaControlsService.updatePlaybackState(state.playing);
       }
     });
 
@@ -115,6 +120,10 @@ class AudioPlayerService {
     if (_isIOS) {
       _positionSubscription = _player.positionStream.listen((position) {
         _iosNowPlayingService.updatePosition(position);
+      });
+    } else if (_isDesktop) {
+      _positionSubscription = _player.positionStream.listen((position) {
+        _desktopMediaControlsService.updatePosition(position);
       });
     }
   }
@@ -224,6 +233,16 @@ class AudioPlayerService {
     if (_isIOS) {
       await _iosNowPlayingService.init();
       _iosNowPlayingService.bindToPlayer(
+        _player,
+        onPlayCallback: () => resume(),
+        onPauseCallback: () => pause(),
+        onNextCallback: () => playNext(),
+        onPreviousCallback: () => playPrevious(),
+        onSeekCallback: (position) => _player.seek(position),
+      );
+    } else if (_isDesktop) {
+      await _desktopMediaControlsService.init();
+      _desktopMediaControlsService.bindToPlayer(
         _player,
         onPlayCallback: () => resume(),
         onPauseCallback: () => pause(),
@@ -419,6 +438,7 @@ class AudioPlayerService {
       await _player.setAudioSource(source, initialPosition: initialPosition);
       if (token != _queueSessionToken || _isLiveMode) return;
       if (autoPlay) await _player.play();
+      _updateDesktopMediaControls(song, currentIndex: index);
     } catch (e) {
       if (e is PlayerInterruptedException ||
           token != _queueSessionToken ||
@@ -441,6 +461,16 @@ class AudioPlayerService {
       _globalQueue = newQueue;
       _currentIndex = newIndex;
       _indexController.add(newIndex);
+      await _desktopMediaControlsService.updateCommandState(
+        hasNext:
+            newIndex < _globalQueue.length - 1 ||
+            _shouldLoopQueue ||
+            _player.loopMode == LoopMode.all,
+        hasPrevious:
+            newIndex > 0 ||
+            _shouldLoopQueue ||
+            _player.loopMode == LoopMode.all,
+      );
       return;
     }
 
@@ -579,6 +609,8 @@ class AudioPlayerService {
 
     if (_isIOS) {
       await _iosNowPlayingService.clearNowPlaying();
+    } else if (_isDesktop) {
+      await _desktopMediaControlsService.clearNowPlaying();
     }
   }
 
@@ -720,10 +752,40 @@ class AudioPlayerService {
     }
   }
 
+  Future<void> _updateDesktopMediaControls(
+    Song song, {
+    int? currentIndex,
+  }) async {
+    if (!_isDesktop) return;
+    final duration = _player.duration ??
+        (song.durationSeconds != null && song.durationSeconds! > 0
+            ? Duration(seconds: song.durationSeconds!)
+            : Duration.zero);
+    final position = _player.position;
+    final isPlaying = _player.playing;
+    await _desktopMediaControlsService.updateNowPlaying(
+      song: song,
+      duration: duration,
+      position: position,
+      isPlaying: isPlaying,
+      playbackRate: _player.speed,
+    );
+    final index = currentIndex ?? _currentIndex;
+    await _desktopMediaControlsService.updateCommandState(
+      hasNext:
+          index < _globalQueue.length - 1 ||
+          _shouldLoopQueue ||
+          _player.loopMode == LoopMode.all,
+      hasPrevious:
+          index > 0 || _shouldLoopQueue || _player.loopMode == LoopMode.all,
+    );
+  }
+
   void dispose() {
     Log.v(_tag, "dispose");
     _positionSubscription?.cancel();
     _iosNowPlayingService.dispose();
+    _desktopMediaControlsService.dispose();
     _player.dispose();
     _indexController.close();
     _playbackErrorController.close();

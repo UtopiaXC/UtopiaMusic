@@ -9,7 +9,9 @@ import 'package:utopia_music/providers/player_provider.dart';
 import 'package:utopia_music/providers/security_provider.dart';
 import 'package:utopia_music/utils/log.dart';
 import 'package:utopia_music/utils/update_util.dart';
+import 'package:utopia_music/theme/fluent_theme.dart';
 import 'package:utopia_music/widgets/common/liquid_glass_switch.dart';
+import 'package:utopia_music/widgets/fluent/fluent_widgets.dart';
 
 class GeneralSettingsPage extends StatelessWidget {
   final bool embedded;
@@ -21,6 +23,8 @@ class GeneralSettingsPage extends StatelessWidget {
     final settingsProvider = Provider.of<SettingsProvider>(context);
     final playerProvider = Provider.of<PlayerProvider>(context);
     final securityProvider = Provider.of<SecurityProvider>(context);
+    final bool isDesktopUi = FluentTheme.isFluent(context);
+    final bool isZh = Localizations.localeOf(context).languageCode == 'zh';
 
     return SettingsFragmentScaffold(
       title: S.of(context).pages_settings_tag_general,
@@ -36,7 +40,10 @@ class GeneralSettingsPage extends StatelessWidget {
                   S.of(context).pages_settings_tag_general_global_language,
                 ),
                 trailing: DropdownButton<Locale?>(
-                  value: settingsProvider.locale,
+                  value: SettingsProvider.matchSupportedLocale(
+                    settingsProvider.locale,
+                    S.delegate.supportedLocales,
+                  ),
                   underline: const SizedBox(),
                   alignment: Alignment.centerRight,
                   onChanged: (Locale? newLocale) {
@@ -51,19 +58,50 @@ class GeneralSettingsPage extends StatelessWidget {
                             .pages_settings_tag_general_global_language_system,
                       ),
                     ),
-                    ...S.delegate.supportedLocales
+                    ..._orderedSupportedLocales(S.delegate.supportedLocales)
                         .map<DropdownMenuItem<Locale>>((Locale locale) {
-                          String label = locale.languageCode;
-                          if (locale.languageCode == 'zh') label = '中文';
-                          if (locale.languageCode == 'en') label = 'English';
                           return DropdownMenuItem<Locale>(
                             value: locale,
-                            child: Text(label),
+                            child: Text(_localeDisplayName(locale)),
                           );
                         }),
                   ],
                 ),
               ),
+              if (isDesktopUi) ...[
+                ListTile(
+                  leading: const Icon(Icons.vertical_align_top_outlined, size: 20),
+                  title: Text(isZh ? '关闭主窗口行为' : 'Window Close Action'),
+                  subtitle: Text(
+                    isZh ? '点击窗口关闭按钮时的默认行为' : 'Choose what happens when closing the window',
+                  ),
+                  trailing: FluentSegmentedControl<DesktopCloseAction>(
+                    value: settingsProvider.desktopCloseAction,
+                    onChanged: settingsProvider.setDesktopCloseAction,
+                    items: [
+                      FluentSegmentItem(
+                        value: DesktopCloseAction.ask,
+                        label: isZh ? '每次询问' : 'Ask',
+                      ),
+                      FluentSegmentItem(
+                        value: DesktopCloseAction.minimizeToTray,
+                        label: isZh ? '最小化到托盘' : 'Tray',
+                      ),
+                      FluentSegmentItem(
+                        value: DesktopCloseAction.exit,
+                        label: isZh ? '退出程序' : 'Exit',
+                      ),
+                    ],
+                  ),
+                ),
+                LiquidGlassSwitchListTile(
+                  secondary: const Icon(Icons.push_pin_outlined, size: 20),
+                  title: Text(S.of(context).desktop_always_on_top),
+                  subtitle: Text(S.of(context).desktop_always_on_top_desc),
+                  value: settingsProvider.desktopAlwaysOnTop,
+                  onChanged: settingsProvider.setDesktopAlwaysOnTop,
+                ),
+              ],
             ],
           ),
           SettingsGroup(
@@ -330,5 +368,59 @@ class GeneralSettingsPage extends StatelessWidget {
         ],
       ),
     );
+  }
+
+  static const Map<String, String> _localeLabels = {
+    'zh': '简体中文',
+    'zh_Hant': '繁體中文（港澳臺）',
+    'en': 'English',
+    'ja': '日本語',
+    'ko': '한국어',
+    'de': 'Deutsch',
+    'es': 'Español',
+    'fr': 'Français',
+    'pt_PT': 'Português (Portugal)',
+    'pt_BR': 'Português (Brasil)',
+    'ru': 'Русский',
+  };
+
+  static const List<String> _preferredLocaleOrder = [
+    'zh',
+    'zh_Hant',
+    'en',
+    'ja',
+    'ko',
+    'de',
+    'es',
+    'fr',
+    'pt_BR',
+    'pt_PT',
+    'ru',
+  ];
+
+  static String _localeDisplayName(Locale locale) {
+    final key = SettingsProvider.serializeLocale(locale);
+    return _localeLabels[key] ??
+        _localeLabels[locale.languageCode] ??
+        key;
+  }
+
+  static List<Locale> _orderedSupportedLocales(List<Locale> supported) {
+    final list = List<Locale>.from(supported);
+    list.sort((a, b) {
+      final idxA = _preferredLocaleOrder.indexOf(
+        SettingsProvider.serializeLocale(a),
+      );
+      final idxB = _preferredLocaleOrder.indexOf(
+        SettingsProvider.serializeLocale(b),
+      );
+      final orderA = idxA == -1 ? 999 : idxA;
+      final orderB = idxB == -1 ? 999 : idxB;
+      if (orderA != orderB) return orderA.compareTo(orderB);
+      return SettingsProvider.serializeLocale(
+        a,
+      ).compareTo(SettingsProvider.serializeLocale(b));
+    });
+    return list;
   }
 }

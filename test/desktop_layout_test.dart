@@ -9,17 +9,22 @@ import 'package:utopia_music/layouts/desktop/desktop_player_bar.dart';
 import 'package:utopia_music/layouts/desktop/desktop_playlist_drawer.dart';
 import 'package:utopia_music/layouts/desktop/desktop_sidebar.dart';
 import 'package:utopia_music/layouts/desktop/desktop_top_bar.dart';
+import 'package:utopia_music/layouts/desktop/fluent_title_bar.dart';
 import 'package:utopia_music/layouts/desktop_layout.dart';
 import 'package:utopia_music/models/song.dart';
 import 'package:utopia_music/pages/main/settings/fragments/appearance_settings_page.dart';
 import 'package:utopia_music/pages/main/settings/fragments/search_settings_page.dart';
 import 'package:utopia_music/pages/main/settings/settings_page.dart';
+import 'package:utopia_music/pages/search/search_page.dart';
 import 'package:utopia_music/providers/auth_provider.dart';
+import 'package:utopia_music/widgets/fluent/fluent_widgets.dart';
+import 'package:utopia_music/widgets/player/mini_player.dart';
 import 'package:utopia_music/providers/discover_provider.dart';
 import 'package:utopia_music/providers/library_provider.dart';
 import 'package:utopia_music/providers/player_provider.dart';
 import 'package:utopia_music/providers/settings_provider.dart';
 import 'package:utopia_music/providers/sponsor_block_provider.dart';
+import 'package:utopia_music/theme/app_theme.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -37,7 +42,7 @@ void main() {
   });
 
   testWidgets(
-    'DesktopLayout renders Biu-style sidebar, top bar, bottom bar, and queue drawer',
+    'Fluent DesktopLayout renders Argus title bar, top/side nav, refresh button, player bar, and queue drawer',
     (WidgetTester tester) async {
       tester.view.physicalSize = const Size(1280, 800);
       tester.view.devicePixelRatio = 1.0;
@@ -60,6 +65,8 @@ void main() {
         colorValue: 0,
       );
 
+      bool refreshed = false;
+
       await tester.pumpWidget(
         MultiProvider(
           providers: [
@@ -71,6 +78,10 @@ void main() {
             ChangeNotifierProvider.value(value: sbProvider),
           ],
           child: MaterialApp(
+            theme: AppTheme.buildDesktopFluentTheme(
+              brightness: Brightness.dark,
+              seedColor: Colors.deepPurple,
+            ),
             localizationsDelegates: const [
               S.delegate,
               GlobalMaterialLocalizations.delegate,
@@ -89,19 +100,45 @@ void main() {
               onItemTapped: (_) {},
               activeDiscoverCategory: DiscoverCategoryType.recommend,
               onSelectDiscoverCategory: (_) {},
+              onRefresh: () async {
+                refreshed = true;
+              },
             ),
           ),
         ),
       );
       await tester.pumpAndSettle();
 
-      expect(find.byType(DesktopSidebar), findsOneWidget);
-      expect(find.byIcon(Icons.apps_outlined), findsOneWidget);
+      expect(find.byType(FluentTitleBar), findsOneWidget);
       expect(find.byType(DesktopTopBar), findsOneWidget);
+      expect(find.byType(DesktopSidebar), findsOneWidget);
       expect(find.byType(DesktopPlayerBar), findsNothing);
       expect(find.byType(DesktopPlaylistDrawer), findsNothing);
 
-      // Build DesktopPlayerBar directly with queue toggle callback verified.
+      // Tap explicit desktop Refresh button
+      await tester.tap(find.byIcon(Icons.refresh_rounded));
+      await tester.pumpAndSettle();
+      expect(refreshed, isTrue);
+
+      // Switch navigation layout from top to side
+      await settingsProvider.setDesktopNavPosition(DesktopNavPosition.side);
+      await tester.pumpAndSettle();
+      expect(find.byIcon(Icons.menu), findsOneWidget);
+
+      // Open desktop inline Search and verify Fluent SearchPage stays inside DesktopLayout without mobile MiniPlayer
+      await tester.tap(find.text('搜索...'));
+      await tester.pumpAndSettle();
+      expect(find.byType(SearchPage), findsOneWidget);
+      expect(find.byType(FluentTitleBar), findsOneWidget);
+      expect(find.byType(FluentSegmentedControl<int>), findsOneWidget);
+      expect(find.byType(MiniPlayer), findsNothing);
+
+      // Close inline Search via Fluent back icon button
+      await tester.tap(find.byIcon(Icons.arrow_back_rounded));
+      await tester.pumpAndSettle();
+      expect(find.byType(SearchPage), findsNothing);
+
+      // Build DesktopPlayerBar + DesktopPlaylistDrawer directly and verify queue & desktop lyrics toggle
       bool drawerOpen = false;
       await tester.pumpWidget(
         MultiProvider(
@@ -114,6 +151,10 @@ void main() {
             ChangeNotifierProvider.value(value: sbProvider),
           ],
           child: MaterialApp(
+            theme: AppTheme.buildDesktopFluentTheme(
+              brightness: Brightness.dark,
+              seedColor: Colors.deepPurple,
+            ),
             localizationsDelegates: const [
               S.delegate,
               GlobalMaterialLocalizations.delegate,
@@ -157,6 +198,12 @@ void main() {
       expect(find.byType(DesktopPlayerBar), findsOneWidget);
       expect(find.byType(DesktopPlaylistDrawer), findsNothing);
 
+      // Toggle Desktop Lyrics button on player bar
+      expect(settingsProvider.desktopLyricsEnabled, isFalse);
+      await tester.tap(find.byIcon(Icons.subtitles_outlined));
+      await tester.pumpAndSettle();
+      expect(settingsProvider.desktopLyricsEnabled, isTrue);
+
       await tester.tap(find.byIcon(Icons.queue_music_rounded).last);
       await tester.pumpAndSettle();
       expect(find.byType(DesktopPlaylistDrawer), findsOneWidget);
@@ -167,7 +214,7 @@ void main() {
   );
 
   testWidgets(
-    'SettingsPage adapts to desktop two-pane layout and mobile list layout',
+    'SettingsPage adapts to Argus Fluent two-pane layout on desktop and classic list on mobile',
     (WidgetTester tester) async {
       final authProvider = AuthProvider();
       final settingsProvider = SettingsProvider();
@@ -175,7 +222,7 @@ void main() {
       final libraryProvider = LibraryProvider();
       final playerProvider = PlayerProvider();
 
-      Widget wrapSettings() {
+      Widget wrapSettings({required bool desktop}) {
         return MultiProvider(
           providers: [
             ChangeNotifierProvider.value(value: authProvider),
@@ -184,32 +231,40 @@ void main() {
             ChangeNotifierProvider.value(value: libraryProvider),
             ChangeNotifierProvider.value(value: playerProvider),
           ],
-          child: const MaterialApp(
-            localizationsDelegates: [
+          child: MaterialApp(
+            theme: desktop
+                ? AppTheme.buildDesktopFluentTheme(
+                    brightness: Brightness.dark,
+                    seedColor: Colors.deepPurple,
+                  )
+                : AppTheme.buildTheme(
+                    brightness: Brightness.dark,
+                    seedColor: Colors.deepPurple,
+                    enableLiquidGlass: false,
+                  ),
+            localizationsDelegates: const [
               S.delegate,
               GlobalMaterialLocalizations.delegate,
               GlobalWidgetsLocalizations.delegate,
               GlobalCupertinoLocalizations.delegate,
             ],
-            supportedLocales: [Locale('en'), Locale('zh')],
-            locale: Locale('zh'),
-            home: SettingsPage(),
+            supportedLocales: const [Locale('en'), Locale('zh')],
+            locale: const Locale('zh'),
+            home: const SettingsPage(),
           ),
         );
       }
 
-      // Desktop viewport: renders split view with Appearance embedded inline.
       tester.view.physicalSize = const Size(1280, 800);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.reset);
 
-      await tester.pumpWidget(wrapSettings());
+      await tester.pumpWidget(wrapSettings(desktop: true));
       await tester.pumpAndSettle();
 
       expect(find.byType(AppearanceSettingsPage), findsOneWidget);
       expect(find.byType(AppBar), findsNothing);
 
-      // Switch inline to Search category without pushing a new route.
       await tester.tap(find.byIcon(Icons.search));
       await tester.pumpAndSettle();
 
@@ -217,9 +272,8 @@ void main() {
       expect(find.byType(AppearanceSettingsPage), findsNothing);
       expect(find.byType(AppBar), findsNothing);
 
-      // Mobile viewport: renders classic list without embedded fragments.
       tester.view.physicalSize = const Size(400, 800);
-      await tester.pumpWidget(wrapSettings());
+      await tester.pumpWidget(wrapSettings(desktop: false));
       await tester.pumpAndSettle();
 
       expect(find.byType(SearchSettingsPage), findsNothing);

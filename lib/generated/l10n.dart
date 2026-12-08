@@ -1,7 +1,6 @@
 // GENERATED CODE - DO NOT MODIFY BY HAND
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
-
 import 'intl/messages_all.dart';
 
 // **************************************************************************
@@ -1290,7 +1289,8 @@ class S {
   get pages_settings_tag_player_control_quick_playlist_replace_description {
     return Intl.message(
       'Execute preset replacement action directly without showing the options dialog',
-      name: 'pages_settings_tag_player_control_quick_playlist_replace_description',
+      name:
+          'pages_settings_tag_player_control_quick_playlist_replace_description',
       desc: '',
       args: [],
     );
@@ -3621,10 +3621,10 @@ class S {
     );
   }
 
-  /// `No saved tracks have multiple parts. You can save multi-part videos to your online favorites or local playlists.`
+  /// `No local multi-part collections yet. You can save multi-part videos to your local parts list from the player.`
   String get pages_library_category_empty_parts {
     return Intl.message(
-      'No saved tracks have multiple parts. You can save multi-part videos to your online favorites or local playlists.',
+      'No local multi-part collections yet. You can save multi-part videos to your local parts list from the player.',
       name: 'pages_library_category_empty_parts',
       desc: '',
       args: [],
@@ -4385,6 +4385,291 @@ class S {
       args: [],
     );
   }
+
+  /// `Navigation Position`
+  String get desktop_nav_position {
+    return Intl.message(
+      'Navigation Position',
+      name: 'desktop_nav_position',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Switch between top navigation bar and left sidebar rail`
+  String get desktop_nav_position_desc {
+    return Intl.message(
+      'Switch between top navigation bar and left sidebar rail',
+      name: 'desktop_nav_position_desc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Top`
+  String get desktop_nav_position_top {
+    return Intl.message(
+      'Top',
+      name: 'desktop_nav_position_top',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Side`
+  String get desktop_nav_position_side {
+    return Intl.message(
+      'Side',
+      name: 'desktop_nav_position_side',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Interface Scale`
+  String get desktop_ui_scale {
+    return Intl.message(
+      'Interface Scale',
+      name: 'desktop_ui_scale',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Adjust text and control scaling (80%–150%)`
+  String get desktop_ui_scale_desc {
+    return Intl.message(
+      'Adjust text and control scaling (80%–150%)',
+      name: 'desktop_ui_scale_desc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Reset`
+  String get desktop_ui_scale_reset {
+    return Intl.message(
+      'Reset',
+      name: 'desktop_ui_scale_reset',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Always on Top`
+  String get desktop_always_on_top {
+    return Intl.message(
+      'Always on Top',
+      name: 'desktop_always_on_top',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Keep the main window above other desktop windows`
+  String get desktop_always_on_top_desc {
+    return Intl.message(
+      'Keep the main window above other desktop windows',
+      name: 'desktop_always_on_top_desc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Minimize to System Tray on Close`
+  String get desktop_minimize_to_tray {
+    return Intl.message(
+      'Minimize to System Tray on Close',
+      name: 'desktop_minimize_to_tray',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Hide to the system tray and keep playing when closing the window`
+  String get desktop_minimize_to_tray_desc {
+    return Intl.message(
+      'Hide to the system tray and keep playing when closing the window',
+      name: 'desktop_minimize_to_tray_desc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Desktop Lyrics`
+  String get desktop_lyrics_section {
+    return Intl.message(
+      'Desktop Lyrics',
+      name: 'desktop_lyrics_section',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Enable Desktop Lyrics`
+  String get desktop_lyrics_enable {
+    return Intl.message(
+      'Enable Desktop Lyrics',
+      name: 'desktop_lyrics_enable',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Show a floating transparent subtitle overlay even when minimized to tray`
+  String get desktop_lyrics_enable_desc {
+    return Intl.message(
+      'Show a floating transparent subtitle overlay even when minimized to tray',
+      name: 'desktop_lyrics_enable_desc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Lock Desktop Lyrics (Click-through)`
+  String get desktop_lyrics_lock {
+    return Intl.message(
+      'Lock Desktop Lyrics (Click-through)',
+      name: 'desktop_lyrics_lock',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Pass mouse clicks through the overlay; unlock from the player bar or tray`
+  String get desktop_lyrics_lock_desc {
+    return Intl.message(
+      'Pass mouse clicks through the overlay; unlock from the player bar or tray',
+      name: 'desktop_lyrics_lock_desc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Desktop Lyrics Font Size`
+  String get desktop_lyrics_font_size {
+    return Intl.message(
+      'Desktop Lyrics Font Size',
+      name: 'desktop_lyrics_font_size',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Desktop Lyrics Color`
+  String get desktop_lyrics_color {
+    return Intl.message(
+      'Desktop Lyrics Color',
+      name: 'desktop_lyrics_color',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Desktop Lyrics Opacity`
+  String get desktop_lyrics_opacity {
+    return Intl.message(
+      'Desktop Lyrics Opacity',
+      name: 'desktop_lyrics_opacity',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Play Now`
+  String get desktop_context_play_now {
+    return Intl.message(
+      'Play Now',
+      name: 'desktop_context_play_now',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Play Next`
+  String get desktop_context_play_next {
+    return Intl.message(
+      'Play Next',
+      name: 'desktop_context_play_next',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Add to Queue`
+  String get desktop_context_add_queue {
+    return Intl.message(
+      'Add to Queue',
+      name: 'desktop_context_add_queue',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `View Video Detail`
+  String get desktop_context_view_detail {
+    return Intl.message(
+      'View Video Detail',
+      name: 'desktop_context_view_detail',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Copy Bilibili Link`
+  String get desktop_context_copy_link {
+    return Intl.message(
+      'Copy Bilibili Link',
+      name: 'desktop_context_copy_link',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Remove from Queue`
+  String get desktop_context_remove_from_queue {
+    return Intl.message(
+      'Remove from Queue',
+      name: 'desktop_context_remove_from_queue',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Link copied to clipboard`
+  String get desktop_context_copied {
+    return Intl.message(
+      'Link copied to clipboard',
+      name: 'desktop_context_copied',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Show / Hide Window`
+  String get desktop_tray_show_hide {
+    return Intl.message(
+      'Show / Hide Window',
+      name: 'desktop_tray_show_hide',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Quit Utopia Music`
+  String get desktop_tray_quit {
+    return Intl.message(
+      'Quit Utopia Music',
+      name: 'desktop_tray_quit',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Volume`
+  String get desktop_volume {
+    return Intl.message('Volume', name: 'desktop_volume', desc: '', args: []);
+  }
 }
 
 class AppLocalizationDelegate extends LocalizationsDelegate<S> {
@@ -4393,7 +4678,16 @@ class AppLocalizationDelegate extends LocalizationsDelegate<S> {
   List<Locale> get supportedLocales {
     return const <Locale>[
       Locale.fromSubtags(languageCode: 'en'),
+      Locale.fromSubtags(languageCode: 'de'),
+      Locale.fromSubtags(languageCode: 'es'),
+      Locale.fromSubtags(languageCode: 'fr'),
+      Locale.fromSubtags(languageCode: 'ja'),
+      Locale.fromSubtags(languageCode: 'ko'),
+      Locale.fromSubtags(languageCode: 'pt', countryCode: 'BR'),
+      Locale.fromSubtags(languageCode: 'pt', countryCode: 'PT'),
+      Locale.fromSubtags(languageCode: 'ru'),
       Locale.fromSubtags(languageCode: 'zh'),
+      Locale.fromSubtags(languageCode: 'zh', scriptCode: 'Hant'),
     ];
   }
 

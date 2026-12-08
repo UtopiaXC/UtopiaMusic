@@ -16,6 +16,7 @@ import 'package:utopia_music/generated/l10n.dart';
 import 'package:utopia_music/utils/log.dart';
 import 'package:utopia_music/widgets/common/cached_cover_image.dart';
 import 'package:utopia_music/widgets/common/liquid_glass_container.dart';
+import 'package:utopia_music/widgets/fluent/fluent_widgets.dart';
 
 const String _tag = "PLAYLIST_CATEGORY_WIDGET";
 
@@ -125,7 +126,9 @@ class _PlaylistCategoryWidgetState extends State<PlaylistCategoryWidget>
       return;
     }
 
-    if (!forceRefresh && widget.type != PlaylistCategoryType.local) {
+    if (!forceRefresh &&
+        widget.type != PlaylistCategoryType.local &&
+        widget.type != PlaylistCategoryType.parts) {
       final cached = await _loadFromCache();
       if (cached != null && cached.isNotEmpty) {
         if (mounted) {
@@ -204,55 +207,8 @@ class _PlaylistCategoryWidgetState extends State<PlaylistCategoryWidget>
     return [];
   }
 
-  Future<List<PlaylistInfo>> _collectPartsItems() async {
-    final authProvider = Provider.of<AuthProvider>(context, listen: false);
-    final int mid = authProvider.isLoggedIn
-        ? (authProvider.userInfo?.mid ?? 0)
-        : 0;
-
-    final List<Map<String, dynamic>> rawItems = [];
-    final Set<String> seenBvids = {};
-
-    if (authProvider.isLoggedIn && mid > 0) {
-      final onlineItems = await _libraryApi.getMultiPartVideosFromFavorites(
-        mid,
-      );
-      for (final item in onlineItems) {
-        final bvid = item['bvid']?.toString() ?? '';
-        if (bvid.isNotEmpty && seenBvids.add(bvid)) {
-          rawItems.add(item);
-        }
-      }
-    }
-
-    final localPlaylists = await DatabaseService().getLocalPlaylists();
-    final List<Song> allLocalSongs = [];
-    for (final playlist in localPlaylists) {
-      final songs = await DatabaseService().getLocalPlaylistSongs(playlist.id);
-      allLocalSongs.addAll(songs);
-    }
-    if (allLocalSongs.isNotEmpty) {
-      final localItems = await _libraryApi.getMultiPartVideosFromSongs(
-        allLocalSongs,
-        excludeBvids: seenBvids,
-      );
-      rawItems.addAll(localItems);
-    }
-
-    return rawItems.map((item) {
-      return PlaylistInfo(
-        id: item['id']?.toString() ?? '',
-        title: item['title'] ?? '',
-        coverUrl: item['cover'] ?? '',
-        count: item['media_count'] ?? 0,
-        isLocal: false,
-        originalData: item,
-      );
-    }).toList();
-  }
-
   Future<void> _loadPartsPlaylists() async {
-    if (_playlists.isEmpty) {
+    if (!_hasLoaded) {
       setState(() {
         _isLoading = true;
         _errorMessage = null;
@@ -260,12 +216,21 @@ class _PlaylistCategoryWidgetState extends State<PlaylistCategoryWidget>
     }
 
     try {
-      final processedList = await _collectPartsItems();
-      if (!mounted) return;
-      await _saveToCache(processedList);
+      final localParts = await DatabaseService().getLocalPartCollections();
       if (!mounted) return;
       setState(() {
-        _playlists = processedList;
+        _playlists = localParts
+            .map(
+              (p) => PlaylistInfo(
+                id: p.id.toString(),
+                title: p.title,
+                coverUrl: p.coverUrl ?? '',
+                count: p.songCount,
+                isLocal: true,
+                originalData: p,
+              ),
+            )
+            .toList();
         _errorMessage = null;
         _isLoading = false;
         _hasLoaded = true;
@@ -274,28 +239,15 @@ class _PlaylistCategoryWidgetState extends State<PlaylistCategoryWidget>
       if (mounted) {
         setState(() {
           _isLoading = false;
-          _errorMessage = S.of(context).pages_discover_error_network;
+          _errorMessage = '${S.of(context).common_failed}: $e';
         });
       }
     }
   }
 
   Future<void> _refreshInBackground() async {
-    if (widget.type == PlaylistCategoryType.local) return;
-
-    if (widget.type == PlaylistCategoryType.parts) {
-      try {
-        final processedList = await _collectPartsItems();
-        if (!mounted) return;
-        await _saveToCache(processedList);
-        if (mounted && !_listsEqual(_playlists, processedList)) {
-          setState(() {
-            _playlists = processedList;
-          });
-        }
-      } catch (e) {
-        Log.w(_tag, 'Background parts refresh failed: $e');
-      }
+    if (widget.type == PlaylistCategoryType.local ||
+        widget.type == PlaylistCategoryType.parts) {
       return;
     }
 
@@ -480,9 +432,11 @@ class _PlaylistCategoryWidgetState extends State<PlaylistCategoryWidget>
   }
 
   void _handleCreateLocalPlaylist() {
-    showModalBottomSheet(
+    showAdaptiveSheetOrDialog(
       context: context,
-      isScrollControlled: true,
+      desktopTitle: S.of(context).pages_library_playlist_create,
+      maxWidth: 460,
+      maxHeight: 360,
       builder: (context) => PlaylistFormSheet(
         onSubmit: (title, description) async {
           await DatabaseService().createLocalPlaylist(title, description);
@@ -499,12 +453,15 @@ class _PlaylistCategoryWidgetState extends State<PlaylistCategoryWidget>
 
   void _handlePlaylistTap(PlaylistInfo playlist) {
     if (playlist.isLocal) {
-      showModalBottomSheet(
+      final isPart = widget.type == PlaylistCategoryType.parts;
+      showAdaptiveSheetOrDialog(
         context: context,
-        isScrollControlled: true,
-        backgroundColor: Colors.transparent,
+        desktopTitle: playlist.title,
+        maxWidth: 640,
+        maxHeight: 680,
         builder: (context) => PlaylistDetailSheet(
           playlist: playlist.originalData as LocalPlaylist,
+          isPartCollection: isPart,
           onUpdate: () {
             Provider.of<LibraryProvider>(
               context,
@@ -514,10 +471,11 @@ class _PlaylistCategoryWidgetState extends State<PlaylistCategoryWidget>
         ),
       );
     } else {
-      showModalBottomSheet(
+      showAdaptiveSheetOrDialog(
         context: context,
-        isScrollControlled: true,
-        backgroundColor: Colors.transparent,
+        desktopTitle: playlist.title,
+        maxWidth: 680,
+        maxHeight: 700,
         builder: (context) => OnlinePlaylistDetailSheet(
           playlistInfo: playlist,
           isCollection: widget.type == PlaylistCategoryType.collections,

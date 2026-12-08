@@ -9,8 +9,8 @@ list(APPEND FLUTTER_PLUGIN_LIST
   local_auth_windows
   media_kit_libs_windows_audio
   restart_app
-  share_plus
   url_launcher_windows
+  share_plus
 )
 
 list(APPEND FLUTTER_FFI_PLUGIN_LIST

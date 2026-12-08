@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'package:dio/dio.dart';
 import 'package:utopia_music/connection/utils/constants.dart';
+import 'package:utopia_music/connection/utils/request.dart' hide ResponseType;
 import 'package:xml/xml.dart';
 import 'package:utopia_music/models/danmaku.dart';
 import 'package:utopia_music/utils/log.dart';
@@ -113,11 +114,19 @@ class DanmakuApi {
           final parts = p.split(',');
           if (parts.length >= 4) {
             final time = double.tryParse(parts[0]) ?? 0.0;
+            final mode = int.tryParse(parts[1]) ?? 1;
             final content = element.innerText;
             final color = int.tryParse(parts[3]) ?? 0xFFFFFF;
+            final userHash = parts.length > 6 ? parts[6].trim() : '';
             if (content.isNotEmpty) {
               danmakus.add(
-                DanmakuItem(time: time, content: content, color: color),
+                DanmakuItem(
+                  time: time,
+                  content: content,
+                  color: color,
+                  mode: mode,
+                  userHash: userHash,
+                ),
               );
             }
           }
@@ -130,4 +139,60 @@ class DanmakuApi {
     }
     return danmakus;
   }
+
+  /// Fetches the user's cloud danmaku filter rules from Bilibili
+  /// (`/x/dm/filter/user`). Returns `null` when unauthenticated or on error.
+  Future<DanmakuCloudRules?> fetchUserFilterRules() async {
+    try {
+      final resp = await Request().get(
+        '/x/dm/filter/user',
+        baseUrl: Api.urlBase,
+        params: {'jsonp': 'jsonp'},
+        suppressErrorDialog: true,
+      );
+      if (resp is! Map || resp['code'] != 0) return null;
+      final data = resp['data'];
+      if (data is! Map) return null;
+      final rawRules = data['rule'];
+      if (rawRules is! List) {
+        return const DanmakuCloudRules();
+      }
+      final keywords = <String>[];
+      final regexes = <String>[];
+      final users = <String>[];
+      for (final r in rawRules) {
+        if (r is! Map) continue;
+        final type = r['type'];
+        final filter = r['filter']?.toString().trim() ?? '';
+        if (filter.isEmpty) continue;
+        if (type == 0) {
+          keywords.add(filter);
+        } else if (type == 1) {
+          regexes.add(filter);
+        } else if (type == 2) {
+          users.add(filter);
+        }
+      }
+      return DanmakuCloudRules(
+        keywords: keywords,
+        regexes: regexes,
+        users: users,
+      );
+    } catch (e) {
+      Log.w(_tag, 'Failed to fetch cloud danmaku rules: $e');
+      return null;
+    }
+  }
+}
+
+class DanmakuCloudRules {
+  final List<String> keywords;
+  final List<String> regexes;
+  final List<String> users;
+
+  const DanmakuCloudRules({
+    this.keywords = const [],
+    this.regexes = const [],
+    this.users = const [],
+  });
 }

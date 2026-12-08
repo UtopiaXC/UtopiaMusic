@@ -4,6 +4,7 @@ import 'package:utopia_music/generated/l10n.dart';
 import 'package:utopia_music/models/song.dart';
 import 'package:utopia_music/providers/player_provider.dart';
 import 'package:utopia_music/providers/settings_provider.dart';
+import 'package:utopia_music/widgets/fluent/fluent_widgets.dart';
 
 class PlayOptionsSheet extends StatelessWidget {
   final Song song;
@@ -40,8 +41,11 @@ class PlayOptionsSheet extends StatelessWidget {
         onPlayAction: onPlayAction,
       );
     } else {
-      showModalBottomSheet(
+      showAdaptiveSheetOrDialog(
         context: context,
+        desktopTitle: song.title,
+        maxWidth: 440,
+        maxHeight: 380,
         builder: (context) => PlayOptionsSheet(
           song: song,
           contextList: contextList,

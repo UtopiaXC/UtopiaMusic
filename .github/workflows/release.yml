@@ -10,7 +10,7 @@ permissions:
 
 env:
   FLUTTER_CHANNEL: "stable"
-  FLUTTER_VERSION: "3.38.9"
+  FLUTTER_VERSION: "3.50.2"
 
 jobs:
   version:

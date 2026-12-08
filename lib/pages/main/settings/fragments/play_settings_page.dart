@@ -6,6 +6,7 @@ import 'package:utopia_music/providers/settings_provider.dart';
 import 'package:utopia_music/providers/sponsor_block_provider.dart';
 import 'package:utopia_music/pages/sponsor_block/sponsor_block_page.dart';
 import 'package:utopia_music/utils/quality_utils.dart';
+import 'package:utopia_music/theme/fluent_theme.dart';
 import 'package:utopia_music/widgets/common/liquid_glass_switch.dart';
 import 'package:utopia_music/generated/l10n.dart';
 
@@ -18,6 +19,7 @@ class PlaySettingsPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final playerProvider = Provider.of<PlayerProvider>(context);
     final settingsProvider = Provider.of<SettingsProvider>(context);
+    final bool isDesktopUi = FluentTheme.isFluent(context);
 
     return SettingsFragmentScaffold(
       title: S.of(context).pages_settings_tag_player,
@@ -25,6 +27,124 @@ class PlaySettingsPage extends StatelessWidget {
       body: ListView(
         padding: const EdgeInsets.symmetric(vertical: 16.0),
         children: [
+          if (isDesktopUi)
+            SettingsGroup(
+              title: S.of(context).desktop_lyrics_section,
+              children: [
+                LiquidGlassSwitchListTile(
+                  title: Text(S.of(context).desktop_lyrics_enable),
+                  subtitle: Text(S.of(context).desktop_lyrics_enable_desc),
+                  value: settingsProvider.desktopLyricsEnabled,
+                  onChanged: settingsProvider.setDesktopLyricsEnabled,
+                ),
+                LiquidGlassSwitchListTile(
+                  title: Text(S.of(context).desktop_lyrics_lock),
+                  subtitle: Text(S.of(context).desktop_lyrics_lock_desc),
+                  value: settingsProvider.desktopLyricsLocked,
+                  onChanged: settingsProvider.desktopLyricsEnabled
+                      ? settingsProvider.setDesktopLyricsLocked
+                      : null,
+                ),
+                ListTile(
+                  title: Text(S.of(context).desktop_lyrics_font_size),
+                  trailing: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      SizedBox(
+                        width: 140,
+                        child: Slider(
+                          value: settingsProvider.desktopLyricsFontSize,
+                          min: 16.0,
+                          max: 48.0,
+                          divisions: 16,
+                          onChanged: settingsProvider.setDesktopLyricsFontSize,
+                        ),
+                      ),
+                      SizedBox(
+                        width: 40,
+                        child: Text(
+                          '${settingsProvider.desktopLyricsFontSize.round()}px',
+                          textAlign: TextAlign.right,
+                          style: const TextStyle(fontSize: 12.5),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                ListTile(
+                  title: Text(S.of(context).desktop_lyrics_opacity),
+                  trailing: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      SizedBox(
+                        width: 140,
+                        child: Slider(
+                          value: settingsProvider.desktopLyricsOpacity,
+                          min: 0.3,
+                          max: 1.0,
+                          divisions: 14,
+                          onChanged: settingsProvider.setDesktopLyricsOpacity,
+                        ),
+                      ),
+                      SizedBox(
+                        width: 40,
+                        child: Text(
+                          '${(settingsProvider.desktopLyricsOpacity * 100).round()}%',
+                          textAlign: TextAlign.right,
+                          style: const TextStyle(fontSize: 12.5),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                ListTile(
+                  title: Text(S.of(context).desktop_lyrics_color),
+                  trailing: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      for (final colorVal in const [
+                        0xFFFFFFFF,
+                        0xFF60CDFF,
+                        0xFF9CDCFE,
+                        0xFFFFD54F,
+                        0xFF81C784,
+                        0xFFFF8A80,
+                      ])
+                        Padding(
+                          padding: const EdgeInsets.only(left: 6),
+                          child: InkWell(
+                            borderRadius: BorderRadius.circular(12),
+                            onTap: () => settingsProvider
+                                .setDesktopLyricsColorValue(colorVal),
+                            child: Container(
+                              width: 22,
+                              height: 22,
+                              decoration: BoxDecoration(
+                                color: Color(colorVal),
+                                shape: BoxShape.circle,
+                                border: Border.all(
+                                  color:
+                                      settingsProvider
+                                              .desktopLyricsColorValue ==
+                                          colorVal
+                                      ? Theme.of(context).colorScheme.primary
+                                      : Colors.grey.withValues(alpha: 0.5),
+                                  width:
+                                      settingsProvider
+                                              .desktopLyricsColorValue ==
+                                          colorVal
+                                      ? 2.2
+                                      : 1.0,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
           SettingsGroup(
             title: S.of(context).pages_settings_tag_player_codec,
             children: [

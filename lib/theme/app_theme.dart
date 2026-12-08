@@ -1,4 +1,6 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+import 'package:utopia_music/theme/fluent_theme.dart';
 
 /// Theme extension providing optical styling tokens for Liquid Glass surfaces.
 @immutable
@@ -112,7 +114,10 @@ class AppTheme {
         fontFamily: fontFamily,
         fontFamilyFallback: fontFamilyFallback,
         textTheme: baseTextTheme,
-        extensions: const [LiquidGlassThemeExtension.disabled],
+        extensions: const [
+          LiquidGlassThemeExtension.disabled,
+          FluentThemeExtension.disabled,
+        ],
       );
     }
 
@@ -414,7 +419,312 @@ class AppTheme {
             : Colors.black.withValues(alpha: 0.06),
         thickness: 0.6,
       ),
-      extensions: [glassExtension],
+      extensions: [glassExtension, FluentThemeExtension.disabled],
+    );
+  }
+
+  /// Builds the Fluent Design theme for all desktop platforms (Windows, macOS, Linux)
+  /// modeled after the Argus Task Manager aesthetic.
+  static ThemeData buildDesktopFluentTheme({
+    required Brightness brightness,
+    required Color seedColor,
+    String? fontFamily,
+    List<String>? fontFamilyFallback,
+  }) {
+    final bool isDark = brightness == Brightness.dark;
+    // Derive an Argus-like crisp Fluent accent from seedColor (or Fluent blue default).
+    final HSLColor seedHsl = HSLColor.fromColor(seedColor);
+    final Color accent = seedColor == Colors.deepPurple
+        ? (isDark ? const Color(0xFF60CDFF) : const Color(0xFF0067C0))
+        : seedHsl
+              .withSaturation((seedHsl.saturation).clamp(0.45, 0.85))
+              .withLightness(isDark ? 0.66 : 0.42)
+              .toColor();
+
+    final fluent = isDark
+        ? FluentThemeExtension.dark(accent: accent)
+        : FluentThemeExtension.light(accent: accent);
+
+    final baseScheme = ColorScheme.fromSeed(
+      seedColor: accent,
+      brightness: brightness,
+    );
+
+    final colorScheme = baseScheme.copyWith(
+      primary: fluent.accent,
+      onPrimary: isDark ? const Color(0xFF0B141A) : Colors.white,
+      primaryContainer: fluent.accentSubtle,
+      onPrimaryContainer: fluent.textPrimary,
+      surface: fluent.micaBackground,
+      onSurface: fluent.textPrimary,
+      onSurfaceVariant: fluent.textSecondary,
+      surfaceContainerLowest: fluent.titleBarBg,
+      surfaceContainerLow: fluent.layerSurface,
+      surfaceContainer: fluent.cardSurface,
+      surfaceContainerHigh: fluent.elevatedSurface,
+      surfaceContainerHighest: fluent.controlFill,
+      outline: fluent.borderStrong,
+      outlineVariant: fluent.borderSubtle,
+    );
+
+    final baseTextTheme = TextTheme(
+      titleLarge: TextStyle(
+        fontSize: 20,
+        fontWeight: FontWeight.w600,
+        color: fluent.textPrimary,
+      ),
+      titleMedium: TextStyle(
+        fontSize: 14,
+        fontWeight: FontWeight.w500,
+        color: fluent.textPrimary,
+      ),
+      titleSmall: TextStyle(
+        fontSize: 13,
+        fontWeight: FontWeight.w500,
+        color: fluent.textPrimary,
+      ),
+      bodyLarge: TextStyle(fontSize: 13.5, color: fluent.textPrimary),
+      bodyMedium: TextStyle(fontSize: 13, color: fluent.textPrimary),
+      bodySmall: TextStyle(fontSize: 12, color: fluent.textSecondary),
+      labelLarge: TextStyle(
+        fontSize: 13,
+        fontWeight: FontWeight.w500,
+        color: fluent.textPrimary,
+      ),
+      labelMedium: TextStyle(fontSize: 12, color: fluent.textSecondary),
+    ).apply(fontFamily: fontFamily, fontFamilyFallback: fontFamilyFallback);
+
+    return ThemeData(
+      brightness: brightness,
+      colorScheme: colorScheme,
+      useMaterial3: true,
+      fontFamily: fontFamily,
+      fontFamilyFallback: fontFamilyFallback,
+      textTheme: baseTextTheme,
+      scaffoldBackgroundColor: fluent.micaBackground,
+      canvasColor: fluent.layerSurface,
+      splashFactory: NoSplash.splashFactory,
+      highlightColor: Colors.transparent,
+      hoverColor: fluent.controlHover.withValues(alpha: 0.45),
+      focusColor: fluent.accent.withValues(alpha: 0.16),
+      pageTransitionsTheme: const PageTransitionsTheme(
+        builders: {
+          TargetPlatform.windows: FadeUpwardsPageTransitionsBuilder(),
+          TargetPlatform.macOS: FadeUpwardsPageTransitionsBuilder(),
+          TargetPlatform.linux: FadeUpwardsPageTransitionsBuilder(),
+        },
+      ),
+      appBarTheme: AppBarTheme(
+        backgroundColor: Colors.transparent,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+        scrolledUnderElevation: 0,
+        foregroundColor: fluent.textPrimary,
+      ),
+      filledButtonTheme: FilledButtonThemeData(
+        style: FilledButton.styleFrom(
+          elevation: 0,
+          backgroundColor: fluent.accent,
+          foregroundColor: isDark ? const Color(0xFF0B141A) : Colors.white,
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(fluent.radiusMedium),
+          ),
+        ),
+      ),
+      elevatedButtonTheme: ElevatedButtonThemeData(
+        style: ElevatedButton.styleFrom(
+          elevation: 0,
+          backgroundColor: fluent.controlFill,
+          foregroundColor: fluent.textPrimary,
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(fluent.radiusMedium),
+            side: BorderSide(color: fluent.borderStrong, width: 1),
+          ),
+        ),
+      ),
+      outlinedButtonTheme: OutlinedButtonThemeData(
+        style: OutlinedButton.styleFrom(
+          backgroundColor: fluent.controlFill,
+          foregroundColor: fluent.textPrimary,
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+          side: BorderSide(color: fluent.borderStrong, width: 1),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(fluent.radiusMedium),
+          ),
+        ),
+      ),
+      textButtonTheme: TextButtonThemeData(
+        style: TextButton.styleFrom(
+          foregroundColor: fluent.accent,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(fluent.radiusMedium),
+          ),
+        ),
+      ),
+      iconButtonTheme: IconButtonThemeData(
+        style: IconButton.styleFrom(
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(fluent.radiusMedium),
+          ),
+        ),
+      ),
+      switchTheme: SwitchThemeData(
+        thumbColor: WidgetStateProperty.resolveWith((states) {
+          if (states.contains(WidgetState.selected)) {
+            return isDark ? const Color(0xFF0B141A) : Colors.white;
+          }
+          return fluent.textSecondary;
+        }),
+        trackColor: WidgetStateProperty.resolveWith((states) {
+          if (states.contains(WidgetState.selected)) {
+            return fluent.accent;
+          }
+          return Colors.transparent;
+        }),
+        trackOutlineColor: WidgetStateProperty.resolveWith((states) {
+          if (states.contains(WidgetState.selected)) {
+            return fluent.accent;
+          }
+          return fluent.textSecondary.withValues(alpha: 0.7);
+        }),
+        trackOutlineWidth: WidgetStateProperty.all(1.2),
+      ),
+      sliderTheme: SliderThemeData(
+        trackHeight: 3.5,
+        activeTrackColor: fluent.accent,
+        inactiveTrackColor: fluent.borderStrong,
+        thumbColor: fluent.accent,
+        overlayColor: fluent.accent.withValues(alpha: 0.14),
+        thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 6.0),
+        overlayShape: const RoundSliderOverlayShape(overlayRadius: 12.0),
+      ),
+      chipTheme: ChipThemeData(
+        backgroundColor: fluent.controlFill,
+        selectedColor: fluent.accentSubtle,
+        side: BorderSide(color: fluent.borderSubtle, width: 1),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(fluent.radiusMedium),
+        ),
+        labelStyle: TextStyle(color: fluent.textPrimary, fontSize: 12.5),
+      ),
+      inputDecorationTheme: InputDecorationTheme(
+        filled: true,
+        fillColor: fluent.controlFill,
+        isDense: true,
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 12,
+          vertical: 10,
+        ),
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(fluent.radiusMedium),
+          borderSide: BorderSide(color: fluent.borderStrong, width: 1),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(fluent.radiusMedium),
+          borderSide: BorderSide(color: fluent.borderSubtle, width: 1),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(fluent.radiusMedium),
+          borderSide: BorderSide(color: fluent.accent, width: 1.5),
+        ),
+      ),
+      listTileTheme: ListTileThemeData(
+        dense: true,
+        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(fluent.radiusMedium),
+        ),
+        iconColor: fluent.textSecondary,
+        textColor: fluent.textPrimary,
+      ),
+      cardTheme: CardThemeData(
+        color: fluent.cardSurface,
+        elevation: 0,
+        surfaceTintColor: Colors.transparent,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(fluent.radiusLarge),
+          side: BorderSide(color: fluent.borderSubtle, width: 1),
+        ),
+      ),
+      dialogTheme: DialogThemeData(
+        backgroundColor: fluent.elevatedSurface,
+        elevation: 12,
+        surfaceTintColor: Colors.transparent,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(fluent.radiusLarge),
+          side: BorderSide(color: fluent.borderStrong, width: 1),
+        ),
+      ),
+      bottomSheetTheme: BottomSheetThemeData(
+        backgroundColor: fluent.elevatedSurface,
+        modalBackgroundColor: fluent.elevatedSurface,
+        elevation: 8,
+        surfaceTintColor: Colors.transparent,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(
+            top: Radius.circular(fluent.radiusLarge),
+          ),
+          side: BorderSide(color: fluent.borderStrong, width: 1),
+        ),
+      ),
+      popupMenuTheme: PopupMenuThemeData(
+        color: fluent.elevatedSurface,
+        elevation: 8,
+        surfaceTintColor: Colors.transparent,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(fluent.radiusLarge),
+          side: BorderSide(color: fluent.borderStrong, width: 1),
+        ),
+      ),
+      tooltipTheme: TooltipThemeData(
+        decoration: BoxDecoration(
+          color: fluent.elevatedSurface,
+          borderRadius: BorderRadius.circular(fluent.radiusMedium),
+          border: Border.all(color: fluent.borderStrong, width: 1),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: isDark ? 0.36 : 0.12),
+              blurRadius: 12,
+              offset: const Offset(0, 4),
+            ),
+          ],
+        ),
+        textStyle: TextStyle(
+          color: fluent.textPrimary,
+          fontSize: 12,
+          fontWeight: FontWeight.w400,
+        ),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      ),
+      snackBarTheme: SnackBarThemeData(
+        behavior: SnackBarBehavior.floating,
+        backgroundColor: fluent.elevatedSurface,
+        contentTextStyle: TextStyle(color: fluent.textPrimary),
+        elevation: 6,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(fluent.radiusLarge),
+          side: BorderSide(color: fluent.borderStrong, width: 1),
+        ),
+      ),
+      dividerTheme: DividerThemeData(
+        color: fluent.borderSubtle,
+        thickness: 1,
+        space: 1,
+      ),
+      scrollbarTheme: ScrollbarThemeData(
+        thickness: WidgetStateProperty.all(5),
+        radius: const Radius.circular(3),
+        thumbColor: WidgetStateProperty.resolveWith((states) {
+          if (states.contains(WidgetState.hovered) ||
+              states.contains(WidgetState.dragged)) {
+            return fluent.textSecondary.withValues(alpha: 0.7);
+          }
+          return fluent.textSecondary.withValues(alpha: 0.35);
+        }),
+      ),
+      extensions: [LiquidGlassThemeExtension.disabled, fluent],
     );
   }
 

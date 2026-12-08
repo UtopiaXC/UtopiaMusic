@@ -9,9 +9,11 @@ import 'package:utopia_music/layouts/main_layout.dart';
 import 'package:utopia_music/main.dart';
 import 'package:utopia_music/providers/settings_provider.dart';
 import 'package:utopia_music/providers/security_provider.dart';
+import 'package:utopia_music/services/desktop/desktop_lifecycle_coordinator.dart';
 import 'package:utopia_music/theme/app_theme.dart';
 import 'package:utopia_music/theme/monet_color_service.dart';
 import 'package:utopia_music/utils/font_utils.dart';
+import 'package:utopia_music/utils/platform_utils.dart';
 import 'package:utopia_music/pages/main/lock_screen.dart';
 
 const String _tag = "APP";
@@ -82,35 +84,75 @@ class _UtopiaMusicAppState extends State<UtopiaMusicApp>
     final securityProvider = Provider.of<SecurityProvider>(context);
     final bool useAndroidMonet =
         !kIsWeb && Platform.isAndroid && settingsProvider.isMonetColorActive;
+    final bool isDesktop = PlatformUtils.isDesktop;
+    if (isDesktop) {
+      final platformBrightness =
+          WidgetsBinding.instance.platformDispatcher.platformBrightness;
+      DesktopLifecycleCoordinator().syncThemeBrightness(
+        settingsProvider.themeMode,
+        platformBrightness,
+      );
+    }
+
+    final ThemeData lightTheme = isDesktop
+        ? AppTheme.buildDesktopFluentTheme(
+            brightness: Brightness.light,
+            seedColor: settingsProvider.seedColor,
+            fontFamily: _getMainFontFamily(),
+            fontFamilyFallback: _getMainFontFallback(),
+          )
+        : AppTheme.buildTheme(
+            brightness: Brightness.light,
+            seedColor: settingsProvider.seedColor,
+            enableLiquidGlass: settingsProvider.enableLiquidGlass,
+            dynamicScheme: useAndroidMonet ? _lightDynamic : null,
+            fontFamily: _getMainFontFamily(),
+            fontFamilyFallback: FontUtils.systemFontFamilyFallback,
+          );
+
+    final ThemeData darkTheme = isDesktop
+        ? AppTheme.buildDesktopFluentTheme(
+            brightness: Brightness.dark,
+            seedColor: settingsProvider.seedColor,
+            fontFamily: _getMainFontFamily(),
+            fontFamilyFallback: _getMainFontFallback(),
+          )
+        : AppTheme.buildTheme(
+            brightness: Brightness.dark,
+            seedColor: settingsProvider.seedColor,
+            enableLiquidGlass: settingsProvider.enableLiquidGlass,
+            dynamicScheme: useAndroidMonet ? _darkDynamic : null,
+            fontFamily: _getMainFontFamily(),
+            fontFamilyFallback: FontUtils.systemFontFamilyFallback,
+          );
 
     return MaterialApp(
       navigatorKey: navigatorKey,
+      debugShowCheckedModeBanner: false,
       title: 'Utopia Music',
       locale: settingsProvider.locale,
-      supportedLocales: const [Locale('en'), Locale('zh')],
+      supportedLocales: S.delegate.supportedLocales,
+      localeListResolutionCallback: (locales, supportedLocales) =>
+          SettingsProvider.resolveSystemLocale(locales, supportedLocales),
       localizationsDelegates: [
         S.delegate,
         GlobalMaterialLocalizations.delegate,
         GlobalWidgetsLocalizations.delegate,
         GlobalCupertinoLocalizations.delegate,
       ],
-      theme: AppTheme.buildTheme(
-        brightness: Brightness.light,
-        seedColor: settingsProvider.seedColor,
-        enableLiquidGlass: settingsProvider.enableLiquidGlass,
-        dynamicScheme: useAndroidMonet ? _lightDynamic : null,
-        fontFamily: _getMainFontFamily(),
-        fontFamilyFallback: FontUtils.systemFontFamilyFallback,
-      ),
-      darkTheme: AppTheme.buildTheme(
-        brightness: Brightness.dark,
-        seedColor: settingsProvider.seedColor,
-        enableLiquidGlass: settingsProvider.enableLiquidGlass,
-        dynamicScheme: useAndroidMonet ? _darkDynamic : null,
-        fontFamily: _getMainFontFamily(),
-        fontFamilyFallback: FontUtils.systemFontFamilyFallback,
-      ),
+      theme: lightTheme,
+      darkTheme: darkTheme,
       themeMode: settingsProvider.themeMode,
+      builder: isDesktop
+          ? (context, child) {
+              final scale = settingsProvider.desktopUiScale;
+              final mq = MediaQuery.of(context);
+              return MediaQuery(
+                data: mq.copyWith(textScaler: TextScaler.linear(scale)),
+                child: child ?? const SizedBox.shrink(),
+              );
+            }
+          : null,
       home: securityProvider.isLocked
           ? const LockScreen()
           : const MainLayout(),
@@ -119,10 +161,16 @@ class _UtopiaMusicAppState extends State<UtopiaMusicApp>
 
   String? _getMainFontFamily() {
     Log.v(_tag, "_getMainFontFamily");
-    if (!kIsWeb && Platform.isWindows) {
-      Log.v(_tag, "_getMainFontFamily, running in Windows");
-      return 'Microsoft YaHei UI';
+    if (PlatformUtils.isDesktop) {
+      return 'MiSans';
     }
     return null;
+  }
+
+  List<String>? _getMainFontFallback() {
+    if (!kIsWeb && Platform.isWindows) {
+      return ['Microsoft YaHei UI', ...FontUtils.systemFontFamilyFallback];
+    }
+    return FontUtils.systemFontFamilyFallback;
   }
 }

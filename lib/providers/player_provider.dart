@@ -15,6 +15,8 @@ import 'package:utopia_music/services/download_manager.dart';
 import 'package:utopia_music/services/live/live_audio_service.dart';
 import 'package:provider/provider.dart';
 import 'package:utopia_music/providers/sponsor_block_provider.dart';
+import 'package:utopia_music/services/audio/playback_validator_service.dart';
+import 'package:utopia_music/services/danmaku/danmaku_service.dart';
 import 'package:utopia_music/utils/log.dart';
 import 'package:utopia_music/providers/player/managers/history_manager.dart';
 import 'package:utopia_music/providers/player/managers/recommendation_manager.dart';
@@ -44,6 +46,7 @@ class PlayerProvider extends ChangeNotifier {
   Timer? _expandTimer;
   StreamSubscription<PlayerState>? _liveStateSubscription;
   int _playbackSessionToken = 0;
+  int _validationGeneration = 0;
   PlayMode _playMode = PlayMode.sequence;
   bool _saveProgress = true;
   bool _autoPlay = false;
@@ -304,12 +307,68 @@ class PlayerProvider extends ChangeNotifier {
       } catch (_) {}
     }
 
+    if (!isLiveMode) {
+      unawaited(DanmakuService().preloadForSong(newSong));
+      unawaited(_validateUpcomingTracks());
+    }
+
     _recommendationManager.checkAndLoad(
       currentSong: newSong,
       currentPlaylist: _playlist,
       notifyLoading: notifyListeners,
       notifyLoaded: notifyListeners,
     );
+  }
+
+  /// Validates at most the next two upcoming queued tracks through a throttled
+  /// single-flight probe so genuinely dead/paid/locked charging videos are
+  /// cleaned up without triggering API storms or false positives.
+  Future<void> _validateUpcomingTracks() async {
+    if (!_autoSkipInvalid || isLiveMode || _playlist.length <= 1) return;
+    final current = _currentSong;
+    if (current == null) return;
+    final currentIndex = _playlist.indexWhere(
+      (s) => s.bvid == current.bvid && s.cid == current.cid,
+    );
+    if (currentIndex == -1) return;
+
+    final int generation = ++_validationGeneration;
+    final List<Song> candidates = [];
+    for (int offset = 1; offset <= 2; offset++) {
+      final int idx = currentIndex + offset;
+      if (idx < _playlist.length) {
+        candidates.add(_playlist[idx]);
+      } else if (_playMode == PlayMode.loop && _playlist.length > offset) {
+        final int wrapped = idx % _playlist.length;
+        if (wrapped != currentIndex) {
+          candidates.add(_playlist[wrapped]);
+        }
+      }
+    }
+
+    for (final candidate in candidates) {
+      if (_disposed || generation != _validationGeneration) return;
+      final res = await PlaybackValidatorService().validateSong(candidate);
+      if (_disposed || generation != _validationGeneration) return;
+      if (res.isInvalid) {
+        final removeIdx = _playlist.indexWhere(
+          (s) =>
+              s.bvid == candidate.bvid &&
+              s.cid == candidate.cid &&
+              (_currentSong == null ||
+                  s.bvid != _currentSong!.bvid ||
+                  s.cid != _currentSong!.cid),
+        );
+        if (removeIdx != -1) {
+          Log.i(
+            _tag,
+            'Lookahead validator removed unplayable upcoming track: '
+            '${candidate.title} (${res.reason})',
+          );
+          await removeSong(removeIdx);
+        }
+      }
+    }
   }
 
   Future<void> _reloadPlaylistFromDb() async {

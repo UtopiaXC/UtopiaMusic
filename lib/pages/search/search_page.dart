@@ -14,16 +14,29 @@ import 'package:utopia_music/pages/search/fragment/search_user_fragment.dart';
 import 'package:utopia_music/pages/search/fragment/search_video_fragment.dart';
 import 'package:utopia_music/generated/l10n.dart';
 import 'package:utopia_music/connection/video/search.dart';
+import 'package:utopia_music/layouts/desktop/desktop_player_bar.dart';
+import 'package:utopia_music/layouts/desktop/fluent_full_player.dart';
+import 'package:utopia_music/layouts/desktop/fluent_title_bar.dart';
 import 'package:utopia_music/theme/app_theme.dart';
+import 'package:utopia_music/theme/fluent_theme.dart';
 import 'package:utopia_music/utils/log.dart';
+import 'package:utopia_music/utils/platform_utils.dart';
 import 'package:utopia_music/widgets/common/liquid_glass_container.dart';
+import 'package:utopia_music/widgets/fluent/fluent_widgets.dart';
 
 const String _tag = "SEARCH_PAGE";
 
 class SearchPage extends StatefulWidget {
   final Function(Song) onSongSelected;
+  final bool embedded;
+  final VoidCallback? onClose;
 
-  const SearchPage({super.key, required this.onSongSelected});
+  const SearchPage({
+    super.key,
+    required this.onSongSelected,
+    this.embedded = false,
+    this.onClose,
+  });
 
   @override
   State<SearchPage> createState() => _SearchPageState();
@@ -44,14 +57,22 @@ class _SearchPageState extends State<SearchPage>
   static const String _historyKey = 'search_history';
   final SearchApi _searchApi = SearchApi();
   Timer? _debounce;
+  Timer? _focusLostTimer;
+  int _selectedTabIndex = 1;
+  bool _hasInputText = false;
+
+  bool get _isDesktopUi =>
+      widget.embedded || PlatformUtils.isDesktop || FluentTheme.isFluent(context);
 
   @override
   void initState() {
     super.initState();
     _tabController = TabController(length: 3, vsync: this, initialIndex: 1);
+    _tabController.addListener(_onTabChanged);
     _searchController.addListener(_onSearchChanged);
     _loadHistory().then((_) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
         _searchFocusNode.requestFocus();
         if (_searchController.text.isEmpty) {
           _showHistoryOverlay();
@@ -59,33 +80,50 @@ class _SearchPageState extends State<SearchPage>
       });
     });
 
-    _searchFocusNode.addListener(() {
-      if (_searchFocusNode.hasFocus) {
-        if (_searchController.text.isEmpty) {
-          _showHistoryOverlay();
-        } else {
-          _showSuggestOverlay();
-        }
+    _searchFocusNode.addListener(_onFocusChanged);
+  }
+
+  void _onTabChanged() {
+    if (mounted && _tabController.index != _selectedTabIndex) {
+      setState(() {
+        _selectedTabIndex = _tabController.index;
+      });
+    }
+  }
+
+  void _onFocusChanged() {
+    if (!mounted) return;
+    setState(() {});
+    if (_searchFocusNode.hasFocus) {
+      _focusLostTimer?.cancel();
+      if (_searchController.text.isEmpty) {
+        _showHistoryOverlay();
       } else {
-        Future.delayed(const Duration(milliseconds: 200), () {
-          if (mounted && !_searchFocusNode.hasFocus) {
-            _removeHistoryOverlay();
-            _removeSuggestOverlay();
-          }
-        });
+        _showSuggestOverlay();
       }
-    });
+    } else {
+      _focusLostTimer?.cancel();
+      _focusLostTimer = Timer(const Duration(milliseconds: 200), () {
+        if (mounted && !_searchFocusNode.hasFocus) {
+          _removeHistoryOverlay();
+          _removeSuggestOverlay();
+        }
+      });
+    }
   }
 
   @override
   void dispose() {
     _searchController.removeListener(_onSearchChanged);
     _searchController.dispose();
+    _searchFocusNode.removeListener(_onFocusChanged);
     _searchFocusNode.dispose();
+    _tabController.removeListener(_onTabChanged);
     _tabController.dispose();
     _removeHistoryOverlay();
     _removeSuggestOverlay();
     _debounce?.cancel();
+    _focusLostTimer?.cancel();
     super.dispose();
   }
 
@@ -152,6 +190,10 @@ class _SearchPageState extends State<SearchPage>
   }
 
   void _onSearchChanged() {
+    final hasText = _searchController.text.isNotEmpty;
+    if (hasText != _hasInputText && mounted) {
+      setState(() => _hasInputText = hasText);
+    }
     if (_debounce?.isActive ?? false) _debounce!.cancel();
     _debounce = Timer(const Duration(milliseconds: 300), () {
       if (!mounted) return;
@@ -207,6 +249,15 @@ class _SearchPageState extends State<SearchPage>
 
     if (_history.isEmpty) return;
 
+    final bool isDesktop = _isDesktopUi;
+    final fluent = FluentTheme.of(context);
+    final double width = isDesktop
+        ? (_layerLink.leaderSize?.width ?? 480)
+        : (MediaQuery.of(context).size.width - 112);
+    final double offsetY = isDesktop
+        ? ((_layerLink.leaderSize?.height ?? 34) + 6)
+        : 50;
+
     _historyOverlay = OverlayEntry(
       builder: (context) => Stack(
         children: [
@@ -221,12 +272,28 @@ class _SearchPageState extends State<SearchPage>
             ),
           ),
           Positioned(
-            width: MediaQuery.of(context).size.width - 112,
+            width: width,
             child: CompositedTransformFollower(
               link: _layerLink,
               showWhenUnlinked: false,
-              offset: const Offset(0, 50),
-              child: AppTheme.isLiquidGlass(context)
+              offset: Offset(0, offsetY),
+              child: isDesktop
+                  ? Material(
+                      elevation: 10,
+                      color: fluent.elevatedSurface,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(fluent.radiusLarge),
+                        side: BorderSide(color: fluent.borderStrong, width: 1),
+                      ),
+                      clipBehavior: Clip.antiAlias,
+                      child: SearchHistory(
+                        history: _history,
+                        onSearch: _doSearch,
+                        onDelete: _removeHistoryItem,
+                        onClear: _clearHistory,
+                      ),
+                    )
+                  : AppTheme.isLiquidGlass(context)
                   ? Material(
                       type: MaterialType.transparency,
                       child: LiquidGlassContainer(
@@ -270,10 +337,12 @@ class _SearchPageState extends State<SearchPage>
     }
 
     if (_suggestions.isEmpty) return;
-    final RenderBox? renderBox = context.findRenderObject() as RenderBox?;
+    final bool isDesktop = _isDesktopUi;
+    final fluent = FluentTheme.of(context);
     final Size? leaderSize = _layerLink.leaderSize;
     final double width =
-        leaderSize?.width ?? MediaQuery.of(context).size.width - 80;
+        leaderSize?.width ??
+        (isDesktop ? 480 : MediaQuery.of(context).size.width - 80);
 
     _suggestOverlay = OverlayEntry(
       builder: (context) => Stack(
@@ -293,8 +362,28 @@ class _SearchPageState extends State<SearchPage>
             child: CompositedTransformFollower(
               link: _layerLink,
               showWhenUnlinked: false,
-              offset: Offset(0, (leaderSize?.height ?? 50) + 5),
-              child: AppTheme.isLiquidGlass(context)
+              offset: Offset(
+                0,
+                (leaderSize?.height ?? (isDesktop ? 34 : 50)) + 6,
+              ),
+              child: isDesktop
+                  ? Material(
+                      elevation: 10,
+                      color: fluent.elevatedSurface,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(fluent.radiusLarge),
+                        side: BorderSide(color: fluent.borderStrong, width: 1),
+                      ),
+                      clipBehavior: Clip.antiAlias,
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxHeight: 300),
+                        child: SearchSuggest(
+                          suggestions: _suggestions,
+                          onSelected: _doSearch,
+                        ),
+                      ),
+                    )
+                  : AppTheme.isLiquidGlass(context)
                   ? Material(
                       type: MaterialType.transparency,
                       child: LiquidGlassContainer(
@@ -360,8 +449,259 @@ class _SearchPageState extends State<SearchPage>
     widget.onSongSelected(song);
   }
 
+  void _handleClosePressed() {
+    _searchFocusNode.unfocus();
+    _removeHistoryOverlay();
+    _removeSuggestOverlay();
+    if (widget.onClose != null) {
+      widget.onClose!();
+    } else {
+      Navigator.of(context).maybePop();
+    }
+  }
+
+  Widget _buildDesktopWorkspace(BuildContext context) {
+    final fluent = FluentTheme.of(context);
+    final isZh = Localizations.localeOf(context).languageCode == 'zh';
+
+    final searchBar = Container(
+      height: 54,
+      padding: const EdgeInsets.symmetric(horizontal: 14),
+      decoration: BoxDecoration(
+        color: fluent.layerSurface,
+        border: Border(bottom: BorderSide(color: fluent.borderSubtle, width: 1)),
+      ),
+      child: Row(
+        children: [
+          FluentIconButton(
+            icon: Icons.arrow_back_rounded,
+            tooltip: S.of(context).common_retract,
+            onPressed: _handleClosePressed,
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: CompositedTransformTarget(
+              link: _layerLink,
+              child: Container(
+                height: 34,
+                padding: const EdgeInsets.symmetric(horizontal: 10),
+                decoration: BoxDecoration(
+                  color: fluent.controlFill,
+                  borderRadius: BorderRadius.circular(fluent.radiusMedium),
+                  border: Border.all(
+                    color: _searchFocusNode.hasFocus
+                        ? fluent.accent
+                        : fluent.borderSubtle,
+                    width: _searchFocusNode.hasFocus ? 1.5 : 1,
+                  ),
+                ),
+                child: Row(
+                  children: [
+                    Icon(
+                      Icons.search_rounded,
+                      size: 16,
+                      color: fluent.textSecondary,
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: TextField(
+                        controller: _searchController,
+                        focusNode: _searchFocusNode,
+                        style: TextStyle(
+                          fontSize: 13,
+                          color: fluent.textPrimary,
+                        ),
+                        decoration: InputDecoration(
+                          hintText: S.of(context).pages_search_hint_search_input,
+                          hintStyle: TextStyle(
+                            fontSize: 13,
+                            color: fluent.textSecondary,
+                          ),
+                          filled: false,
+                          isDense: true,
+                          contentPadding: EdgeInsets.zero,
+                          border: InputBorder.none,
+                          enabledBorder: InputBorder.none,
+                          focusedBorder: InputBorder.none,
+                        ),
+                        textInputAction: TextInputAction.search,
+                        onSubmitted: _doSearch,
+                        autofocus: true,
+                        onTap: () {
+                          if (_searchController.text.isEmpty) {
+                            _showHistoryOverlay();
+                          } else {
+                            _showSuggestOverlay();
+                          }
+                        },
+                      ),
+                    ),
+                    if (_hasInputText)
+                      FluentIconButton(
+                        icon: Icons.close,
+                        size: 24,
+                        iconSize: 14,
+                        onPressed: () {
+                          _searchController.clear();
+                          setState(() => _hasInputText = false);
+                          _searchFocusNode.requestFocus();
+                          _showHistoryOverlay();
+                        },
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(width: 8),
+          FluentButton(
+            primary: true,
+            onPressed: () => _doSearch(_searchController.text),
+            child: Text(isZh ? '搜索' : 'Search'),
+          ),
+          const SizedBox(width: 14),
+          FluentSegmentedControl<int>(
+            value: _selectedTabIndex,
+            onChanged: (idx) {
+              setState(() => _selectedTabIndex = idx);
+              _tabController.animateTo(idx);
+            },
+            items: [
+              FluentSegmentItem(
+                value: 1,
+                label: S.of(context).pages_search_tag_video,
+              ),
+              FluentSegmentItem(
+                value: 2,
+                label: S.of(context).pages_search_tag_user,
+              ),
+              FluentSegmentItem(
+                value: 0,
+                label: S.of(context).pages_search_tag_live,
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+
+    final content = GestureDetector(
+      behavior: HitTestBehavior.translucent,
+      onTap: () {
+        _searchFocusNode.unfocus();
+        _removeHistoryOverlay();
+        _removeSuggestOverlay();
+      },
+      child: Container(
+        color: fluent.micaBackground,
+        child: TabBarView(
+          controller: _tabController,
+          physics: const NeverScrollableScrollPhysics(),
+          children: [
+            SearchLiveFragment(
+              keyword: _currentKeyword,
+              searchTimestamp: _searchTimestamp,
+            ),
+            SearchVideoFragment(
+              onSongSelected: _handleSongSelected,
+              keyword: _currentKeyword,
+              searchTimestamp: _searchTimestamp,
+            ),
+            SearchUserFragment(
+              onSongSelected: _handleSongSelected,
+              keyword: _currentKeyword,
+            ),
+          ],
+        ),
+      ),
+    );
+
+    return Column(
+      children: [
+        searchBar,
+        Expanded(child: content),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    final isDesktop = _isDesktopUi;
+    if (isDesktop) {
+      if (widget.embedded) {
+        return _buildDesktopWorkspace(context);
+      }
+
+      final fluent = FluentTheme.of(context);
+      return Consumer<PlayerProvider>(
+        builder: (context, playerProvider, _) {
+          final currentSong = playerProvider.currentSong;
+          final isPlayerExpanded = playerProvider.isPlayerExpanded;
+          final showFullPlayer = playerProvider.showFullPlayer;
+
+          if (isPlayerExpanded && _searchFocusNode.hasFocus) {
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (mounted) _searchFocusNode.unfocus();
+            });
+          }
+
+          return Scaffold(
+            backgroundColor: fluent.micaBackground,
+            body: Column(
+              children: [
+                FluentTitleBar(
+                  subtitle: currentSong != null
+                      ? '${currentSong.title} - ${currentSong.artist}'
+                      : null,
+                ),
+                Expanded(
+                  child: Stack(
+                    children: [
+                      Column(
+                        children: [
+                          Expanded(child: _buildDesktopWorkspace(context)),
+                          if (currentSong != null)
+                            DesktopPlayerBar(
+                              song: currentSong,
+                              isQueueOpen: false,
+                              onToggleQueue:
+                                  playerProvider.togglePlayerExpansion,
+                              onExpandPlayer:
+                                  playerProvider.togglePlayerExpansion,
+                            ),
+                        ],
+                      ),
+                      if (showFullPlayer && currentSong != null)
+                        Positioned.fill(
+                          child: AnimatedSlide(
+                            offset: isPlayerExpanded
+                                ? Offset.zero
+                                : const Offset(0, 1),
+                            duration: const Duration(milliseconds: 240),
+                            curve: Curves.easeOutCubic,
+                            child: TickerMode(
+                              enabled: isPlayerExpanded,
+                              child: IgnorePointer(
+                                ignoring: !isPlayerExpanded,
+                                child: FluentFullPlayer(
+                                  song: currentSong,
+                                  onCollapse: playerProvider.collapsePlayer,
+                                  onToggleQueue: playerProvider.collapsePlayer,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          );
+        },
+      );
+    }
+
     final colorScheme = Theme.of(context).colorScheme;
 
     return PopScope(

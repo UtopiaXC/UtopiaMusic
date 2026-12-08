@@ -7,7 +7,9 @@ import 'package:utopia_music/pages/main/discover/discover_page.dart';
 import 'package:utopia_music/pages/main/discover/music_player_discover_page.dart';
 import 'package:utopia_music/pages/main/library/library_page.dart';
 import 'package:utopia_music/pages/main/settings/settings_page.dart';
+import 'package:utopia_music/providers/auth_provider.dart';
 import 'package:utopia_music/providers/discover_provider.dart';
+import 'package:utopia_music/providers/library_provider.dart';
 import 'package:utopia_music/providers/player_provider.dart';
 import 'package:utopia_music/providers/settings_provider.dart';
 import 'package:utopia_music/utils/update_util.dart';
@@ -141,6 +143,19 @@ class _MainLayoutState extends State<MainLayout> {
     ];
   }
 
+  Future<void> _refreshActiveDesktopPage() async {
+    if (_selectedIndex == 0) {
+      await _discoverPageKey.currentState?.refreshCurrent();
+    } else if (_selectedIndex == 1) {
+      Provider.of<LibraryProvider>(context, listen: false).refreshLibrary();
+    } else if (_selectedIndex == 2) {
+      final authProvider = Provider.of<AuthProvider>(context, listen: false);
+      if (authProvider.isLoggedIn) {
+        await authProvider.login();
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     Log.v(_tag, "build");
@@ -155,6 +170,7 @@ class _MainLayoutState extends State<MainLayout> {
             onSelectDiscoverCategory: _onSelectDiscoverCategory,
             activeMusicSection: _activeMusicSection,
             onSelectMusicSection: _onSelectMusicSection,
+            onRefresh: _refreshActiveDesktopPage,
           );
         } else {
           return MobileLayout(

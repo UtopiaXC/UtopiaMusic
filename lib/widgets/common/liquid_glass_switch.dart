@@ -1,9 +1,9 @@
-import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:liquid_glass_renderer/liquid_glass_renderer.dart';
 import 'package:utopia_music/theme/app_theme.dart';
+import 'package:utopia_music/theme/fluent_theme.dart';
 
 /// iOS 26 Liquid Glass toggle switch.
 ///
@@ -219,20 +219,18 @@ class _LiquidGlassSwitchState extends State<LiquidGlassSwitch>
               final Widget thumbWidget = pressT > 0.05
                   ? LiquidGlass.withOwnLayer(
                       fake: !supportsShader,
-                      glassContainsChild: false,
                       shape: LiquidRoundedSuperellipse(
                         borderRadius: thumbHeight / 2.0,
                       ),
                       settings: LiquidGlassSettings(
-                        blur: 0.5,
-                        thickness: 22.0 * pressT,
-                        refractiveIndex: 1.0 + 0.45 * pressT,
-                        chromaticAberration: 0.18 * pressT,
-                        lightAngle: 0.25 * math.pi,
-                        lightIntensity: 0.95,
-                        ambientStrength: 0.35,
-                        saturation: 1.3,
-                        glassColor: Colors.white.withValues(alpha: 0.08),
+                        frost: 0.5,
+                        refractionHeight: 22.0 * pressT,
+                        refractionAmount: 55.0 * pressT,
+                        dispersion: 0.25 * pressT,
+                        highlight: 0.85,
+                      ),
+                      appearance: LiquidGlassAppearance(
+                        tint: Colors.white.withValues(alpha: 0.08),
                       ),
                       child: thumbCore,
                     )
@@ -289,6 +287,52 @@ class LiquidGlassSwitchListTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (FluentTheme.isFluent(context)) {
+      final fluent = FluentTheme.of(context);
+      return InkWell(
+        onTap: onChanged == null ? null : () => onChanged!(!value),
+        borderRadius: BorderRadius.circular(fluent.radiusMedium),
+        child: Padding(
+          padding:
+              contentPadding ??
+              const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          child: Row(
+            children: [
+              if (secondary != null) ...[secondary!, const SizedBox(width: 14)],
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (title != null)
+                      DefaultTextStyle.merge(
+                        style: TextStyle(
+                          fontSize: 13.5,
+                          fontWeight: FontWeight.w500,
+                          color: fluent.textPrimary,
+                        ),
+                        child: title!,
+                      ),
+                    if (subtitle != null) ...[
+                      const SizedBox(height: 2),
+                      DefaultTextStyle.merge(
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: fluent.textSecondary,
+                        ),
+                        child: subtitle!,
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+              const SizedBox(width: 12),
+              Switch(value: value, onChanged: onChanged),
+            ],
+          ),
+        ),
+      );
+    }
     if (!AppTheme.isLiquidGlass(context)) {
       return SwitchListTile(
         title: title,

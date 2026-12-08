@@ -4,6 +4,9 @@ import 'package:utopia_music/connection/video/video_detail.dart';
 import 'package:utopia_music/models/song.dart';
 import 'package:utopia_music/providers/player_provider.dart';
 import 'package:utopia_music/providers/settings_provider.dart';
+import 'package:utopia_music/theme/fluent_theme.dart';
+import 'package:utopia_music/utils/platform_utils.dart';
+import 'package:utopia_music/widgets/fluent/fluent_widgets.dart';
 import 'package:utopia_music/widgets/song_list/song_list_item.dart';
 import 'package:utopia_music/generated/l10n.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -420,10 +423,11 @@ class _VideoDetailPageState extends State<VideoDetailPage>
       return;
     }
 
-    final result = await showModalBottomSheet<bool>(
+    final result = await showAdaptiveSheetOrDialog<bool>(
       context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
+      desktopTitle: S.of(context).common_favourite,
+      maxWidth: 460,
+      maxHeight: 520,
       builder: (context) => FavoriteSheet(aid: aid, mid: myMid),
     );
 
@@ -442,10 +446,11 @@ class _VideoDetailPageState extends State<VideoDetailPage>
   }
 
   void _openSpace(int mid) {
-    showModalBottomSheet(
+    showAdaptiveSheetOrDialog(
       context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
+      desktopTitle: _videoDetail?['owner']?['name']?.toString(),
+      maxWidth: 680,
+      maxHeight: 680,
       builder: (context) => SpaceSheet(mid: mid),
     );
   }
@@ -505,6 +510,8 @@ class _VideoDetailPageState extends State<VideoDetailPage>
   Widget build(BuildContext context) {
     final settingsProvider = Provider.of<SettingsProvider>(context);
     final playerProvider = Provider.of<PlayerProvider>(context);
+    final isDesktop =
+        PlatformUtils.isDesktop || FluentTheme.isFluent(context);
 
     bool showPlayButton = true;
     if (playerProvider.currentSong != null &&
@@ -523,6 +530,101 @@ class _VideoDetailPageState extends State<VideoDetailPage>
       collectionTabTitle = S.of(context).common_collection;
     }
 
+    final innerContent = Column(
+      children: [
+        Padding(
+          padding: EdgeInsets.only(
+            top: isDesktop ? 6.0 : 16.0,
+            left: 8.0,
+            right: 8.0,
+          ),
+          child: Row(
+            children: [
+              if (!isDesktop)
+                IconButton(
+                  icon: const Icon(Icons.keyboard_arrow_down),
+                  onPressed: () => Navigator.pop(context),
+                ),
+              const Spacer(),
+              IconButton(
+                icon: const Icon(Icons.open_in_new, size: 18),
+                onPressed: () {
+                  SchemeLauncher.launchVideo(context, widget.bvid);
+                },
+                tooltip: S.of(context).common_open_in_bilibili,
+              ),
+            ],
+          ),
+        ),
+        if (_isLoadingDetail)
+          const Expanded(child: Center(child: CircularProgressIndicator()))
+        else if (_videoDetail == null)
+          Expanded(
+            child: Center(
+              child: Text(
+                S.of(context).weight_video_detail_cannot_load_detail,
+              ),
+            ),
+          )
+        else if (widget.simplified)
+          Expanded(
+            child: ListView(
+              physics: _scrollPhysics,
+              controller: widget.scrollController,
+              children: [
+                VideoDetailInfo(
+                  data: _videoDetail!,
+                  showPlayButton: showPlayButton,
+                  onPlay: () {
+                    if (_videoDetail != null) {
+                      _playVideo(_mapDetailToSong(_videoDetail!));
+                    }
+                  },
+                  onFav: _handleFav,
+                  onOpenSpace: _openSpace,
+                ),
+              ],
+            ),
+          )
+        else ...[
+          VideoDetailInfo(
+            data: _videoDetail!,
+            showPlayButton: showPlayButton,
+            onPlay: () {
+              if (_videoDetail != null) {
+                _playVideo(_mapDetailToSong(_videoDetail!));
+              }
+            },
+            onFav: _handleFav,
+            onOpenSpace: _openSpace,
+          ),
+          TabBar(
+            controller: _tabController,
+            tabs: [
+              Tab(text: S.of(context).common_recommend),
+              Tab(text: collectionTabTitle),
+              if (settingsProvider.enableComments)
+                Tab(text: S.of(context).common_comment),
+            ],
+          ),
+          Expanded(
+            child: TabBarView(
+              controller: _tabController,
+              children: [
+                _buildRelatedTab(),
+                _buildCollectionTab(),
+                if (settingsProvider.enableComments) _buildCommentsTab(),
+              ],
+            ),
+          ),
+        ],
+      ],
+    );
+
+    if (isDesktop) {
+      return Material(type: MaterialType.transparency, child: innerContent);
+    }
+
     return NotificationListener<ScrollUpdateNotification>(
       onNotification: (notification) {
         if (_isClosing) return false;
@@ -538,93 +640,7 @@ class _VideoDetailPageState extends State<VideoDetailPage>
       child: LiquidGlassSheetSurface(
         fallbackColor: Theme.of(context).scaffoldBackgroundColor,
         borderRadius: const BorderRadius.vertical(top: Radius.circular(22)),
-        child: Column(
-          children: [
-            Padding(
-              padding: const EdgeInsets.only(top: 16.0, left: 8.0, right: 8.0),
-              child: Row(
-                children: [
-                  IconButton(
-                    icon: const Icon(Icons.keyboard_arrow_down),
-                    onPressed: () => Navigator.pop(context),
-                  ),
-                  const Spacer(),
-                  IconButton(
-                    icon: const Icon(Icons.open_in_new),
-                    onPressed: () {
-                      SchemeLauncher.launchVideo(context, widget.bvid);
-                    },
-                    tooltip: S.of(context).common_open_in_bilibili,
-                  ),
-                ],
-              ),
-            ),
-            if (_isLoadingDetail)
-              const Expanded(child: Center(child: CircularProgressIndicator()))
-            else if (_videoDetail == null)
-              Expanded(
-                child: Center(
-                  child: Text(
-                    S.of(context).weight_video_detail_cannot_load_detail,
-                  ),
-                ),
-              )
-            else if (widget.simplified)
-              Expanded(
-                child: ListView(
-                  physics: _scrollPhysics,
-                  controller: widget.scrollController,
-                  children: [
-                    VideoDetailInfo(
-                      data: _videoDetail!,
-                      showPlayButton: showPlayButton,
-                      onPlay: () {
-                        if (_videoDetail != null) {
-                          _playVideo(_mapDetailToSong(_videoDetail!));
-                        }
-                      },
-                      onFav: _handleFav,
-                      onOpenSpace: _openSpace,
-                    ),
-                  ],
-                ),
-              )
-            else ...[
-              VideoDetailInfo(
-                data: _videoDetail!,
-                showPlayButton: showPlayButton,
-                onPlay: () {
-                  if (_videoDetail != null) {
-                    _playVideo(_mapDetailToSong(_videoDetail!));
-                  }
-                },
-                onFav: _handleFav,
-                onOpenSpace: _openSpace,
-              ),
-
-              TabBar(
-                controller: _tabController,
-                tabs: [
-                  Tab(text: S.of(context).common_recommend),
-                  Tab(text: collectionTabTitle),
-                  if (settingsProvider.enableComments)
-                    Tab(text: S.of(context).common_comment),
-                ],
-              ),
-
-              Expanded(
-                child: TabBarView(
-                  controller: _tabController,
-                  children: [
-                    _buildRelatedTab(),
-                    _buildCollectionTab(),
-                    if (settingsProvider.enableComments) _buildCommentsTab(),
-                  ],
-                ),
-              ),
-            ],
-          ],
-        ),
+        child: innerContent,
       ),
     );
   }

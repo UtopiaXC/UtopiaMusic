@@ -8,7 +8,10 @@ import 'package:utopia_music/pages/main/library/widgets/online_playlist_detail_s
 import 'package:utopia_music/pages/main/library/widgets/playlist_category_widget.dart';
 import 'package:utopia_music/providers/auth_provider.dart';
 import 'package:utopia_music/providers/player_provider.dart';
+import 'package:utopia_music/theme/fluent_theme.dart';
+import 'package:utopia_music/utils/platform_utils.dart';
 import 'package:utopia_music/widgets/common/liquid_glass_container.dart';
+import 'package:utopia_music/widgets/fluent/fluent_widgets.dart';
 import 'package:utopia_music/widgets/song_list/song_list_item.dart';
 import 'package:html_unescape/html_unescape.dart';
 import 'package:utopia_music/utils/scheme_launch.dart';
@@ -28,6 +31,7 @@ class SpaceSheet extends StatefulWidget {
 class _SpaceSheetState extends State<SpaceSheet>
     with SingleTickerProviderStateMixin {
   late TabController _tabController;
+  final ScrollController _desktopScrollController = ScrollController();
   final UserApi _userApi = UserApi();
   late final LiveApi _liveApi;
   final HtmlUnescape _unescape = HtmlUnescape();
@@ -72,6 +76,13 @@ class _SpaceSheetState extends State<SpaceSheet>
     _loadCreatedPlaylists();
     _loadCollectedPlaylists();
     _loadSeasonsSeries();
+  }
+
+  @override
+  void dispose() {
+    _tabController.dispose();
+    _desktopScrollController.dispose();
+    super.dispose();
   }
 
   Future<void> _loadLiveStatus() async {
@@ -388,6 +399,73 @@ class _SpaceSheetState extends State<SpaceSheet>
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
+    final isDesktop =
+        PlatformUtils.isDesktop || FluentTheme.isFluent(context);
+
+    Widget buildBody(ScrollController scrollController) {
+      return Column(
+        children: [
+          Padding(
+            padding: EdgeInsets.only(
+              top: isDesktop ? 8.0 : 16.0,
+              left: 8.0,
+              right: 8.0,
+            ),
+            child: Row(
+              children: [
+                if (!isDesktop)
+                  IconButton(
+                    icon: const Icon(Icons.keyboard_arrow_down),
+                    onPressed: () => Navigator.pop(context),
+                  ),
+                const Spacer(),
+                IconButton(
+                  icon: const Icon(Icons.open_in_new, size: 18),
+                  onPressed: () {
+                    SchemeLauncher.launchUser(context, widget.mid);
+                  },
+                  tooltip: S.of(context).common_open_in_bilibili,
+                ),
+              ],
+            ),
+          ),
+          _buildHeader(context),
+          if (_liveRoom != null && _liveRoom!.isLive) _buildLiveBanner(context),
+          TabBar(
+            controller: _tabController,
+            tabs: [
+              Tab(text: S.of(context).common_uploaded),
+              Tab(text: S.of(context).common_collection),
+              Tab(text: S.of(context).common_favourite),
+            ],
+          ),
+          Expanded(
+            child: TabBarView(
+              controller: _tabController,
+              children: [
+                _buildVideoList(scrollController),
+                _buildPlaylistList(
+                  scrollController,
+                  _seasonsSeries,
+                  _isLoadingSeasons,
+                  _hasMoreSeasons,
+                  S.of(context).weight_user_space_no_public_connection,
+                  isCollection: true,
+                ),
+                _buildCombinedFavList(scrollController),
+              ],
+            ),
+          ),
+        ],
+      );
+    }
+
+    if (isDesktop) {
+      return Material(
+        type: MaterialType.transparency,
+        child: buildBody(_desktopScrollController),
+      );
+    }
 
     return DraggableScrollableSheet(
       initialChildSize: 0.9,
@@ -397,61 +475,7 @@ class _SpaceSheetState extends State<SpaceSheet>
         return LiquidGlassSheetSurface(
           fallbackColor: colorScheme.surface,
           borderRadius: const BorderRadius.vertical(top: Radius.circular(22)),
-          child: Column(
-            children: [
-              Padding(
-                padding: const EdgeInsets.only(
-                  top: 16.0,
-                  left: 8.0,
-                  right: 8.0,
-                ),
-                child: Row(
-                  children: [
-                    IconButton(
-                      icon: const Icon(Icons.keyboard_arrow_down),
-                      onPressed: () => Navigator.pop(context),
-                    ),
-                    const Spacer(),
-                    IconButton(
-                      icon: const Icon(Icons.open_in_new),
-                      onPressed: () {
-                        SchemeLauncher.launchUser(context, widget.mid);
-                      },
-                      tooltip: S.of(context).common_open_in_bilibili,
-                    ),
-                  ],
-                ),
-              ),
-              _buildHeader(context),
-              if (_liveRoom != null && _liveRoom!.isLive)
-                _buildLiveBanner(context),
-              TabBar(
-                controller: _tabController,
-                tabs: [
-                  Tab(text: S.of(context).common_uploaded),
-                  Tab(text: S.of(context).common_collection),
-                  Tab(text: S.of(context).common_favourite),
-                ],
-              ),
-              Expanded(
-                child: TabBarView(
-                  controller: _tabController,
-                  children: [
-                    _buildVideoList(scrollController),
-                    _buildPlaylistList(
-                      scrollController,
-                      _seasonsSeries,
-                      _isLoadingSeasons,
-                      _hasMoreSeasons,
-                      S.of(context).weight_user_space_no_public_connection,
-                      isCollection: true,
-                    ),
-                    _buildCombinedFavList(scrollController),
-                  ],
-                ),
-              ),
-            ],
-          ),
+          child: buildBody(scrollController),
         );
       },
     );
@@ -904,10 +928,11 @@ class _SpaceSheetState extends State<SpaceSheet>
                             '${playlist.count}${S.of(context).common_count_of_songs}',
                           ),
                           onTap: () {
-                            showModalBottomSheet(
+                            showAdaptiveSheetOrDialog(
                               context: context,
-                              isScrollControlled: true,
-                              backgroundColor: Colors.transparent,
+                              desktopTitle: playlist.title,
+                              maxWidth: 680,
+                              maxHeight: 700,
                               builder: (context) => OnlinePlaylistDetailSheet(
                                 playlistInfo: playlist,
                                 isCollection: isCollection,
@@ -981,10 +1006,11 @@ class _SpaceSheetState extends State<SpaceSheet>
                     '${playlist.count}${S.of(context).common_count_of_songs}',
                   ),
                   onTap: () {
-                    showModalBottomSheet(
+                    showAdaptiveSheetOrDialog(
                       context: context,
-                      isScrollControlled: true,
-                      backgroundColor: Colors.transparent,
+                      desktopTitle: playlist.title,
+                      maxWidth: 680,
+                      maxHeight: 700,
                       builder: (context) => OnlinePlaylistDetailSheet(
                         playlistInfo: playlist,
                         isCollection: false,
@@ -1044,10 +1070,11 @@ class _SpaceSheetState extends State<SpaceSheet>
                     '${playlist.count}${S.of(context).common_count_of_songs}',
                   ),
                   onTap: () {
-                    showModalBottomSheet(
+                    showAdaptiveSheetOrDialog(
                       context: context,
-                      isScrollControlled: true,
-                      backgroundColor: Colors.transparent,
+                      desktopTitle: playlist.title,
+                      maxWidth: 680,
+                      maxHeight: 700,
                       builder: (context) => OnlinePlaylistDetailSheet(
                         playlistInfo: playlist,
                         isCollection: true,

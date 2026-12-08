@@ -1,4 +1,3 @@
-import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
@@ -466,20 +465,18 @@ class _FloatingLiquidGlassTabBarState extends State<_FloatingLiquidGlassTabBar>
                           opacity: lensT.clamp(0.0, 1.0),
                           child: LiquidGlass.withOwnLayer(
                             fake: !supportsShader,
-                            glassContainsChild: false,
                             shape: LiquidRoundedSuperellipse(
                               borderRadius: widget.height * 0.58,
                             ),
-                            settings: LiquidGlassSettings(
-                              blur: 0.6,
-                              thickness: 28.0,
-                              refractiveIndex: 1.48,
-                              chromaticAberration: 0.35,
-                              lightAngle: 0.25 * math.pi,
-                              lightIntensity: 0.95,
-                              ambientStrength: 0.30,
-                              saturation: 1.35,
-                              glassColor: isDark
+                            settings: const LiquidGlassSettings(
+                              frost: 0.6,
+                              refractionHeight: 24.0,
+                              refractionAmount: 55.0,
+                              dispersion: 0.35,
+                              highlight: 0.85,
+                            ),
+                            appearance: LiquidGlassAppearance(
+                              tint: isDark
                                   ? Colors.white.withValues(alpha: 0.05)
                                   : Colors.white.withValues(alpha: 0.12),
                             ),

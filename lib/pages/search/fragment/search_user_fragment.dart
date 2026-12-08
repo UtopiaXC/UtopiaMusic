@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:utopia_music/connection/user/user.dart';
 import 'package:utopia_music/models/song.dart';
+import 'package:utopia_music/widgets/fluent/fluent_widgets.dart';
 import 'package:utopia_music/widgets/user/space_sheet.dart';
 import 'package:utopia_music/widgets/user/user_list_item.dart';
 import 'package:utopia_music/generated/l10n.dart';
@@ -127,10 +128,11 @@ class _SearchUserFragmentState extends State<SearchUserFragment>
               subtitle: user['usign'] ?? '',
               useCardStyle: true,
               onTap: () {
-                showModalBottomSheet(
+                showAdaptiveSheetOrDialog(
                   context: context,
-                  isScrollControlled: true,
-                  backgroundColor: Colors.transparent,
+                  desktopTitle: user['uname']?.toString(),
+                  maxWidth: 680,
+                  maxHeight: 680,
                   builder: (context) => SpaceSheet(mid: user['mid']),
                 );
               },

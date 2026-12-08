@@ -12,8 +12,13 @@ import 'package:utopia_music/pages/main/discover/fragments/subscribe_fragment.da
 import 'package:utopia_music/pages/search/search_page.dart';
 import 'package:utopia_music/providers/player_provider.dart';
 import 'package:utopia_music/theme/app_theme.dart';
+import 'package:utopia_music/theme/fluent_theme.dart';
+import 'package:utopia_music/utils/platform_utils.dart';
+import 'package:utopia_music/widgets/common/auto_scroll_text.dart';
 import 'package:utopia_music/widgets/common/cached_cover_image.dart';
 import 'package:utopia_music/widgets/common/liquid_glass_container.dart';
+import 'package:utopia_music/widgets/fluent/fluent_horizontal_scroller.dart';
+import 'package:utopia_music/widgets/fluent/fluent_widgets.dart';
 import 'package:utopia_music/widgets/song_list/song_list.dart';
 import 'package:utopia_music/widgets/video/video_detail.dart';
 
@@ -61,6 +66,8 @@ class MusicPlayerDiscoverPageState extends State<MusicPlayerDiscoverPage>
     5,
     (_) => GlobalKey<RefreshIndicatorState>(),
   );
+  final List<GlobalKey<RefreshIndicatorState>> _musicRefreshKeys =
+      List.generate(4, (_) => GlobalKey<RefreshIndicatorState>());
 
   final ScrollController _homeScrollController = ScrollController();
 
@@ -176,6 +183,18 @@ class MusicPlayerDiscoverPageState extends State<MusicPlayerDiscoverPage>
       c.dispose();
     }
     super.dispose();
+  }
+
+  Future<void> refreshCurrent() async {
+    final topIdx = _topTabController.index;
+    if (topIdx >= 0 && topIdx < _musicRefreshKeys.length) {
+      await _musicRefreshKeys[topIdx].currentState?.show();
+    } else if (topIdx == 4) {
+      final subIdx = _biliChannelTabController.index;
+      if (subIdx >= 0 && subIdx < _biliRefreshKeys.length) {
+        await _biliRefreshKeys[subIdx].currentState?.show();
+      }
+    }
   }
 
   void handleBottomTabReselect() {
@@ -304,14 +323,24 @@ class MusicPlayerDiscoverPageState extends State<MusicPlayerDiscoverPage>
                   : const NeverScrollableScrollPhysics(),
               children: [
                 _CuratedHomeTab(
+                  refreshIndicatorKey: _musicRefreshKeys[0],
                   scrollController: _homeScrollController,
                   onJumpToTab: _jumpToTopTab,
                   onOpenBiliChannel: _openBiliSubChannel,
                   onPlayQueue: _playQueue,
                 ),
-                _HotMusicTab(onPlayQueue: _playQueue),
-                _NewMusicTab(onPlayQueue: _playQueue),
-                _PodcastTab(onPlayQueue: _playQueue),
+                _HotMusicTab(
+                  refreshIndicatorKey: _musicRefreshKeys[1],
+                  onPlayQueue: _playQueue,
+                ),
+                _NewMusicTab(
+                  refreshIndicatorKey: _musicRefreshKeys[2],
+                  onPlayQueue: _playQueue,
+                ),
+                _PodcastTab(
+                  refreshIndicatorKey: _musicRefreshKeys[3],
+                  onPlayQueue: _playQueue,
+                ),
                 _BiliChannelsTab(
                   tabController: _biliChannelTabController,
                   scrollControllers: _biliScrollControllers,
@@ -330,12 +359,14 @@ class MusicPlayerDiscoverPageState extends State<MusicPlayerDiscoverPage>
 
 /// Tab 1: NetEase Cloud Music mobile-style curated overview.
 class _CuratedHomeTab extends StatefulWidget {
+  final GlobalKey<RefreshIndicatorState> refreshIndicatorKey;
   final ScrollController scrollController;
   final ValueChanged<int> onJumpToTab;
   final ValueChanged<int> onOpenBiliChannel;
   final void Function(List<Song>, Song) onPlayQueue;
 
   const _CuratedHomeTab({
+    required this.refreshIndicatorKey,
     required this.scrollController,
     required this.onJumpToTab,
     required this.onOpenBiliChannel,
@@ -350,6 +381,9 @@ class _CuratedHomeTabState extends State<_CuratedHomeTab>
     with AutomaticKeepAliveClientMixin {
   final VideoApi _videoApi = VideoApi();
   final SearchApi _searchApi = SearchApi();
+  final ScrollController _heroScrollController = ScrollController();
+  final ScrollController _channelsScrollController = ScrollController();
+  final ScrollController _podcastsScrollController = ScrollController();
 
   List<Song> _hotSongs = [];
   List<Song> _newSongs = [];
@@ -364,6 +398,14 @@ class _CuratedHomeTabState extends State<_CuratedHomeTab>
   void initState() {
     super.initState();
     _loadAll();
+  }
+
+  @override
+  void dispose() {
+    _heroScrollController.dispose();
+    _channelsScrollController.dispose();
+    _podcastsScrollController.dispose();
+    super.dispose();
   }
 
   Future<void> _loadAll() async {
@@ -420,6 +462,20 @@ class _CuratedHomeTabState extends State<_CuratedHomeTab>
     List<Song>? contextList,
   }) {
     if (song.bvid.isEmpty) return;
+    if (PlatformUtils.isDesktop || FluentTheme.isFluent(context)) {
+      showAdaptiveSheetOrDialog(
+        context: context,
+        desktopTitle: song.title,
+        maxWidth: 760,
+        maxHeight: 680,
+        builder: (_) => VideoDetailPage(
+          bvid: song.bvid,
+          simplified: false,
+          contextList: contextList,
+        ),
+      );
+      return;
+    }
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
@@ -471,6 +527,7 @@ class _CuratedHomeTabState extends State<_CuratedHomeTab>
     final newAndMusic = _combinedNewAndMusic;
 
     return RefreshIndicator(
+      key: widget.refreshIndicatorKey,
       onRefresh: _loadAll,
       child: ListView(
         controller: widget.scrollController,
@@ -480,10 +537,13 @@ class _CuratedHomeTabState extends State<_CuratedHomeTab>
           // 1. Hero vertical cards carousel (NetEase top style)
           SizedBox(
             height: 184,
-            child: ListView(
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              children: [
+            child: DesktopHorizontalScroller(
+              controller: _heroScrollController,
+              child: ListView(
+                controller: _heroScrollController,
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                children: [
                 _HeroCard(
                   title: isZh ? '热歌精选' : 'Hot Hits',
                   subtitle: isZh ? 'B站高热度音乐榜' : 'Top Bilibili music',
@@ -535,6 +595,7 @@ class _CuratedHomeTabState extends State<_CuratedHomeTab>
                 ),
               ],
             ),
+            ),
           ),
 
           // 2. Hot Music 3-row horizontal paged carousel
@@ -575,10 +636,13 @@ class _CuratedHomeTabState extends State<_CuratedHomeTab>
           ),
           SizedBox(
             height: 112,
-            child: ListView(
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              children: [
+            child: DesktopHorizontalScroller(
+              controller: _channelsScrollController,
+              child: ListView(
+                controller: _channelsScrollController,
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                children: [
                 _BiliChannelCard(
                   title: S.of(context).pages_discover_category_recommend,
                   icon: Icons.explore_rounded,
@@ -615,6 +679,7 @@ class _CuratedHomeTabState extends State<_CuratedHomeTab>
                 ),
               ],
             ),
+            ),
           ),
 
           // 5. Podcasts horizontal cover cards (NetEase "推荐歌单" style)
@@ -625,74 +690,78 @@ class _CuratedHomeTabState extends State<_CuratedHomeTab>
             ),
             SizedBox(
               height: 172,
-              child: ListView.separated(
-                scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                itemCount: _podcastSongs.take(10).length,
-                separatorBuilder: (_, _) => const SizedBox(width: 10),
-                itemBuilder: (context, index) {
-                  final song = _podcastSongs[index];
-                  return GestureDetector(
-                    onTap: () => _openSongDetail(
-                      context,
-                      song,
-                      contextList: _podcastSongs,
-                    ),
-                    child: SizedBox(
-                      width: 116,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Stack(
-                            children: [
-                              CachedCoverImage.medium(
-                                imageUrl: song.coverUrl,
-                                size: 116,
-                                borderRadius: BorderRadius.circular(12),
-                                placeholderColor:
-                                    colorScheme.surfaceContainerHighest,
-                              ),
-                              Positioned(
-                                right: 6,
-                                bottom: 6,
-                                child: GestureDetector(
-                                  behavior: HitTestBehavior.opaque,
-                                  onTap: () =>
-                                      widget.onPlayQueue(_podcastSongs, song),
-                                  child: Container(
-                                    padding: const EdgeInsets.all(5),
-                                    decoration: BoxDecoration(
-                                      color: Colors.black.withValues(
-                                        alpha: 0.45,
+              child: DesktopHorizontalScroller(
+                controller: _podcastsScrollController,
+                child: ListView.separated(
+                  controller: _podcastsScrollController,
+                  scrollDirection: Axis.horizontal,
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  itemCount: _podcastSongs.take(10).length,
+                  separatorBuilder: (_, _) => const SizedBox(width: 10),
+                  itemBuilder: (context, index) {
+                    final song = _podcastSongs[index];
+                    return GestureDetector(
+                      onTap: () => _openSongDetail(
+                        context,
+                        song,
+                        contextList: _podcastSongs,
+                      ),
+                      child: SizedBox(
+                        width: 116,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Stack(
+                              children: [
+                                CachedCoverImage.medium(
+                                  imageUrl: song.coverUrl,
+                                  size: 116,
+                                  borderRadius: BorderRadius.circular(12),
+                                  placeholderColor:
+                                      colorScheme.surfaceContainerHighest,
+                                ),
+                                Positioned(
+                                  right: 6,
+                                  bottom: 6,
+                                  child: GestureDetector(
+                                    behavior: HitTestBehavior.opaque,
+                                    onTap: () =>
+                                        widget.onPlayQueue(_podcastSongs, song),
+                                    child: Container(
+                                      padding: const EdgeInsets.all(5),
+                                      decoration: BoxDecoration(
+                                        color: Colors.black.withValues(
+                                          alpha: 0.45,
+                                        ),
+                                        shape: BoxShape.circle,
                                       ),
-                                      shape: BoxShape.circle,
-                                    ),
-                                    child: const Icon(
-                                      Icons.play_arrow_rounded,
-                                      color: Colors.white,
-                                      size: 16,
+                                      child: const Icon(
+                                        Icons.play_arrow_rounded,
+                                        color: Colors.white,
+                                        size: 16,
+                                      ),
                                     ),
                                   ),
                                 ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 6),
-                          Text(
-                            song.title,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              fontSize: 12,
-                              height: 1.3,
-                              fontWeight: FontWeight.w500,
+                              ],
                             ),
-                          ),
-                        ],
+                            const SizedBox(height: 6),
+                            Text(
+                              song.title,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                fontSize: 12,
+                                height: 1.3,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
-                    ),
-                  );
-                },
+                    );
+                  },
+                ),
               ),
             ),
           ],
@@ -843,7 +912,7 @@ class _SectionHeader extends StatelessWidget {
   }
 }
 
-class _ThreeRowTrackCarousel extends StatelessWidget {
+class _ThreeRowTrackCarousel extends StatefulWidget {
   final List<Song> songs;
   final String Function(Song) badgeBuilder;
   final Color? badgeColor;
@@ -859,107 +928,125 @@ class _ThreeRowTrackCarousel extends StatelessWidget {
   });
 
   @override
+  State<_ThreeRowTrackCarousel> createState() => _ThreeRowTrackCarouselState();
+}
+
+class _ThreeRowTrackCarouselState extends State<_ThreeRowTrackCarousel> {
+  final PageController _pageController = PageController(viewportFraction: 0.88);
+
+  @override
+  void dispose() {
+    _pageController.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final pageCount = (songs.length / 3).ceil();
+    final pageCount = (widget.songs.length / 3).ceil();
     final colorScheme = Theme.of(context).colorScheme;
-    final tagColor = badgeColor ?? const Color(0xFFE53935);
+    final tagColor = widget.badgeColor ?? const Color(0xFFE53935);
 
     return SizedBox(
       height: 198,
-      child: PageView.builder(
-        controller: PageController(viewportFraction: 0.88),
-        padEnds: false,
-        itemCount: pageCount,
-        itemBuilder: (context, pageIndex) {
-          final start = pageIndex * 3;
-          final chunk = songs.skip(start).take(3).toList();
-          return Padding(
-            padding: EdgeInsets.only(
-              left: pageIndex == 0 ? 16 : 8,
-              right: 8,
-            ),
-            child: Column(
-              children: chunk.map((song) {
-                return InkWell(
-                  borderRadius: BorderRadius.circular(10),
-                  onTap: () => onOpenDetail(song),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 5),
-                    child: Row(
-                      children: [
-                        CachedCoverImage.small(
-                          imageUrl: song.coverUrl,
-                          size: 52,
-                          borderRadius: BorderRadius.circular(8),
-                          placeholderColor: colorScheme.surfaceContainerHighest,
-                        ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                song.title,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.w500,
+      child: DesktopHorizontalScroller(
+        controller: _pageController,
+        child: PageView.builder(
+          controller: _pageController,
+          padEnds: false,
+          itemCount: pageCount,
+          itemBuilder: (context, pageIndex) {
+            final start = pageIndex * 3;
+            final chunk = widget.songs.skip(start).take(3).toList();
+            return Padding(
+              padding: EdgeInsets.only(
+                left: pageIndex == 0 ? 16 : 8,
+                right: 8,
+              ),
+              child: Column(
+                children: chunk.map((song) {
+                  return InkWell(
+                    borderRadius: BorderRadius.circular(10),
+                    onTap: () => widget.onOpenDetail(song),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 5),
+                      child: Row(
+                        children: [
+                          CachedCoverImage.small(
+                            imageUrl: song.coverUrl,
+                            size: 52,
+                            borderRadius: BorderRadius.circular(8),
+                            placeholderColor:
+                                colorScheme.surfaceContainerHighest,
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                SizedBox(
+                                  height: 20,
+                                  child: AutoScrollText(
+                                    text: song.title,
+                                    style: const TextStyle(
+                                      fontSize: 14,
+                                      fontWeight: FontWeight.w500,
+                                    ),
+                                  ),
                                 ),
-                              ),
-                              const SizedBox(height: 4),
-                              Row(
-                                children: [
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 5,
-                                      vertical: 1,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: tagColor.withValues(alpha: 0.12),
-                                      borderRadius: BorderRadius.circular(4),
-                                    ),
-                                    child: Text(
-                                      badgeBuilder(song),
-                                      style: TextStyle(
-                                        fontSize: 10,
-                                        color: tagColor,
-                                        fontWeight: FontWeight.w600,
+                                const SizedBox(height: 4),
+                                Row(
+                                  children: [
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 5,
+                                        vertical: 1,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: tagColor.withValues(alpha: 0.12),
+                                        borderRadius: BorderRadius.circular(4),
+                                      ),
+                                      child: Text(
+                                        widget.badgeBuilder(song),
+                                        style: TextStyle(
+                                          fontSize: 10,
+                                          color: tagColor,
+                                          fontWeight: FontWeight.w600,
+                                        ),
                                       ),
                                     ),
-                                  ),
-                                  const SizedBox(width: 6),
-                                  Expanded(
-                                    child: Text(
-                                      song.artist,
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: TextStyle(
-                                        fontSize: 12,
-                                        color: colorScheme.onSurfaceVariant,
+                                    const SizedBox(width: 6),
+                                    Expanded(
+                                      child: Text(
+                                        song.artist,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: TextStyle(
+                                          fontSize: 12,
+                                          color: colorScheme.onSurfaceVariant,
+                                        ),
                                       ),
                                     ),
-                                  ),
-                                ],
-                              ),
-                            ],
+                                  ],
+                                ),
+                              ],
+                            ),
                           ),
-                        ),
-                        IconButton(
-                          onPressed: () => onPlaySong(song),
-                          icon: Icon(
-                            Icons.play_arrow_rounded,
-                            color: colorScheme.onSurfaceVariant,
+                          IconButton(
+                            onPressed: () => widget.onPlaySong(song),
+                            icon: Icon(
+                              Icons.play_arrow_rounded,
+                              color: colorScheme.onSurfaceVariant,
+                            ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
-                  ),
-                );
-              }).toList(),
-            ),
-          );
-        },
+                  );
+                }).toList(),
+              ),
+            );
+          },
+        ),
       ),
     );
   }
@@ -1015,9 +1102,13 @@ class _BiliChannelCard extends StatelessWidget {
 
 /// Tab 2: Hot Music Rank (`wood3n/biu` comprehensive rank).
 class _HotMusicTab extends StatefulWidget {
+  final GlobalKey<RefreshIndicatorState> refreshIndicatorKey;
   final void Function(List<Song>, Song) onPlayQueue;
 
-  const _HotMusicTab({required this.onPlayQueue});
+  const _HotMusicTab({
+    required this.refreshIndicatorKey,
+    required this.onPlayQueue,
+  });
 
   @override
   State<_HotMusicTab> createState() => _HotMusicTabState();
@@ -1114,6 +1205,7 @@ class _HotMusicTabState extends State<_HotMusicTab>
           ),
         Expanded(
           child: RefreshIndicator(
+            key: widget.refreshIndicatorKey,
             onRefresh: () => _load(refresh: true),
             child: SongList(
               songs: _songs,
@@ -1133,9 +1225,13 @@ class _HotMusicTabState extends State<_HotMusicTab>
 
 /// Tab 3: New Music & Music/Kichiku Region Feed (`wood3n/biu`).
 class _NewMusicTab extends StatefulWidget {
+  final GlobalKey<RefreshIndicatorState> refreshIndicatorKey;
   final void Function(List<Song>, Song) onPlayQueue;
 
-  const _NewMusicTab({required this.onPlayQueue});
+  const _NewMusicTab({
+    required this.refreshIndicatorKey,
+    required this.onPlayQueue,
+  });
 
   @override
   State<_NewMusicTab> createState() => _NewMusicTabState();
@@ -1261,6 +1357,7 @@ class _NewMusicTabState extends State<_NewMusicTab>
         ),
         Expanded(
           child: RefreshIndicator(
+            key: widget.refreshIndicatorKey,
             onRefresh: () => _load(refresh: true),
             child: SongList(
               songs: _songs,
@@ -1280,9 +1377,13 @@ class _NewMusicTabState extends State<_NewMusicTab>
 
 /// Tab 4: Podcasts (via curated Bilibili search tags & duration filtering).
 class _PodcastTab extends StatefulWidget {
+  final GlobalKey<RefreshIndicatorState> refreshIndicatorKey;
   final void Function(List<Song>, Song) onPlayQueue;
 
-  const _PodcastTab({required this.onPlayQueue});
+  const _PodcastTab({
+    required this.refreshIndicatorKey,
+    required this.onPlayQueue,
+  });
 
   @override
   State<_PodcastTab> createState() => _PodcastTabState();
@@ -1417,6 +1518,7 @@ class _PodcastTabState extends State<_PodcastTab>
         ),
         Expanded(
           child: RefreshIndicator(
+            key: widget.refreshIndicatorKey,
             onRefresh: () => _load(refresh: true),
             child: SongList(
               songs: _songs,

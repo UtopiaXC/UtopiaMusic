@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:marquee/marquee.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:utopia_music/generated/l10n.dart';
@@ -15,6 +14,7 @@ import 'package:utopia_music/providers/auth_provider.dart';
 import 'package:utopia_music/providers/player_provider.dart';
 import 'package:utopia_music/providers/settings_provider.dart';
 import 'package:utopia_music/providers/sponsor_block_provider.dart';
+import 'package:utopia_music/widgets/common/auto_scroll_text.dart';
 import 'package:utopia_music/widgets/player/components/player_controls.dart';
 import 'package:utopia_music/widgets/player/components/segment_slider_track_shape.dart';
 import 'package:utopia_music/widgets/player/full_player_card.dart';
@@ -221,7 +221,7 @@ void main() {
         );
         await tester.pump(const Duration(milliseconds: 100));
 
-        expect(find.byType(Marquee), findsOneWidget);
+        expect(find.byType(AutoScrollText), findsOneWidget);
         expect(find.byType(PlayerControls), findsOneWidget);
 
         // Verify PlayerControls slider is wrapped in a RepaintBoundary for paint isolation.

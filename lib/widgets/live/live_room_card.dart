@@ -1,10 +1,14 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:utopia_music/generated/l10n.dart';
 import 'package:utopia_music/models/live_room.dart';
 import 'package:utopia_music/providers/player_provider.dart';
 import 'package:utopia_music/widgets/common/cached_cover_image.dart';
 import 'package:utopia_music/widgets/common/liquid_glass_container.dart';
+import 'package:utopia_music/widgets/fluent/fluent_context_menu.dart';
+import 'package:utopia_music/widgets/fluent/fluent_widgets.dart';
+import 'package:utopia_music/widgets/user/space_sheet.dart';
 
 class LiveRoomCard extends StatelessWidget {
   final LiveRoom room;
@@ -41,15 +45,66 @@ class LiveRoomCard extends StatelessWidget {
     playerProvider.expandPlayer();
   }
 
+  void _showContextMenu(BuildContext context, Offset globalPosition) {
+    showFluentContextMenu(
+      context: context,
+      globalPosition: globalPosition,
+      items: [
+        FluentContextMenuItem(
+          icon: Icons.play_arrow_rounded,
+          label: S.of(context).live_enter_room,
+          onTap: () {
+            if (onTap != null) {
+              onTap!();
+            } else {
+              _defaultTap(context);
+            }
+          },
+        ),
+        if (room.uid > 0)
+          FluentContextMenuItem(
+            icon: Icons.person_outline,
+            label: room.uname,
+            onTap: () {
+              showAdaptiveSheetOrDialog(
+                context: context,
+                desktopTitle: room.uname,
+                builder: (_) => SpaceSheet(mid: room.uid),
+              );
+            },
+          ),
+        FluentContextMenuItem(
+          icon: Icons.link_rounded,
+          label: S.of(context).desktop_context_copy_link,
+          onTap: () {
+            Clipboard.setData(
+              ClipboardData(
+                text: 'https://live.bilibili.com/${room.roomId}',
+              ),
+            );
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text(S.of(context).desktop_context_copied),
+                duration: const Duration(seconds: 2),
+              ),
+            );
+          },
+        ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
 
-    return LiquidGlassSurface(
-      fallbackColor: colorScheme.surfaceContainerLow,
-      borderRadius: BorderRadius.circular(12),
-      child: InkWell(
+    return GestureDetector(
+      onSecondaryTapDown: (d) => _showContextMenu(context, d.globalPosition),
+      child: LiquidGlassSurface(
+        fallbackColor: colorScheme.surfaceContainerLow,
+        borderRadius: BorderRadius.circular(12),
+        child: InkWell(
         borderRadius: BorderRadius.circular(12),
         onTap: onTap ?? () => _defaultTap(context),
         child: Column(
@@ -198,6 +253,7 @@ class LiveRoomCard extends StatelessWidget {
             ),
           ],
         ),
+      ),
       ),
     );
   }

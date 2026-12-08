@@ -119,12 +119,67 @@ class MessageLookup extends MessageLookupByLibrary {
     "connection_error_update_no_release": MessageLookupByLibrary.simpleMessage(
       "当前仓库没有发布版本",
     ),
+    "desktop_always_on_top": MessageLookupByLibrary.simpleMessage("窗口置顶"),
+    "desktop_always_on_top_desc": MessageLookupByLibrary.simpleMessage(
+      "保持主窗口始终显示在其他窗口最前方",
+    ),
+    "desktop_context_add_queue": MessageLookupByLibrary.simpleMessage(
+      "添加到播放队列",
+    ),
+    "desktop_context_copied": MessageLookupByLibrary.simpleMessage("已复制链接到剪贴板"),
+    "desktop_context_copy_link": MessageLookupByLibrary.simpleMessage(
+      "复制 Bilibili 链接",
+    ),
+    "desktop_context_play_next": MessageLookupByLibrary.simpleMessage("下一首播放"),
+    "desktop_context_play_now": MessageLookupByLibrary.simpleMessage("立即播放"),
+    "desktop_context_remove_from_queue": MessageLookupByLibrary.simpleMessage(
+      "从队列中移除",
+    ),
+    "desktop_context_view_detail": MessageLookupByLibrary.simpleMessage(
+      "查看视频详情",
+    ),
+    "desktop_lyrics_color": MessageLookupByLibrary.simpleMessage("桌面字幕颜色"),
+    "desktop_lyrics_enable": MessageLookupByLibrary.simpleMessage("开启桌面字幕"),
+    "desktop_lyrics_enable_desc": MessageLookupByLibrary.simpleMessage(
+      "在桌面显示置顶透明歌词悬浮窗，最小化到托盘后依然保持同步",
+    ),
+    "desktop_lyrics_font_size": MessageLookupByLibrary.simpleMessage("桌面字幕字号"),
+    "desktop_lyrics_lock": MessageLookupByLibrary.simpleMessage("锁定桌面字幕（鼠标穿透）"),
+    "desktop_lyrics_lock_desc": MessageLookupByLibrary.simpleMessage(
+      "锁定后字幕窗口不拦截鼠标点击，可在托盘或播放栏解锁",
+    ),
+    "desktop_lyrics_opacity": MessageLookupByLibrary.simpleMessage("桌面字幕不透明度"),
+    "desktop_lyrics_section": MessageLookupByLibrary.simpleMessage("桌面字幕"),
+    "desktop_minimize_to_tray": MessageLookupByLibrary.simpleMessage(
+      "关闭时最小化到系统托盘",
+    ),
+    "desktop_minimize_to_tray_desc": MessageLookupByLibrary.simpleMessage(
+      "点击关闭按钮时隐藏到任务栏托盘并继续后台播放，而不是退出程序",
+    ),
+    "desktop_nav_position": MessageLookupByLibrary.simpleMessage("导航栏位置"),
+    "desktop_nav_position_desc": MessageLookupByLibrary.simpleMessage(
+      "可在顶部主导航与左侧边栏导航之间自由切换",
+    ),
+    "desktop_nav_position_side": MessageLookupByLibrary.simpleMessage("侧边"),
+    "desktop_nav_position_top": MessageLookupByLibrary.simpleMessage("顶部"),
     "desktop_player_lyrics": MessageLookupByLibrary.simpleMessage("歌词"),
     "desktop_player_speed": MessageLookupByLibrary.simpleMessage("倍速"),
     "desktop_sidebar_downloads": MessageLookupByLibrary.simpleMessage("下载管理"),
     "desktop_sidebar_my_music": MessageLookupByLibrary.simpleMessage("我的音乐"),
     "desktop_sidebar_playlists": MessageLookupByLibrary.simpleMessage("歌单"),
     "desktop_top_back": MessageLookupByLibrary.simpleMessage("返回"),
+    "desktop_tray_quit": MessageLookupByLibrary.simpleMessage(
+      "退出 Utopia Music",
+    ),
+    "desktop_tray_show_hide": MessageLookupByLibrary.simpleMessage(
+      "显示 / 隐藏主窗口",
+    ),
+    "desktop_ui_scale": MessageLookupByLibrary.simpleMessage("界面缩放"),
+    "desktop_ui_scale_desc": MessageLookupByLibrary.simpleMessage(
+      "整体调整文字与控件显示比例（80%–150%）",
+    ),
+    "desktop_ui_scale_reset": MessageLookupByLibrary.simpleMessage("恢复默认"),
+    "desktop_volume": MessageLookupByLibrary.simpleMessage("音量"),
     "dialog_source_invalid": MessageLookupByLibrary.simpleMessage("资源无效"),
     "dialog_source_invalid_description": MessageLookupByLibrary.simpleMessage(
       "当前请求的资源由于网络、版权原因或充电视频等无法播放，已停止播放。\n\n此后是否自动跳过并清理无效资源？",
@@ -211,7 +266,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "pages_library_category_empty_online": m0,
     "pages_library_category_empty_parts": MessageLookupByLibrary.simpleMessage(
-      "当前无收藏的曲目带有分P，您可以收藏带分P的视频到在线收藏夹或本地歌单。",
+      "当前暂无本地分P合集，您可以在播放分P视频时将其保存到本地分P列表。",
     ),
     "pages_library_category_favorites": MessageLookupByLibrary.simpleMessage(
       "收藏夹",
@@ -378,7 +433,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "pages_settings_appearance_always_turn_on_description":
         MessageLookupByLibrary.simpleMessage("播放中阻止息屏"),
     "pages_settings_appearance_dark_mode": MessageLookupByLibrary.simpleMessage(
-      "播放器",
+      "深色模式",
     ),
     "pages_settings_appearance_dark_mode_dark":
         MessageLookupByLibrary.simpleMessage("始终深色"),
@@ -493,6 +548,8 @@ class MessageLookup extends MessageLookupByLibrary {
         MessageLookupByLibrary.simpleMessage("确定要删除所有已下载的歌曲文件吗？此操作不可恢复。"),
     "pages_settings_tag_download_other_cache_cannot_less_than_10":
         MessageLookupByLibrary.simpleMessage("缓存大小不能小于 10 MB"),
+    "pages_settings_tag_download_other_cache_clean_cleaned":
+        MessageLookupByLibrary.simpleMessage("其他缓存已清除"),
     "pages_settings_tag_download_other_cache_clean_description_dialog":
         MessageLookupByLibrary.simpleMessage("这将清除图片缓存和页面状态缓存，确定要继续吗？"),
     "pages_settings_tag_download_other_cache_clean_dialog":

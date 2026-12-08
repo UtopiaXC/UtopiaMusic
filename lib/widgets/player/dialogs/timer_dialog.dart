@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:utopia_music/providers/player_provider.dart';
+import 'package:utopia_music/theme/fluent_theme.dart';
+import 'package:utopia_music/utils/platform_utils.dart';
 import 'package:utopia_music/generated/l10n.dart';
 
 import 'package:utopia_music/utils/log.dart';
@@ -82,50 +84,54 @@ class _TimerDialogState extends State<TimerDialog>
   @override
   Widget build(BuildContext context) {
     Log.v(_tag, "build");
+    final isDesktop =
+        PlatformUtils.isDesktop || FluentTheme.isFluent(context);
     final bool isLiveMode = Provider.of<PlayerProvider>(
       context,
       listen: false,
     ).isLiveMode;
-    return SafeArea(
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16.0),
-        child: SizedBox(
-          height: 400,
-          child: Column(
-            children: [
-              const SizedBox(height: 16),
-              CheckboxListTile(
-                enabled: !isLiveMode,
-                value: isLiveMode ? false : _stopAfterCurrent,
-                onChanged: isLiveMode
-                    ? null
-                    : (value) {
-                        setState(() {
-                          _stopAfterCurrent = value ?? false;
-                        });
-                      },
-                title: Text(
-                  S.of(context).weight_player_timer_stop_at_end_message,
-                ),
+    final body = Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16.0),
+      child: SizedBox(
+        height: 400,
+        child: Column(
+          children: [
+            SizedBox(height: isDesktop ? 8 : 16),
+            CheckboxListTile(
+              enabled: !isLiveMode,
+              value: isLiveMode ? false : _stopAfterCurrent,
+              onChanged: isLiveMode
+                  ? null
+                  : (value) {
+                      setState(() {
+                        _stopAfterCurrent = value ?? false;
+                      });
+                    },
+              title: Text(
+                S.of(context).weight_player_timer_stop_at_end_message,
               ),
-              TabBar(
+            ),
+            TabBar(
+              controller: _tabController,
+              tabs: [
+                Tab(text: S.of(context).weight_player_timer_discount_stop),
+                Tab(text: S.of(context).weight_player_timer_timestamp_stop),
+              ],
+            ),
+            Expanded(
+              child: TabBarView(
                 controller: _tabController,
-                tabs: [
-                  Tab(text: S.of(context).weight_player_timer_discount_stop),
-                  Tab(text: S.of(context).weight_player_timer_timestamp_stop),
-                ],
+                children: [_buildCountdownTab(), _buildSpecificTimeTab()],
               ),
-              Expanded(
-                child: TabBarView(
-                  controller: _tabController,
-                  children: [_buildCountdownTab(), _buildSpecificTimeTab()],
-                ),
-              ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );
+    if (isDesktop) {
+      return Material(type: MaterialType.transparency, child: body);
+    }
+    return SafeArea(child: body);
   }
 
   Widget _buildCountdownTab() {

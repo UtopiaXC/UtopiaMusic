@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:marquee/marquee.dart';
 import 'package:provider/provider.dart';
+import 'package:utopia_music/widgets/common/auto_scroll_text.dart';
 import 'package:utopia_music/models/song.dart';
 import 'package:utopia_music/providers/player_provider.dart';
 import 'package:utopia_music/theme/app_theme.dart';
@@ -112,57 +112,9 @@ class MiniPlayer extends StatelessWidget {
                       children: [
                         SizedBox(
                           height: 24,
-                          child: LayoutBuilder(
-                            builder: (context, constraints) {
-                              final textStyle = Theme.of(
-                                context,
-                              ).textTheme.titleMedium;
-                              final textSpan = TextSpan(
-                                text: displaySong.title,
-                                style: textStyle,
-                              );
-                              final textPainter = TextPainter(
-                                text: textSpan,
-                                textDirection: TextDirection.ltr,
-                                maxLines: 1,
-                              );
-                              textPainter.layout();
-
-                              if (textPainter.width > constraints.maxWidth) {
-                                return RepaintBoundary(
-                                  child: ClipRect(
-                                    child: Marquee(
-                                      text: displaySong.title,
-                                      style: textStyle,
-                                      scrollAxis: Axis.horizontal,
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      blankSpace: 20.0,
-                                      velocity: 30.0,
-                                      pauseAfterRound: const Duration(
-                                        seconds: 1,
-                                      ),
-                                      startPadding: 0.0,
-                                      accelerationDuration: const Duration(
-                                        seconds: 1,
-                                      ),
-                                      accelerationCurve: Curves.linear,
-                                      decelerationDuration: const Duration(
-                                        milliseconds: 500,
-                                      ),
-                                      decelerationCurve: Curves.easeOut,
-                                    ),
-                                  ),
-                                );
-                              } else {
-                                return Text(
-                                  displaySong.title,
-                                  style: textStyle,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                );
-                              }
-                            },
+                          child: AutoScrollText(
+                            text: displaySong.title,
+                            style: Theme.of(context).textTheme.titleMedium,
                           ),
                         ),
                         Text(
