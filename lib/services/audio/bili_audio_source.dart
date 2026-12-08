@@ -116,6 +116,7 @@ class BiliAudioSource extends StreamAudioSource {
           targetCid,
           quality,
           start: startOffset,
+          end: end,
         );
 
         final response = netResponse.httpResponse;
@@ -146,6 +147,9 @@ class BiliAudioSource extends StreamAudioSource {
           } else if (contentLength > 0) {
             sourceLength = contentLength + startOffset;
           }
+        }
+        if (contentLength < 0 && sourceLength != null) {
+          contentLength = sourceLength - startOffset;
         }
 
         if (startOffset == 0 &&

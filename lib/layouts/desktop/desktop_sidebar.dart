@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:utopia_music/generated/l10n.dart';
+import 'package:utopia_music/pages/main/discover/music_player_discover_page.dart';
 import 'package:utopia_music/pages/main/library/widgets/playlist_detail_sheet.dart';
 import 'package:utopia_music/pages/main/library/widgets/playlist_form_sheet.dart';
 import 'package:utopia_music/providers/discover_provider.dart';
 import 'package:utopia_music/providers/library_provider.dart';
+import 'package:utopia_music/providers/settings_provider.dart';
 import 'package:utopia_music/services/database_service.dart';
 import 'package:utopia_music/theme/app_theme.dart';
 import 'package:utopia_music/widgets/common/liquid_glass_container.dart';
@@ -14,6 +16,8 @@ class DesktopSidebar extends StatefulWidget {
   final int selectedIndex;
   final DiscoverCategoryType? activeDiscoverCategory;
   final ValueChanged<DiscoverCategoryType> onSelectDiscoverCategory;
+  final MusicDiscoverSection? activeMusicSection;
+  final ValueChanged<MusicDiscoverSection>? onSelectMusicSection;
   final ValueChanged<int> onSelectMainTab;
   final VoidCallback onOpenDownloads;
 
@@ -22,6 +26,8 @@ class DesktopSidebar extends StatefulWidget {
     required this.selectedIndex,
     required this.activeDiscoverCategory,
     required this.onSelectDiscoverCategory,
+    this.activeMusicSection,
+    this.onSelectMusicSection,
     required this.onSelectMainTab,
     required this.onOpenDownloads,
   });
@@ -144,8 +150,65 @@ class _DesktopSidebarState extends State<DesktopSidebar> {
     final colorScheme = Theme.of(context).colorScheme;
     final bool isLiquidGlass = AppTheme.isLiquidGlass(context);
     final discoverProvider = Provider.of<DiscoverProvider>(context);
+    final bool isMusicMode = Provider.of<SettingsProvider>(
+      context,
+    ).enableMusicPlayerMode;
+    final bool isZh = Localizations.localeOf(context).languageCode == 'zh';
     final categories = discoverProvider.visibleCategories;
     final glass = AppTheme.glassOf(context);
+    final activeSection =
+        widget.activeMusicSection ?? MusicDiscoverSection.curated;
+
+    final musicNavItems = <(MusicDiscoverSection, IconData, String)>[
+      (
+        MusicDiscoverSection.curated,
+        Icons.auto_awesome_outlined,
+        isZh ? '精选音乐' : 'For You',
+      ),
+      (
+        MusicDiscoverSection.hot,
+        Icons.local_fire_department_outlined,
+        isZh ? '热歌精选' : 'Hot Hits',
+      ),
+      (
+        MusicDiscoverSection.newMusic,
+        Icons.album_outlined,
+        isZh ? '新歌分区' : 'New Music',
+      ),
+      (
+        MusicDiscoverSection.podcasts,
+        Icons.podcasts_outlined,
+        isZh ? '播客电台' : 'Podcasts',
+      ),
+    ];
+
+    final biliChannelItems = <(MusicDiscoverSection, IconData, String)>[
+      (
+        MusicDiscoverSection.biliRecommend,
+        Icons.explore_outlined,
+        S.of(context).pages_discover_category_recommend,
+      ),
+      (
+        MusicDiscoverSection.biliFeed,
+        Icons.dynamic_feed_outlined,
+        S.of(context).pages_discover_category_feed,
+      ),
+      (
+        MusicDiscoverSection.biliHistory,
+        Icons.history,
+        S.of(context).pages_discover_category_history,
+      ),
+      (
+        MusicDiscoverSection.biliSubscribe,
+        Icons.people_outline,
+        S.of(context).pages_discover_category_subscribe,
+      ),
+      (
+        MusicDiscoverSection.biliLive,
+        Icons.live_tv_outlined,
+        S.of(context).pages_discover_category_live,
+      ),
+    ];
 
     final sidebarInner = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -187,18 +250,44 @@ class _DesktopSidebarState extends State<DesktopSidebar> {
           child: ListView(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
             children: [
-              _SectionLabel(label: S.of(context).pages_tag_discover),
-              ...categories.map((category) {
-                final bool isSelected =
-                    widget.selectedIndex == 0 &&
-                    widget.activeDiscoverCategory == category;
-                return _SidebarNavItem(
-                  icon: _iconForDiscover(category),
-                  label: _titleForDiscover(context, category),
-                  selected: isSelected,
-                  onTap: () => widget.onSelectDiscoverCategory(category),
-                );
-              }),
+              if (isMusicMode) ...[
+                _SectionLabel(label: isZh ? '发现音乐' : 'Music'),
+                ...musicNavItems.map((item) {
+                  final bool isSelected =
+                      widget.selectedIndex == 0 && activeSection == item.$1;
+                  return _SidebarNavItem(
+                    icon: item.$2,
+                    label: item.$3,
+                    selected: isSelected,
+                    onTap: () => widget.onSelectMusicSection?.call(item.$1),
+                  );
+                }),
+                const SizedBox(height: 10),
+                _SectionLabel(label: isZh ? 'B站频道' : 'Channels'),
+                ...biliChannelItems.map((item) {
+                  final bool isSelected =
+                      widget.selectedIndex == 0 && activeSection == item.$1;
+                  return _SidebarNavItem(
+                    icon: item.$2,
+                    label: item.$3,
+                    selected: isSelected,
+                    onTap: () => widget.onSelectMusicSection?.call(item.$1),
+                  );
+                }),
+              ] else ...[
+                _SectionLabel(label: S.of(context).pages_tag_discover),
+                ...categories.map((category) {
+                  final bool isSelected =
+                      widget.selectedIndex == 0 &&
+                      widget.activeDiscoverCategory == category;
+                  return _SidebarNavItem(
+                    icon: _iconForDiscover(category),
+                    label: _titleForDiscover(context, category),
+                    selected: isSelected,
+                    onTap: () => widget.onSelectDiscoverCategory(category),
+                  );
+                }),
+              ],
               const SizedBox(height: 12),
               _SectionLabel(label: S.of(context).desktop_sidebar_my_music),
               _SidebarNavItem(
@@ -292,12 +381,12 @@ class _DesktopSidebarState extends State<DesktopSidebar> {
     if (isLiquidGlass) {
       return LiquidGlassContainer(
         width: 224,
-        margin: const EdgeInsets.fromLTRB(10, 10, 0, 10),
+        margin: const EdgeInsets.fromLTRB(12, 12, 0, 12),
         borderRadius: BorderRadius.circular(22),
         highContrastScrim: true,
         refractionStrength: 18.0,
         bezelWidth: 16.0,
-        blurSigma: 14.0,
+        blurSigma: 10.0,
         child: Material(
           type: MaterialType.transparency,
           borderRadius: BorderRadius.circular(22),
@@ -359,16 +448,29 @@ class _SidebarNavItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
+    final bool isLiquidGlass = AppTheme.isLiquidGlass(context);
+    final radius = BorderRadius.circular(isLiquidGlass ? 14 : 10);
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 1.5),
-      child: Material(
-        color: selected
-            ? colorScheme.primary.withValues(alpha: 0.14)
-            : Colors.transparent,
-        borderRadius: BorderRadius.circular(10),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(10),
-          onTap: onTap,
+      child: Container(
+        decoration: BoxDecoration(
+          color: selected
+              ? colorScheme.primary.withValues(alpha: isLiquidGlass ? 0.18 : 0.14)
+              : Colors.transparent,
+          borderRadius: radius,
+          border: (selected && isLiquidGlass)
+              ? Border.all(
+                  color: colorScheme.primary.withValues(alpha: 0.35),
+                  width: 0.8,
+                )
+              : null,
+        ),
+        child: Material(
+          color: Colors.transparent,
+          borderRadius: radius,
+          child: InkWell(
+            borderRadius: radius,
+            onTap: onTap,
           child: SizedBox(
             height: 38,
             child: Padding(
@@ -405,6 +507,7 @@ class _SidebarNavItem extends StatelessWidget {
           ),
         ),
       ),
+    ),
     );
   }
 }

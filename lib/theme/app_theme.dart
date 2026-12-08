@@ -162,6 +162,13 @@ class AppTheme {
     final Color tooltipBg = isDark
         ? const Color(0xFF1D2434).withValues(alpha: 0.88)
         : const Color(0xFFF8FAFF).withValues(alpha: 0.90);
+    final Color controlGlassBg = isDark
+        ? Colors.white.withValues(alpha: 0.14)
+        : Colors.white.withValues(alpha: 0.62);
+    final Color activePillBg = isDark
+        ? glassScheme.primary.withValues(alpha: 0.28)
+        : glassScheme.primary.withValues(alpha: 0.16);
+    final BorderSide specularSide = BorderSide(color: border, width: 0.9);
 
     return ThemeData(
       brightness: brightness,
@@ -172,12 +179,158 @@ class AppTheme {
       textTheme: baseTextTheme,
       scaffoldBackgroundColor: scaffoldBg,
       canvasColor: scaffoldBg,
+      splashFactory: NoSplash.splashFactory,
+      highlightColor: Colors.transparent,
+      hoverColor: (isDark ? Colors.white : Colors.black).withValues(alpha: 0.05),
+      pageTransitionsTheme: const PageTransitionsTheme(
+        builders: {
+          TargetPlatform.android: CupertinoPageTransitionsBuilder(),
+          TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
+          TargetPlatform.macOS: CupertinoPageTransitionsBuilder(),
+          TargetPlatform.windows: CupertinoPageTransitionsBuilder(),
+          TargetPlatform.linux: CupertinoPageTransitionsBuilder(),
+        },
+      ),
       appBarTheme: AppBarTheme(
         backgroundColor: Colors.transparent,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         scrolledUnderElevation: 0,
         foregroundColor: glassScheme.onSurface,
+      ),
+      filledButtonTheme: FilledButtonThemeData(
+        style: FilledButton.styleFrom(
+          elevation: 0,
+          backgroundColor: activePillBg,
+          foregroundColor: glassScheme.primary,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(22),
+            side: BorderSide(
+              color: glassScheme.primary.withValues(alpha: isDark ? 0.45 : 0.30),
+              width: 0.9,
+            ),
+          ),
+        ),
+      ),
+      elevatedButtonTheme: ElevatedButtonThemeData(
+        style: ElevatedButton.styleFrom(
+          elevation: 0,
+          backgroundColor: controlGlassBg,
+          foregroundColor: glassScheme.onSurface,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(22),
+            side: specularSide,
+          ),
+        ),
+      ),
+      outlinedButtonTheme: OutlinedButtonThemeData(
+        style: OutlinedButton.styleFrom(
+          backgroundColor: controlGlassBg.withValues(alpha: 0.35),
+          foregroundColor: glassScheme.onSurface,
+          side: specularSide,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(22),
+          ),
+        ),
+      ),
+      textButtonTheme: TextButtonThemeData(
+        style: TextButton.styleFrom(
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(18),
+          ),
+        ),
+      ),
+      switchTheme: SwitchThemeData(
+        thumbColor: WidgetStateProperty.all(Colors.white),
+        trackColor: WidgetStateProperty.resolveWith((states) {
+          if (states.contains(WidgetState.selected)) {
+            return const Color(0xFF34C759);
+          }
+          return isDark
+              ? Colors.white.withValues(alpha: 0.18)
+              : Colors.black.withValues(alpha: 0.12);
+        }),
+        trackOutlineColor: WidgetStateProperty.all(Colors.transparent),
+      ),
+      sliderTheme: SliderThemeData(
+        trackHeight: 4.0,
+        activeTrackColor: isDark ? Colors.white : glassScheme.primary,
+        inactiveTrackColor: isDark
+            ? Colors.white.withValues(alpha: 0.22)
+            : Colors.black.withValues(alpha: 0.12),
+        thumbColor: Colors.white,
+        overlayColor: (isDark ? Colors.white : glassScheme.primary).withValues(
+          alpha: 0.14,
+        ),
+        thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 7.0),
+        overlayShape: const RoundSliderOverlayShape(overlayRadius: 14.0),
+      ),
+      chipTheme: ChipThemeData(
+        backgroundColor: controlGlassBg,
+        selectedColor: activePillBg,
+        side: specularSide,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(20),
+        ),
+        labelStyle: TextStyle(color: glassScheme.onSurface, fontSize: 13),
+      ),
+      segmentedButtonTheme: SegmentedButtonThemeData(
+        style: ButtonStyle(
+          backgroundColor: WidgetStateProperty.resolveWith((states) {
+            return states.contains(WidgetState.selected)
+                ? activePillBg
+                : controlGlassBg;
+          }),
+          side: WidgetStateProperty.all(specularSide),
+          shape: WidgetStateProperty.all(
+            RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+          ),
+        ),
+      ),
+      inputDecorationTheme: InputDecorationTheme(
+        filled: true,
+        fillColor: isDark
+            ? Colors.white.withValues(alpha: 0.08)
+            : Colors.white.withValues(alpha: 0.42),
+        isDense: true,
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 16,
+          vertical: 12,
+        ),
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(22),
+          borderSide: BorderSide(
+            color: Colors.white.withValues(alpha: isDark ? 0.20 : 0.72),
+            width: 0.9,
+          ),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(22),
+          borderSide: BorderSide(
+            color: Colors.white.withValues(alpha: isDark ? 0.20 : 0.72),
+            width: 0.9,
+          ),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(22),
+          borderSide: BorderSide(
+            color: isDark
+                ? Colors.white.withValues(alpha: 0.48)
+                : glassScheme.primary.withValues(alpha: 0.45),
+            width: 1.1,
+          ),
+        ),
+      ),
+      floatingActionButtonTheme: FloatingActionButtonThemeData(
+        elevation: 0,
+        backgroundColor: controlGlassBg,
+        foregroundColor: glassScheme.primary,
+        shape: CircleBorder(side: specularSide),
+      ),
+      listTileTheme: ListTileThemeData(
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(14),
+        ),
       ),
       cardTheme: CardThemeData(
         color: glassSurface,

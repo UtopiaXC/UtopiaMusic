@@ -23,6 +23,12 @@ class Api {
   static const String urlNav = '/x/web-interface/nav';
   static const String urlRanking = '/x/web-interface/ranking/v2';
   static const String urlRankingRegion = '/x/web-interface/ranking/region';
+  static const String urlMusicComprehensiveRank =
+      '/x/centralization/interface/music/comprehensive/web/rank';
+  static const String urlNewMusic = '/x/centralization/interface/new/music';
+  static const String urlNewMusicBanner =
+      '/x/centralization/interface/new/music/banner';
+  static const String urlRegionFeedRcmd = '/x/web-interface/region/feed/rcmd';
   static const String urlPlayUrlWbi = '/x/player/wbi/playurl';
   static const String urlPlayHistoryHeartbeat =
       '/x/click-interface/web/heartbeat';
@@ -31,6 +37,7 @@ class Api {
   static const String urlSearchSuggest = '/main/suggest';
   static const String urlVideoDetailWbi = '/x/web-interface/wbi/view';
   static const String urlVideoDetail = '/x/web-interface/view';
+  static const String urlVideoPageList = '/x/player/pagelist';
   static const String urlArchiveRelated = '/x/web-interface/archive/related';
   static const String urlDynamicFeed = '/x/polymer/web-dynamic/v1/feed/all';
   static const String urlFavoriteFolderList = '/x/v3/fav/folder/list';

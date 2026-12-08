@@ -9,6 +9,7 @@ class LibraryProvider extends ChangeNotifier {
   List<PlaylistCategoryType> _categoryOrder = [
     PlaylistCategoryType.favorites,
     PlaylistCategoryType.collections,
+    PlaylistCategoryType.parts,
     PlaylistCategoryType.local,
   ];
 
@@ -48,7 +49,21 @@ class LibraryProvider extends ChangeNotifier {
       final Set<PlaylistCategoryType> present = newOrder.toSet();
       for (var type in PlaylistCategoryType.values) {
         if (!present.contains(type)) {
-          newOrder.add(type);
+          if (type == PlaylistCategoryType.parts) {
+            final collectionsIdx = newOrder.indexOf(
+              PlaylistCategoryType.collections,
+            );
+            final localIdx = newOrder.indexOf(PlaylistCategoryType.local);
+            if (collectionsIdx != -1) {
+              newOrder.insert(collectionsIdx + 1, type);
+            } else if (localIdx != -1) {
+              newOrder.insert(localIdx, type);
+            } else {
+              newOrder.add(type);
+            }
+          } else {
+            newOrder.add(type);
+          }
         }
       }
       _categoryOrder = newOrder;

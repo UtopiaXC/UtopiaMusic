@@ -85,6 +85,167 @@ class LibraryApi {
     return [];
   }
 
+  /// Scans all user-created favorite folders with bounded concurrency and
+  /// returns deduplicated entries for multi-P videos (`page > 1`).
+  Future<List<Map<String, dynamic>>> getMultiPartVideosFromFavorites(
+    int mid,
+  ) async {
+    try {
+      final folders = await getFavoriteFolders(mid);
+      if (folders.isEmpty) return [];
+
+      final List<Map<String, dynamic>> multiPartItems = [];
+      final Set<String> seenBvids = {};
+
+      Future<List<Map<String, dynamic>>> scanFolder(dynamic folder) async {
+        final mediaId = folder['id']?.toString() ?? '';
+        if (mediaId.isEmpty) return const [];
+        final List<Map<String, dynamic>> found = [];
+        int page = 1;
+        bool hasMore = true;
+        int pageSafety = 0;
+
+        while (hasMore && pageSafety < 20) {
+          pageSafety++;
+          final data = await Request().get(
+            Api.urlFavoriteResourceList,
+            baseUrl: Api.urlBase,
+            params: {
+              'media_id': mediaId,
+              'pn': page,
+              'ps': 40,
+              'platform': 'web',
+            },
+          );
+          if (data != null && data['code'] == 0) {
+            final List<dynamic> medias = data['data']?['medias'] ?? [];
+            final hasMoreData = data['data']?['has_more'] ?? false;
+            for (final item in medias) {
+              if (item is! Map) continue;
+              final int pageCount = item['page'] is int ? item['page'] : 1;
+              final String bvid = item['bvid']?.toString() ?? '';
+              final String rawTitle = item['title']?.toString() ?? '';
+              if (pageCount > 1 &&
+                  bvid.isNotEmpty &&
+                  rawTitle != '已失效视频') {
+                String cover = item['cover']?.toString() ?? '';
+                if (cover.startsWith('http://')) {
+                  cover = cover.replaceFirst('http://', 'https://');
+                }
+                found.add({
+                  'id': bvid,
+                  'title': _unescape.convert(rawTitle),
+                  'cover': cover,
+                  'media_count': pageCount,
+                  'isMultiPart': true,
+                  'bvid': bvid,
+                  'owner': item['upper']?['name']?.toString() ?? '',
+                });
+              }
+            }
+            if (medias.isEmpty || !hasMoreData) {
+              hasMore = false;
+            } else {
+              page++;
+            }
+          } else {
+            hasMore = false;
+          }
+        }
+        return found;
+      }
+
+      const int batchSize = 3;
+      for (int i = 0; i < folders.length; i += batchSize) {
+        final batch = folders.skip(i).take(batchSize).toList();
+        final results = await Future.wait(batch.map(scanFolder));
+        for (final list in results) {
+          for (final item in list) {
+            final bvid = item['bvid'] as String;
+            if (seenBvids.add(bvid)) {
+              multiPartItems.add(item);
+            }
+          }
+        }
+      }
+      return multiPartItems;
+    } catch (e) {
+      Log.w(_tag, 'Error scanning multi-part videos from favorites: $e');
+      return [];
+    }
+  }
+
+  /// Checks [songs] (e.g. from local playlists) in bounded batches via
+  /// `/x/player/pagelist` and returns deduplicated multi-P entries (`pages.length > 1`).
+  Future<List<Map<String, dynamic>>> getMultiPartVideosFromSongs(
+    List<Song> songs, {
+    Set<String> excludeBvids = const {},
+  }) async {
+    try {
+      final List<Song> uniqueSongs = [];
+      final Set<String> seenBvids = Set<String>.from(excludeBvids);
+      for (final song in songs) {
+        if (song.bvid.isEmpty) continue;
+        if (seenBvids.add(song.bvid)) {
+          uniqueSongs.add(song);
+        }
+      }
+      if (uniqueSongs.isEmpty) return [];
+
+      final List<Map<String, dynamic>> multiPartItems = [];
+
+      Future<Map<String, dynamic>?> checkSong(Song song) async {
+        try {
+          final data = await Request().get(
+            Api.urlVideoPageList,
+            baseUrl: Api.urlBase,
+            params: {'bvid': song.bvid},
+            suppressErrorDialog: true,
+          );
+          if (data is Map && data['code'] == 0 && data['data'] is List) {
+            final pages = data['data'] as List;
+            if (pages.length > 1) {
+              final rawTitle = song.originTitle.isNotEmpty
+                  ? song.originTitle
+                  : song.title;
+              String cover = song.coverUrl;
+              if (cover.startsWith('http://')) {
+                cover = cover.replaceFirst('http://', 'https://');
+              }
+              return {
+                'id': song.bvid,
+                'title': _unescape.convert(rawTitle),
+                'cover': cover,
+                'media_count': pages.length,
+                'isMultiPart': true,
+                'bvid': song.bvid,
+                'owner': song.artist,
+              };
+            }
+          }
+        } catch (e) {
+          Log.w(_tag, 'Error checking pagelist for ${song.bvid}: $e');
+        }
+        return null;
+      }
+
+      const int batchSize = 4;
+      for (int i = 0; i < uniqueSongs.length; i += batchSize) {
+        final batch = uniqueSongs.skip(i).take(batchSize).toList();
+        final results = await Future.wait(batch.map(checkSong));
+        for (final item in results) {
+          if (item != null) {
+            multiPartItems.add(item);
+          }
+        }
+      }
+      return multiPartItems;
+    } catch (e) {
+      Log.w(_tag, 'Error scanning multi-part videos from songs: $e');
+      return [];
+    }
+  }
+
   Future<List<Song>> getCollectionResources(
     String mediaId,
     BuildContext context,

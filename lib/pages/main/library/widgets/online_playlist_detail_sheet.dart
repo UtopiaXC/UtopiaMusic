@@ -7,9 +7,11 @@ import 'package:utopia_music/providers/player_provider.dart';
 import 'package:utopia_music/services/database_service.dart';
 import 'package:utopia_music/services/download_manager.dart';
 import 'package:utopia_music/widgets/common/liquid_glass_container.dart';
+import 'package:utopia_music/widgets/common/liquid_glass_switch.dart';
 import 'package:utopia_music/widgets/song_list/song_list.dart';
 import 'package:utopia_music/generated/l10n.dart';
 import 'package:utopia_music/connection/video/library.dart';
+import 'package:utopia_music/connection/video/video_detail.dart';
 import 'package:utopia_music/connection/user/user.dart';
 import 'package:utopia_music/utils/log.dart';
 
@@ -36,15 +38,23 @@ class _OnlinePlaylistDetailSheetState extends State<OnlinePlaylistDetailSheet> {
   bool _isLoading = true;
   bool _isDescending = true;
   final LibraryApi _libraryApi = LibraryApi();
+  final VideoDetailApi _videoDetailApi = VideoDetailApi();
   final UserApi _userApi = UserApi();
   late PlaylistInfo _currentPlaylistInfo;
   late bool _isActuallyCollection;
+  bool _isMultiPart = false;
 
   @override
   void initState() {
     super.initState();
     _currentPlaylistInfo = widget.playlistInfo;
     _isActuallyCollection = widget.isCollection;
+    _isMultiPart =
+        _currentPlaylistInfo.originalData is Map &&
+        _currentPlaylistInfo.originalData['isMultiPart'] == true;
+    if (_isMultiPart) {
+      _isDescending = false;
+    }
     _loadSongs();
   }
 
@@ -53,18 +63,24 @@ class _OnlinePlaylistDetailSheetState extends State<OnlinePlaylistDetailSheet> {
     try {
       final mediaId = _currentPlaylistInfo.id;
       List<Song> songs;
-      if (widget.isCollection && _currentPlaylistInfo.originalData != null) {
-        final attr = _currentPlaylistInfo.originalData['attr'];
-        if (attr != null && attr != 0) {
-          _isActuallyCollection = false;
-        }
-      }
-
-      if (_isActuallyCollection) {
-        songs = await _libraryApi.getCollectionResources(mediaId, context);
+      if (_isMultiPart) {
+        final bvid =
+            _currentPlaylistInfo.originalData?['bvid']?.toString() ?? mediaId;
+        songs = await _videoDetailApi.getVideoParts(context, bvid);
       } else {
-        songs = await _libraryApi.getFavoriteResources(mediaId, context);
-        songs = songs.reversed.toList();
+        if (widget.isCollection && _currentPlaylistInfo.originalData != null) {
+          final attr = _currentPlaylistInfo.originalData['attr'];
+          if (attr != null && attr != 0) {
+            _isActuallyCollection = false;
+          }
+        }
+
+        if (_isActuallyCollection) {
+          songs = await _libraryApi.getCollectionResources(mediaId, context);
+        } else {
+          songs = await _libraryApi.getFavoriteResources(mediaId, context);
+          songs = songs.reversed.toList();
+        }
       }
 
       if (mounted) {
@@ -464,7 +480,7 @@ class _OnlinePlaylistDetailSheetState extends State<OnlinePlaylistDetailSheet> {
                       ),
                     ),
                     const SizedBox(width: 8),
-                    if (!_isActuallyCollection) ...[
+                    if (!_isActuallyCollection && !_isMultiPart) ...[
                       IconButton.filledTonal(
                         onPressed: _handleEdit,
                         icon: const Icon(Icons.edit),
@@ -773,7 +789,7 @@ class _BilibiliPlaylistEditSheetState
                           maxLines: 3,
                         ),
                         const SizedBox(height: 16),
-                        SwitchListTile(
+                        LiquidGlassSwitchListTile(
                           title: Text(
                             S.of(context).pages_library_online_edit_public,
                           ),

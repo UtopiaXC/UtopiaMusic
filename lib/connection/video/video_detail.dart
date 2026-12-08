@@ -66,20 +66,8 @@ class VideoDetailApi {
   ) async {
     try {
       final detail = await getVideoDetail(bvid);
-      if (detail != null && detail['ugc_season'] != null) {
-        final sections = detail['ugc_season']['sections'];
-        if (sections is List) {
-          List<Song> allSongs = [];
-          for (var section in sections) {
-            final episodes = section['episodes'];
-            if (episodes is List) {
-              allSongs.addAll(
-                episodes.map((e) => _mapEpisodeToSong(context, e)).toList(),
-              );
-            }
-          }
-          return allSongs;
-        }
+      if (detail != null) {
+        return extractCollectionFromDetail(detail);
       }
     } catch (e) {
       Log.w(_tag, 'Error fetching video collection: $e');
@@ -87,48 +75,77 @@ class VideoDetailApi {
     return [];
   }
 
+  List<Song> extractCollectionFromDetail(Map<String, dynamic> detail) {
+    final ugcSeason = detail['ugc_season'];
+    if (ugcSeason == null) return [];
+    final sections = ugcSeason['sections'];
+    if (sections is! List) return [];
+
+    String ownerName = '';
+    if (detail['owner'] != null) {
+      ownerName = _unescape.convert(detail['owner']['name']?.toString() ?? '');
+    }
+
+    final List<Song> allSongs = [];
+    for (var section in sections) {
+      final episodes = section['episodes'];
+      if (episodes is List) {
+        allSongs.addAll(
+          episodes
+              .map((e) => _mapEpisodeToSong(e, fallbackArtist: ownerName))
+              .toList(),
+        );
+      }
+    }
+    return allSongs;
+  }
+
   Future<List<Song>> getVideoParts(BuildContext context, String bvid) async {
     try {
       final detail = await getVideoDetail(bvid);
       if (detail != null) {
-        final int videos = detail['videos'] ?? 0;
-        if (videos > 1) {
-          final pages = detail['pages'];
-          if (pages is List) {
-            String title = detail['title'] ?? '';
-            title = _unescape.convert(title);
-            String cover = detail['pic'] ?? '';
-            if (cover.startsWith('http://')) {
-              cover = cover.replaceFirst('http://', 'https://');
-            }
-            String artist = '';
-            if (detail['owner'] != null) {
-              artist = detail['owner']['name'] ?? '';
-            }
-            artist = _unescape.convert(artist);
-
-            return pages.map((page) {
-              String partTitle = page['part'] ?? '';
-              partTitle = _unescape.convert(partTitle);
-              int pageNum = page['page'] ?? 1;
-
-              return Song(
-                title: '$title - ${pageNum}P $partTitle',
-                artist: artist,
-                coverUrl: cover,
-                lyrics: '',
-                colorValue: 0xFF2196F3,
-                bvid: bvid,
-                cid: page['cid'] ?? 0,
-              );
-            }).toList();
-          }
-        }
+        return extractPartsFromDetail(detail, bvidOverride: bvid);
       }
     } catch (e) {
       Log.w(_tag, 'Error fetching video parts: $e');
     }
     return [];
+  }
+
+  List<Song> extractPartsFromDetail(
+    Map<String, dynamic> detail, {
+    String? bvidOverride,
+  }) {
+    final pages = detail['pages'];
+    if (pages is! List || pages.length <= 1) return [];
+
+    final String bvid = bvidOverride ?? detail['bvid']?.toString() ?? '';
+    String title = _unescape.convert(detail['title']?.toString() ?? '');
+    String cover = detail['pic']?.toString() ?? '';
+    if (cover.startsWith('http://')) {
+      cover = cover.replaceFirst('http://', 'https://');
+    }
+    String artist = '';
+    if (detail['owner'] != null) {
+      artist = _unescape.convert(detail['owner']['name']?.toString() ?? '');
+    }
+
+    return pages.map((page) {
+      final String partTitle = _unescape.convert(
+        page['part']?.toString() ?? '',
+      );
+      final int pageNum = page['page'] ?? 1;
+
+      return Song(
+        title: '$title - ${pageNum}P $partTitle',
+        artist: artist,
+        coverUrl: cover,
+        lyrics: '',
+        colorValue: 0xFF2196F3,
+        bvid: bvid,
+        cid: page['cid'] ?? 0,
+      );
+    }).toList();
   }
 
   Future<List<Map<String, dynamic>>> getVideoReplies(
@@ -304,22 +321,20 @@ class VideoDetailApi {
     );
   }
 
-  Song _mapEpisodeToSong(BuildContext context, dynamic item) {
-    String cover = item['arc']['pic'] ?? '';
+  Song _mapEpisodeToSong(dynamic item, {String fallbackArtist = ''}) {
+    String cover = item['arc']?['pic']?.toString() ?? '';
     if (cover.startsWith('http://')) {
       cover = cover.replaceFirst('http://', 'https://');
     }
 
-    String title = item['title'] ?? '';
-    title = _unescape.convert(title);
-
-    // Author info might not be in episode directly, usually same as collection owner
-    // But here we just use what we have or empty
-    String artist = '';
+    String title = _unescape.convert(item['title']?.toString() ?? '');
+    String artist =
+        item['arc']?['author']?['name']?.toString() ?? fallbackArtist;
+    artist = _unescape.convert(artist);
 
     return Song(
       title: title,
-      artist: artist, // Might need to be filled from outside
+      artist: artist,
       coverUrl: cover,
       lyrics: '',
       colorValue: 0xFF2196F3,

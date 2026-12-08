@@ -257,15 +257,24 @@ class DownloadManager {
     return null;
   }
 
+  HttpClient? _streamHttpClient;
+
+  HttpClient get _httpClient {
+    return _streamHttpClient ??= HttpClient()
+      ..connectionTimeout = const Duration(seconds: 15)
+      ..autoUncompress = false;
+  }
+
   Future<NetworkStreamResponse> getNetworkStream(
     String bvid,
     int initCid,
     int quality, {
     int start = 0,
+    int? end,
   }) async {
     Log.v(
       _tag,
-      "getNetworkStream, bvid: $bvid, cid: $initCid, quality: $quality",
+      "getNetworkStream, bvid: $bvid, cid: $initCid, quality: $quality, start: $start, end: $end",
     );
     int cid = initCid;
     if (cid == 0) {
@@ -293,35 +302,69 @@ class DownloadManager {
           throw ResourceException("Can't resolve stream info");
         }
 
-        final client = HttpClient();
-        client.connectionTimeout = const Duration(seconds: 15);
+        final candidateUrls = <String>[
+          if (streamInfo.url.isNotEmpty) streamInfo.url,
+          ...streamInfo.backupUrls,
+        ];
 
-        final request = await client.getUrl(Uri.parse(streamInfo.url));
-        request.headers.set('User-Agent', HttpConstants.userAgent);
-        request.headers.set('Referer', HttpConstants.referer);
-        if (start > 0) {
-          request.headers.set('Range', 'bytes=$start-');
-        }
+        int? lastStatusCode;
+        bool allBlockedBy403Or404 = candidateUrls.isNotEmpty;
 
-        final response = await request.close();
-        if (response.statusCode >= 400) {
-          if (response.statusCode == 403 || response.statusCode == 404) {
-            throw ResourceException(
-              "HTTP ${response.statusCode}: Resource unavailable",
+        for (int i = 0; i < candidateUrls.length; i++) {
+          final targetUrl = candidateUrls[i];
+          try {
+            final request = await _httpClient.getUrl(Uri.parse(targetUrl));
+            request.headers.set('User-Agent', HttpConstants.userAgent);
+            request.headers.set('Referer', HttpConstants.referer);
+            request.headers.set('Origin', HttpConstants.origin);
+            request.headers.set(
+              'Accept-Encoding',
+              HttpConstants.acceptEncodingIdentity,
+            );
+            final rangeValue = (end != null && end > start)
+                ? 'bytes=$start-${end - 1}'
+                : 'bytes=$start-';
+            request.headers.set('Range', rangeValue);
+
+            final response = await request.close();
+            if (response.statusCode == 200 || response.statusCode == 206) {
+              return NetworkStreamResponse(
+                httpResponse: response,
+                mimeType: streamInfo.mimeType,
+                actualQuality: streamInfo.quality,
+                lastPlayTime: streamInfo.lastPlayTime,
+              );
+            }
+
+            lastStatusCode = response.statusCode;
+            if (lastStatusCode != 403 && lastStatusCode != 404) {
+              allBlockedBy403Or404 = false;
+            }
+            Log.w(
+              _tag,
+              "CDN candidate ${i + 1}/${candidateUrls.length} failed with HTTP $lastStatusCode",
+            );
+            await response.drain<void>().catchError((_) {});
+          } catch (e) {
+            allBlockedBy403Or404 = false;
+            Log.w(
+              _tag,
+              "CDN candidate ${i + 1}/${candidateUrls.length} error: $e",
             );
           }
-          throw NetworkException("HTTP Error", statusCode: response.statusCode);
         }
 
-        return NetworkStreamResponse(
-          httpResponse: response,
-          mimeType: streamInfo.mimeType,
-          actualQuality: streamInfo.quality,
-          lastPlayTime: streamInfo.lastPlayTime,
-        );
+        if (lastStatusCode != null) {
+          if (allBlockedBy403Or404) {
+            throw ResourceException(
+              "HTTP $lastStatusCode: Resource unavailable",
+            );
+          }
+          throw NetworkException("HTTP Error", statusCode: lastStatusCode);
+        }
+        throw NetworkException("All CDN candidates failed");
       } catch (e) {
         retryCount++;
-        if (e is ResourceException) rethrow;
         if (retryCount > maxRetries) rethrow;
         await Future.delayed(const Duration(milliseconds: 500));
       }

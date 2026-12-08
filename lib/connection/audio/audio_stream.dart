@@ -1,5 +1,6 @@
 import 'package:utopia_music/connection/utils/api.dart';
 import 'package:utopia_music/connection/utils/request.dart';
+import 'package:utopia_music/connection/video/search.dart';
 import 'package:utopia_music/utils/quality_utils.dart';
 import 'package:utopia_music/connection/utils/wbi.dart';
 import 'package:utopia_music/utils/log.dart';
@@ -8,6 +9,7 @@ const String _tag = "AUDIO_STREAM";
 
 class AudioStreamInfo {
   final String url;
+  final List<String> backupUrls;
   final int quality;
   final String extension;
   final List<int> availableQualities;
@@ -15,6 +17,7 @@ class AudioStreamInfo {
 
   AudioStreamInfo({
     required this.url,
+    this.backupUrls = const [],
     required this.quality,
     required this.extension,
     required this.availableQualities,
@@ -145,9 +148,28 @@ class AudioStreamApi {
                 Log.i(_tag, "no best match, selectedAudio: $selectedAudio");
               }
 
-              String url = selectedAudio['baseUrl'];
+              String url = (selectedAudio['baseUrl'] ?? selectedAudio['base_url'] ?? '')
+                  .toString();
               if (url.startsWith('http://')) {
                 url = url.replaceFirst('http://', 'https://');
+              }
+
+              final List<String> backupUrls = [];
+              final rawBackups = <dynamic>[
+                if (selectedAudio['backupUrl'] is List)
+                  ...selectedAudio['backupUrl'] as List,
+                if (selectedAudio['backup_url'] is List)
+                  ...selectedAudio['backup_url'] as List,
+              ];
+              for (final raw in rawBackups) {
+                var backup = raw?.toString() ?? '';
+                if (backup.isEmpty) continue;
+                if (backup.startsWith('http://')) {
+                  backup = backup.replaceFirst('http://', 'https://');
+                }
+                if (backup != url && !backupUrls.contains(backup)) {
+                  backupUrls.add(backup);
+                }
               }
 
               String extension = 'm4s';
@@ -163,6 +185,7 @@ class AudioStreamApi {
 
               return AudioStreamInfo(
                 url: url,
+                backupUrls: backupUrls,
                 quality: selectedAudio['id'] as int,
                 extension: extension,
                 availableQualities: availableQualities,
@@ -175,6 +198,27 @@ class AudioStreamApi {
             _tag,
             'GetAudioStream Error Code: ${data['code']}, Message: ${data['message']}',
           );
+          if (!isRetry && data['code'] == -404) {
+            try {
+              final resolvedCid = await SearchApi().fetchCid(bvid);
+              if (resolvedCid != 0 && resolvedCid != cid) {
+                Log.i(
+                  _tag,
+                  "PlayURL -404 for cid=$cid, resolved real cid=$resolvedCid for $bvid",
+                );
+                return await _getAudioStreamInternal(
+                  bvid,
+                  resolvedCid,
+                  qn,
+                  preferredQuality,
+                  isRetry: true,
+                  useLegacyFallback: useLegacyFallback,
+                );
+              }
+            } catch (e) {
+              Log.w(_tag, "Fallback fetchCid failed on -404: $e");
+            }
+          }
           if (!isRetry &&
               (data['code'] == -352 ||
                   data['code'] == -403 ||

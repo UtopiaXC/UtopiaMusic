@@ -42,6 +42,8 @@ class AudioPlayerService {
   bool _isUpdatingQueue = false;
   bool _shouldLoopQueue = false;
   bool _isLiveMode = false;
+  bool _isIosQueueDirty = false;
+  int? _iosDirtyPlayerIndex;
   int _queueSessionToken = 0;
 
   bool get _isDesktop =>
@@ -68,6 +70,12 @@ class AudioPlayerService {
     _player.currentIndexStream.listen((index) {
       if (_isLiveMode) return;
       if (!_isDesktop && index != null && !_isUpdatingQueue) {
+        if (_isIOS && _isIosQueueDirty) {
+          if (_iosDirtyPlayerIndex != null && index != _iosDirtyPlayerIndex) {
+            _syncIosDirtyQueueOnTrackChange(forward: true);
+          }
+          return;
+        }
         final bool indexChanged = _currentIndex != index;
         _currentIndex = index;
         _indexController.add(index);
@@ -83,6 +91,11 @@ class AudioPlayerService {
           _isDesktop &&
           state.processingState == ProcessingState.completed) {
         _handleDesktopAutoNext();
+      } else if (!_isLiveMode &&
+          _isIOS &&
+          _isIosQueueDirty &&
+          state.processingState == ProcessingState.completed) {
+        _syncIosDirtyQueueOnTrackChange(forward: true);
       }
 
       if (_isIOS) {
@@ -259,6 +272,34 @@ class AudioPlayerService {
     await playWithQueue([song], 0);
   }
 
+  Future<void> _syncIosDirtyQueueOnTrackChange({required bool forward}) async {
+    if (!_isIOS || !_isIosQueueDirty) return;
+    _isIosQueueDirty = false;
+    _iosDirtyPlayerIndex = null;
+    if (_globalQueue.isEmpty) return;
+
+    int targetIndex;
+    if (forward) {
+      if (_currentIndex < _globalQueue.length - 1) {
+        targetIndex = _currentIndex + 1;
+      } else if (_shouldLoopQueue || _player.loopMode == LoopMode.all) {
+        targetIndex = 0;
+      } else {
+        await _player.pause();
+        return;
+      }
+    } else {
+      if (_currentIndex > 0) {
+        targetIndex = _currentIndex - 1;
+      } else if (_shouldLoopQueue || _player.loopMode == LoopMode.all) {
+        targetIndex = _globalQueue.length - 1;
+      } else {
+        targetIndex = 0;
+      }
+    }
+    await playWithQueue(_globalQueue, targetIndex, autoPlay: true);
+  }
+
   Future<void> playWithQueue(
     List<Song> queue,
     int index, {
@@ -267,6 +308,8 @@ class AudioPlayerService {
   }) async {
     final sessionToken = ++_queueSessionToken;
     _isLiveMode = false;
+    _isIosQueueDirty = false;
+    _iosDirtyPlayerIndex = null;
     try {
       _globalQueue = queue;
       _currentIndex = index;
@@ -401,10 +444,41 @@ class AudioPlayerService {
       return;
     }
 
-    // For iOS, use playWithQueue directly to avoid index issues with just_audio_media_kit
-    // The in-place queue modification causes just_audio_media_kit to lose track of the correct index
     if (_isIOS) {
-      Log.i(_tag, "updateQueueKeepPlaying (iOS): using playWithQueue to reload queue at index $newIndex");
+      final currentSongSnapshot = currentSong;
+      final targetSong = newQueue[newIndex];
+      final bool isSameSong =
+          currentSongSnapshot != null &&
+          targetSong.bvid == currentSongSnapshot.bvid &&
+          (targetSong.cid == currentSongSnapshot.cid ||
+              targetSong.cid == 0 ||
+              currentSongSnapshot.cid == 0);
+      final bool isPlayerActive =
+          _player.currentIndex != null &&
+          _player.processingState != ProcessingState.idle &&
+          _player.processingState != ProcessingState.completed;
+
+      if (isSameSong && isPlayerActive) {
+        // Defer native queue rebuild on iOS so toggling shuffle/order does not
+        // tear down and restart the active audio stream.
+        _globalQueue = List<Song>.from(newQueue);
+        _currentIndex = newIndex;
+        _isIosQueueDirty = true;
+        _iosDirtyPlayerIndex = _player.currentIndex;
+        _indexController.add(newIndex);
+        await _iosNowPlayingService.updateCommandState(
+          hasNext:
+              newIndex < _globalQueue.length - 1 ||
+              _shouldLoopQueue ||
+              _player.loopMode == LoopMode.all,
+          hasPrevious:
+              newIndex > 0 ||
+              _shouldLoopQueue ||
+              _player.loopMode == LoopMode.all,
+        );
+        return;
+      }
+
       await playWithQueue(
         newQueue,
         newIndex,
@@ -415,12 +489,6 @@ class AudioPlayerService {
     }
 
     // For Android (non-iOS mobile), use in-place modification for seamless transition
-    // For iOS, set flag to ignore currentIndexStream changes during queue update
-    // This prevents just_audio_media_kit from incorrectly resetting index to 0
-    if (_isIOS) {
-      _isUpdatingQueue = true;
-    }
-
     try {
       final currentSongSnapshot = currentSong;
       if (currentSongSnapshot == null || _player.currentIndex == null) {
@@ -492,12 +560,6 @@ class AudioPlayerService {
         autoPlay: _player.playing,
         initialPosition: _player.position,
       );
-    } finally {
-      // Reset flag after a short delay to ignore any delayed stream events
-      if (_isIOS) {
-        await Future.delayed(const Duration(milliseconds: 100));
-        _isUpdatingQueue = false;
-      }
     }
   }
 
@@ -534,6 +596,8 @@ class AudioPlayerService {
           await _playSingleDesktop(0);
         }
       }
+    } else if (_isIOS && _isIosQueueDirty) {
+      await _syncIosDirtyQueueOnTrackChange(forward: true);
     } else {
       if (_player.hasNext) {
         await _player.seekToNext();
@@ -553,6 +617,8 @@ class AudioPlayerService {
         _indexController.add(_currentIndex);
         await _playSingleDesktop(_currentIndex);
       }
+    } else if (_isIOS && _isIosQueueDirty) {
+      await _syncIosDirtyQueueOnTrackChange(forward: false);
     } else {
       if (_player.hasPrevious) {
         await _player.seekToPrevious();
@@ -624,6 +690,8 @@ class AudioPlayerService {
     await stop();
     _globalQueue = [];
     _currentIndex = 0;
+    _isIosQueueDirty = false;
+    _iosDirtyPlayerIndex = null;
     try {
       await _player.clearAudioSources();
     } catch (_) {}

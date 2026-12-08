@@ -381,6 +381,7 @@
   "pages_library_category_not_logged_in": "未登录，请登录后查看",
   "pages_library_category_login": "登录",
   "pages_library_category_empty_local": "当前无本地歌单",
+  "pages_library_category_empty_parts": "当前无收藏的曲目带有分P，您可以收藏带分P的视频到在线收藏夹或本地歌单。",
   "pages_library_category_empty_online": "当前没有{title}，请前往Bilibili创建",
   "pages_library_category_go_bilibili": "前往Bilibili",
   "pages_library_category_create_local": "新建歌单",
@@ -455,5 +456,7 @@
   "live_enter_room": "进入直播间",
   "live_search_hint": "输入关键词搜索直播间",
   "live_stop_listening": "停止收听",
-  "live_stream_load_failed": "直播音频流加载失败"
+  "live_stream_load_failed": "直播音频流加载失败",
+  "pages_settings_appearance_music_player_mode": "更像音乐播放器",
+  "pages_settings_appearance_music_player_mode_desc": "将发现页切换为热歌精选、新歌、播客等音乐播放器样式，并整合B站频道"
 }

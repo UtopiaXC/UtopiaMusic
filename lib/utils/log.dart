@@ -191,6 +191,7 @@ class LogService {
   File? _currentLogFile;
   int _currentFileSize = 0;
   bool _isRotating = false;
+  bool _isFlushing = false;
   static const int _maxFileSize = 1024 * 1024;
 
   Future<void> init() async {
@@ -237,7 +238,7 @@ class LogService {
   }
 
   void _writeLogToDisk(String logRecord) {
-    if (_logSink == null || _isRotating) return;
+    if (_logSink == null || _isRotating || _isFlushing) return;
 
     try {
       final List<int> bytes = utf8.encode('$logRecord\n');
@@ -316,12 +317,16 @@ class LogService {
     }
   }
 
-  bool _flushSink() {
+  Future<bool> _flushSink() async {
+    if (_logSink == null || _isRotating || _isFlushing) return false;
+    _isFlushing = true;
     try {
-      _logSink?.flush();
+      await _logSink?.flush();
       return true;
     } catch (_) {
       return false;
+    } finally {
+      _isFlushing = false;
     }
   }
 

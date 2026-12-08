@@ -210,6 +210,9 @@ class MessageLookup extends MessageLookupByLibrary {
       "当前无本地歌单",
     ),
     "pages_library_category_empty_online": m0,
+    "pages_library_category_empty_parts": MessageLookupByLibrary.simpleMessage(
+      "当前无收藏的曲目带有分P，您可以收藏带分P的视频到在线收藏夹或本地歌单。",
+    ),
     "pages_library_category_favorites": MessageLookupByLibrary.simpleMessage(
       "收藏夹",
     ),
@@ -400,6 +403,12 @@ class MessageLookup extends MessageLookupByLibrary {
         MessageLookupByLibrary.simpleMessage("跟随系统壁纸生成配色"),
     "pages_settings_appearance_monet_disabled_by_glass":
         MessageLookupByLibrary.simpleMessage("液态玻璃开启时已禁用"),
+    "pages_settings_appearance_music_player_mode":
+        MessageLookupByLibrary.simpleMessage("更像音乐播放器"),
+    "pages_settings_appearance_music_player_mode_desc":
+        MessageLookupByLibrary.simpleMessage(
+          "将发现页切换为热歌精选、新歌、播客等音乐播放器样式，并整合B站频道",
+        ),
     "pages_settings_appearance_pages": MessageLookupByLibrary.simpleMessage(
       "页面",
     ),

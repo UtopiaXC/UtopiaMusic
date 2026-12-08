@@ -205,7 +205,7 @@ void main() {
           find.byType(LiquidGlassContainer),
         );
         expect(glassContainer.refractionStrength, greaterThan(0));
-        expect(glassContainer.tintColor!.a, inInclusiveRange(0.65, 0.85));
+        expect(glassContainer.tintColor!.a, inInclusiveRange(0.25, 0.55));
 
         final liquidTheme = AppTheme.buildTheme(
           brightness: Brightness.light,

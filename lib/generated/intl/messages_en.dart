@@ -254,6 +254,9 @@ class MessageLookup extends MessageLookupByLibrary {
       "No local playlists",
     ),
     "pages_library_category_empty_online": m0,
+    "pages_library_category_empty_parts": MessageLookupByLibrary.simpleMessage(
+      "No saved tracks have multiple parts. You can save multi-part videos to your online favorites or local playlists.",
+    ),
     "pages_library_category_favorites": MessageLookupByLibrary.simpleMessage(
       "Favorites",
     ),
@@ -476,6 +479,12 @@ class MessageLookup extends MessageLookupByLibrary {
         MessageLookupByLibrary.simpleMessage(
           "Disabled while Liquid Glass is active",
         ),
+    "pages_settings_appearance_music_player_mode":
+        MessageLookupByLibrary.simpleMessage("Music Player Style"),
+    "pages_settings_appearance_music_player_mode_desc":
+        MessageLookupByLibrary.simpleMessage(
+          "Switch Discover to a music & podcast player layout while keeping Bilibili channels",
+        ),
     "pages_settings_appearance_pages": MessageLookupByLibrary.simpleMessage(
       "Pages",
     ),
@@ -511,7 +520,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "pages_settings_appearance_startup_page_library_order":
         MessageLookupByLibrary.simpleMessage("Library Page Order"),
     "pages_settings_appearance_startup_page_library_order_collection":
-        MessageLookupByLibrary.simpleMessage("Collection"),
+        MessageLookupByLibrary.simpleMessage("Collections"),
     "pages_settings_appearance_startup_page_library_order_folder":
         MessageLookupByLibrary.simpleMessage("Favorites"),
     "pages_settings_appearance_startup_page_library_order_hide":

@@ -512,6 +512,71 @@ class PlayerProvider extends ChangeNotifier {
     await setPlaylistAndPlay([song], song);
   }
 
+  /// Replaces the active playlist with an ordered collection or multi-P list,
+  /// switches play mode to sequential loop ([PlayMode.loop]), and positions
+  /// playback at the item matching [currentSong].
+  Future<void> replacePlaylistWithOrderedCollection(
+    List<Song> items,
+    Song currentSong,
+  ) async {
+    Log.v(
+      _tag,
+      "replacePlaylistWithOrderedCollection, items: ${items.length}, current: ${currentSong.title}",
+    );
+    if (items.isEmpty) return;
+    _exitLiveModeSession();
+    final token = _playbackSessionToken;
+
+    if (recommendationAutoPlay) {
+      await _recommendationManager.setEnabled(false);
+    }
+
+    _playMode = PlayMode.loop;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setInt(_playModeKey, _playMode.index);
+
+    await _databaseService.replacePlaylist(items);
+    if (token != _playbackSessionToken) return;
+    await _reloadPlaylistFromDb();
+    if (token != _playbackSessionToken) return;
+
+    int targetIndex = _playlist.indexWhere(
+      (s) =>
+          s.bvid == currentSong.bvid &&
+          (s.cid == currentSong.cid || s.cid == 0 || currentSong.cid == 0),
+    );
+    if (targetIndex == -1) {
+      targetIndex = _playlist.indexWhere((s) => s.bvid == currentSong.bvid);
+    }
+    if (targetIndex == -1) {
+      targetIndex = 0;
+    }
+
+    final targetSong = _playlist[targetIndex];
+    final bool isAlreadyPlayingTarget =
+        _currentSong != null &&
+        _currentSong!.bvid == targetSong.bvid &&
+        (_currentSong!.cid == targetSong.cid ||
+            _currentSong!.cid == 0 ||
+            targetSong.cid == 0);
+
+    if (isAlreadyPlayingTarget) {
+      _expectedIndexAfterToggle = targetIndex;
+      _isTogglingPlayMode = true;
+      await _audioPlayerService.updateQueueKeepPlaying(_playlist, targetIndex);
+      Future.delayed(const Duration(milliseconds: 500), () {
+        if (_isTogglingPlayMode) {
+          _isTogglingPlayMode = false;
+          _expectedIndexAfterToggle = null;
+        }
+      });
+    } else {
+      await _startPlay(targetIndex);
+    }
+    await _setPlayerLoopMode();
+    notifyListeners();
+  }
+
   Future<void> removeSong(int index) async {
     Log.v(_tag, "removeSong, index: $index");
     if (index < 0 || index >= _playlist.length) return;
@@ -614,15 +679,20 @@ class PlayerProvider extends ChangeNotifier {
 
     if (index != -1) {
       final context = navigatorKey.currentContext;
-      if (context != null) {
-        ScaffoldMessenger.of(context).removeCurrentSnackBar();
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('发现无效资源，可能是网络问题、版权视频或充电视频，已自动跳过并清理。'),
-            duration: Duration(seconds: 3),
-            behavior: SnackBarBehavior.floating,
-          ),
-        );
+      if (context != null && context.mounted) {
+        try {
+          final messenger = ScaffoldMessenger.maybeOf(context);
+          messenger?.removeCurrentSnackBar();
+          messenger?.showSnackBar(
+            const SnackBar(
+              content: Text('发现无效资源，可能是网络问题、版权视频或充电视频，已自动跳过并清理。'),
+              duration: Duration(seconds: 3),
+              behavior: SnackBarBehavior.floating,
+            ),
+          );
+        } catch (e) {
+          Log.w(_tag, "Could not show playback error snackbar: $e");
+        }
       }
       await removeSong(index);
     }
@@ -673,13 +743,13 @@ class PlayerProvider extends ChangeNotifier {
         }
         await _setPlayerLoopMode();
       } finally {
-        await Future.delayed(const Duration(milliseconds: 1000));
-        if (_isTogglingPlayMode) {
-          Log.w(_tag, "togglePlayMode protection timeout, forcing clear");
-          _isTogglingPlayMode = false;
-          _expectedIndexAfterToggle = null;
-        }
-        Log.i(_tag, "togglePlayMode protection ended");
+        Future.delayed(const Duration(milliseconds: 500), () {
+          if (_isTogglingPlayMode) {
+            Log.w(_tag, "togglePlayMode protection timeout, forcing clear");
+            _isTogglingPlayMode = false;
+            _expectedIndexAfterToggle = null;
+          }
+        });
       }
     } else {
       notifyListeners();

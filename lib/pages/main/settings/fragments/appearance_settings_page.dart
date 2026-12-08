@@ -5,10 +5,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_colorpicker/flutter_colorpicker.dart';
 import 'package:provider/provider.dart';
 import 'package:utopia_music/providers/settings_provider.dart';
+import 'package:utopia_music/theme/monet_color_service.dart';
 import 'package:utopia_music/providers/library_provider.dart';
 import 'package:utopia_music/providers/discover_provider.dart';
 import 'package:utopia_music/pages/main/library/widgets/playlist_category_widget.dart';
 import 'package:utopia_music/pages/main/settings/widgets/settings_widgets.dart';
+import 'package:utopia_music/widgets/common/liquid_glass_switch.dart';
 import 'package:utopia_music/generated/l10n.dart';
 
 class AppearanceSettingsPage extends StatelessWidget {
@@ -51,7 +53,7 @@ class AppearanceSettingsPage extends StatelessWidget {
           title: S.of(context).pages_settings_appearance_player,
           children: [
             _buildPlayerBackgroundItem(context, settingsProvider),
-            SwitchListTile(
+            LiquidGlassSwitchListTile(
               title: Text(
                 S.of(context).pages_settings_appearance_always_turn_on,
               ),
@@ -70,13 +72,23 @@ class AppearanceSettingsPage extends StatelessWidget {
         SettingsGroup(
           title: S.of(context).pages_settings_appearance_experimental,
           children: [
-            SwitchListTile(
+            LiquidGlassSwitchListTile(
               title: Text(S.of(context).pages_settings_appearance_liquid_glass),
               subtitle: Text(
                 S.of(context).pages_settings_appearance_liquid_glass_desc,
               ),
               value: settingsProvider.enableLiquidGlass,
               onChanged: settingsProvider.setEnableLiquidGlass,
+            ),
+            LiquidGlassSwitchListTile(
+              title: Text(
+                S.of(context).pages_settings_appearance_music_player_mode,
+              ),
+              subtitle: Text(
+                S.of(context).pages_settings_appearance_music_player_mode_desc,
+              ),
+              value: settingsProvider.enableMusicPlayerMode,
+              onChanged: settingsProvider.setEnableMusicPlayerMode,
             ),
           ],
         ),
@@ -161,7 +173,7 @@ class AppearanceSettingsPage extends StatelessWidget {
 
   Widget _buildMonetColorItem(BuildContext context, SettingsProvider provider) {
     final bool isDisabled = provider.enableLiquidGlass;
-    return SwitchListTile(
+    return LiquidGlassSwitchListTile(
       title: Text(S.of(context).pages_settings_appearance_monet_color),
       subtitle: Text(
         isDisabled
@@ -174,17 +186,18 @@ class AppearanceSettingsPage extends StatelessWidget {
   }
 
   Widget _buildColorItem(BuildContext context, SettingsProvider provider) {
-    final bool overriddenByMonet = _isAndroid && provider.isMonetColorActive;
+    final bool monetActive =
+        _isAndroid && provider.isMonetColorActive && MonetColorService.isAvailable;
     final bool overriddenByGlass = provider.enableLiquidGlass;
-    final bool disabled = overriddenByMonet || overriddenByGlass;
-    final Color previewColor = overriddenByMonet
+    final bool disabled = monetActive || overriddenByGlass;
+    final Color previewColor = monetActive
         ? Theme.of(context).colorScheme.primary
         : provider.seedColor;
 
     return ListTile(
       enabled: !disabled,
       title: Text(S.of(context).pages_settings_appearance_theme_color),
-      subtitle: overriddenByMonet
+      subtitle: monetActive
           ? Text(S.of(context).pages_settings_appearance_monet_active)
           : (overriddenByGlass
                 ? Text(S.of(context).pages_settings_appearance_liquid_glass)
@@ -430,6 +443,9 @@ class _LibraryOrderDialog extends StatelessWidget {
                               title = S
                                   .of(context)
                                   .pages_settings_appearance_startup_page_library_order_collection;
+                              break;
+                            case PlaylistCategoryType.parts:
+                              title = S.of(context).common_parts;
                               break;
                             case PlaylistCategoryType.local:
                               title = S

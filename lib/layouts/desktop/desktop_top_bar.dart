@@ -35,15 +35,15 @@ class DesktopTopBar extends StatelessWidget {
     return Container(
       height: 62,
       padding: const EdgeInsets.symmetric(horizontal: 20),
-      decoration: BoxDecoration(
-        border: Border(
-          bottom: BorderSide(
-            color: isLiquidGlass
-                ? glass.borderColor.withValues(alpha: 0.5)
-                : colorScheme.outlineVariant.withValues(alpha: 0.25),
-          ),
-        ),
-      ),
+      decoration: isLiquidGlass
+          ? null
+          : BoxDecoration(
+              border: Border(
+                bottom: BorderSide(
+                  color: colorScheme.outlineVariant.withValues(alpha: 0.25),
+                ),
+              ),
+            ),
       child: Row(
         children: [
           Text(
@@ -146,63 +146,80 @@ class _UserPill extends StatelessWidget {
     final userInfo = authProvider.userInfo;
     final bool isLoggedIn = authProvider.isLoggedIn && userInfo != null;
 
+    final pillContent = Padding(
+      padding: const EdgeInsets.fromLTRB(6, 5, 12, 5),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          CircleAvatar(
+            radius: 14,
+            backgroundColor: colorScheme.primaryContainer,
+            backgroundImage: (isLoggedIn && userInfo.avatarUrl.isNotEmpty)
+                ? NetworkImage(userInfo.avatarUrl)
+                : null,
+            child: (!isLoggedIn || userInfo.avatarUrl.isEmpty)
+                ? Icon(
+                    Icons.person_outline,
+                    size: 16,
+                    color: colorScheme.onPrimaryContainer,
+                  )
+                : null,
+          ),
+          const SizedBox(width: 8),
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 120),
+            child: Text(
+              isLoggedIn
+                  ? userInfo.name
+                  : S.of(context).pages_library_category_login,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+
+    void onTap() {
+      if (isLoggedIn) {
+        showModalBottomSheet(
+          context: context,
+          isScrollControlled: true,
+          backgroundColor: Colors.transparent,
+          builder: (context) => SpaceSheet(mid: userInfo.mid),
+        );
+      } else {
+        showDialog(
+          context: context,
+          builder: (context) => const LoginDialog(),
+        );
+      }
+    }
+
+    if (AppTheme.isLiquidGlass(context)) {
+      return LiquidGlassContainer(
+        borderRadius: BorderRadius.circular(20),
+        blurSigma: 8.0,
+        refractionStrength: 18.0,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(20),
+          onTap: onTap,
+          child: pillContent,
+        ),
+      );
+    }
+
     return Material(
       color: colorScheme.surfaceContainerHighest.withValues(alpha: 0.6),
       borderRadius: BorderRadius.circular(20),
       child: InkWell(
         borderRadius: BorderRadius.circular(20),
-        onTap: () {
-          if (isLoggedIn) {
-            showModalBottomSheet(
-              context: context,
-              isScrollControlled: true,
-              backgroundColor: Colors.transparent,
-              builder: (context) => SpaceSheet(mid: userInfo.mid),
-            );
-          } else {
-            showDialog(
-              context: context,
-              builder: (context) => const LoginDialog(),
-            );
-          }
-        },
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(6, 5, 12, 5),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              CircleAvatar(
-                radius: 14,
-                backgroundColor: colorScheme.primaryContainer,
-                backgroundImage: (isLoggedIn && userInfo.avatarUrl.isNotEmpty)
-                    ? NetworkImage(userInfo.avatarUrl)
-                    : null,
-                child: (!isLoggedIn || userInfo.avatarUrl.isEmpty)
-                    ? Icon(
-                        Icons.person_outline,
-                        size: 16,
-                        color: colorScheme.onPrimaryContainer,
-                      )
-                    : null,
-              ),
-              const SizedBox(width: 8),
-              ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 120),
-                child: Text(
-                  isLoggedIn
-                      ? userInfo.name
-                      : S.of(context).pages_library_category_login,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
+        onTap: onTap,
+        child: pillContent,
       ),
     );
   }

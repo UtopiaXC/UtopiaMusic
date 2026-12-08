@@ -62,12 +62,13 @@ class MiniPlayer extends StatelessWidget {
           ? '${displaySong.coverUrl}@100w_100h.webp'
           : '';
       final bool isLiquidGlass = AppTheme.isLiquidGlass(context);
+      final bool isDark = Theme.of(context).brightness == Brightness.dark;
 
       final rowContent = Row(
         children: [
           IconButton(
             onPressed: onClose,
-            icon: const Icon(Icons.close, size: 20),
+            icon: Icon(isLiquidGlass ? Icons.close_rounded : Icons.close, size: 20),
             tooltip: S.of(context).common_close,
           ),
           Expanded(
@@ -180,22 +181,52 @@ class MiniPlayer extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 8),
-          Container(
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: colorScheme.primaryContainer,
-            ),
-            child: IconButton(
-              onPressed: onPlayPause,
-              icon: Icon(isPlaying ? Icons.pause : Icons.play_arrow),
-              color: colorScheme.onPrimaryContainer,
-            ),
-          ),
+          isLiquidGlass
+              ? Container(
+                  width: 40,
+                  height: 40,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: isDark
+                        ? Colors.white.withValues(alpha: 0.14)
+                        : Colors.white.withValues(alpha: 0.45),
+                    border: Border.all(
+                      color: Colors.white.withValues(
+                        alpha: isDark ? 0.24 : 0.75,
+                      ),
+                      width: 0.9,
+                    ),
+                  ),
+                  child: IconButton(
+                    padding: EdgeInsets.zero,
+                    onPressed: onPlayPause,
+                    icon: Icon(
+                      isPlaying
+                          ? Icons.pause_rounded
+                          : Icons.play_arrow_rounded,
+                      size: 26,
+                    ),
+                    color: colorScheme.onSurface,
+                  ),
+                )
+              : Container(
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: colorScheme.primaryContainer,
+                  ),
+                  child: IconButton(
+                    onPressed: onPlayPause,
+                    icon: Icon(isPlaying ? Icons.pause : Icons.play_arrow),
+                    color: colorScheme.onPrimaryContainer,
+                  ),
+                ),
           IconButton(
             onPressed: playerProvider.hasNext
                 ? () => playerProvider.playNext()
                 : null,
-            icon: const Icon(Icons.skip_next),
+            icon: Icon(
+              isLiquidGlass ? Icons.skip_next_rounded : Icons.skip_next,
+            ),
             color: playerProvider.hasNext
                 ? null
                 : Theme.of(context).disabledColor,
@@ -209,12 +240,12 @@ class MiniPlayer extends StatelessWidget {
           height: 64,
           margin: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
           borderRadius: BorderRadius.circular(32),
-          highContrastScrim: true,
-          refractionStrength: 24.0,
+          highContrastScrim: false,
+          refractionStrength: 22.0,
           bezelWidth: 20.0,
-          blurSigma: 14.0,
+          blurSigma: 4.0,
           chromaticAberration: 1.8,
-          highlightStrength: 0.82,
+          highlightStrength: 0.88,
           child: rowContent,
         );
       }

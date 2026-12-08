@@ -8,6 +8,7 @@ import 'package:utopia_music/providers/auth_provider.dart';
 import 'package:utopia_music/providers/library_provider.dart';
 import 'package:utopia_music/services/database_service.dart';
 import 'package:utopia_music/theme/app_theme.dart';
+import 'package:utopia_music/widgets/common/liquid_glass_switch.dart';
 import 'package:utopia_music/widgets/login/login_dialog.dart';
 import 'package:utopia_music/connection/user/user.dart';
 import 'package:utopia_music/generated/l10n.dart';
@@ -22,25 +23,26 @@ class MusicPage extends StatefulWidget {
 class _MusicPageState extends State<MusicPage> {
   late VoidCallback _authListener;
   final UserApi _userApi = UserApi();
+  AuthProvider? _authProvider;
 
   @override
   void initState() {
     super.initState();
     _authListener = () {
-      final authProvider = Provider.of<AuthProvider>(context, listen: false);
-      if (authProvider.isLoggedIn) {
+      if (!mounted) return;
+      final authProvider = _authProvider;
+      if (authProvider != null && authProvider.isLoggedIn) {
         Provider.of<LibraryProvider>(context, listen: false).refreshLibrary();
       }
     };
 
-    final authProvider = Provider.of<AuthProvider>(context, listen: false);
-    authProvider.addListener(_authListener);
+    _authProvider = Provider.of<AuthProvider>(context, listen: false);
+    _authProvider?.addListener(_authListener);
   }
 
   @override
   void dispose() {
-    final authProvider = Provider.of<AuthProvider>(context, listen: false);
-    authProvider.removeListener(_authListener);
+    _authProvider?.removeListener(_authListener);
     super.dispose();
   }
 
@@ -215,6 +217,9 @@ class _MusicPageState extends State<MusicPage> {
                   case PlaylistCategoryType.collections:
                     title = S.of(context).common_collection;
                     break;
+                  case PlaylistCategoryType.parts:
+                    title = S.of(context).common_parts;
+                    break;
                   case PlaylistCategoryType.local:
                     title = S.of(context).common_local_song_list;
                     break;
@@ -336,7 +341,7 @@ class _BilibiliPlaylistCreateSheetState
                           maxLines: 3,
                         ),
                         const SizedBox(height: 16),
-                        SwitchListTile(
+                        LiquidGlassSwitchListTile(
                           title: Text(S.of(context).common_public),
                           value: _isPublic,
                           onChanged: (value) {

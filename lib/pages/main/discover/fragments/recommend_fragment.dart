@@ -32,7 +32,7 @@ class _RecommendFragmentState extends State<RecommendFragment>
   bool _isLoading = true;
   bool _isLoadingMore = false;
   bool _hasError = false;
-  bool _hasCacheLoaded = false;
+  int? _lastRefreshAt;
 
   @override
   bool get wantKeepAlive => true;
@@ -56,34 +56,31 @@ class _RecommendFragmentState extends State<RecommendFragment>
       context,
       listen: false,
     );
-    if (discoverProvider.firstVisibleCategory ==
-        DiscoverCategoryType.recommend) {
-      final cached = await discoverProvider.loadFirstTabCache();
-      if (cached.isNotEmpty && mounted) {
-        final scrollPos = await discoverProvider.loadScrollPosition();
-        setState(() {
-          _songs = cached;
-          _isLoading = false;
-          _hasCacheLoaded = true;
+    final cached = await discoverProvider.loadFirstTabCache();
+    if (cached.isNotEmpty && mounted) {
+      final scrollPos = await discoverProvider.loadScrollPosition();
+      setState(() {
+        _songs = cached;
+        _isLoading = false;
+      });
+      if (scrollPos > 0) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (widget.scrollController.hasClients && mounted) {
+            widget.scrollController.jumpTo(scrollPos);
+          }
         });
-        if (scrollPos > 0) {
-          WidgetsBinding.instance.addPostFrameCallback((_) {
-            if (widget.scrollController.hasClients && mounted) {
-              widget.scrollController.jumpTo(scrollPos);
-            }
-          });
-        }
-        _refreshInBackground();
-        return;
       }
+      // Do not auto-refresh on launch so cached recommendations stay intact.
+      return;
     }
     await _loadData();
   }
 
   void _onScroll() {
-    if (widget.scrollController.hasClients &&
-        widget.scrollController.position.pixels >=
-            widget.scrollController.position.maxScrollExtent - 200 &&
+    if (!widget.scrollController.hasClients) return;
+    final position = widget.scrollController.position;
+    if (position.maxScrollExtent > 0 &&
+        position.pixels >= position.maxScrollExtent - 200 &&
         !_isLoadingMore &&
         !_isLoading &&
         !_hasError) {
@@ -92,40 +89,21 @@ class _RecommendFragmentState extends State<RecommendFragment>
   }
 
   Future<void> _saveScrollPosition() async {
+    if (!mounted || !widget.scrollController.hasClients) return;
     final discoverProvider = Provider.of<DiscoverProvider>(
       context,
       listen: false,
     );
-    if (discoverProvider.firstVisibleCategory ==
-            DiscoverCategoryType.recommend &&
-        widget.scrollController.hasClients) {
-      await discoverProvider.saveScrollPosition(widget.scrollController.offset);
-    }
+    await discoverProvider.saveScrollPosition(widget.scrollController.offset);
   }
 
   Future<void> _saveToCache() async {
+    if (!mounted) return;
     final discoverProvider = Provider.of<DiscoverProvider>(
       context,
       listen: false,
     );
-    if (discoverProvider.firstVisibleCategory ==
-        DiscoverCategoryType.recommend) {
-      await discoverProvider.saveFirstTabCache(_songs);
-    }
-  }
-
-  Future<void> _refreshInBackground() async {
-    try {
-      final songs = await _videoApi.getRecommentVideos(context);
-      if (mounted && songs.isNotEmpty) {
-        setState(() {
-          _songs = songs;
-        });
-        await _saveToCache();
-      }
-    } catch (e) {
-      Log.w(_tag, "Fail to get recomment videos, $e");
-    }
+    await discoverProvider.saveFirstTabCache(_songs);
   }
 
   Future<void> _loadData() async {
@@ -138,6 +116,7 @@ class _RecommendFragmentState extends State<RecommendFragment>
       if (mounted) {
         setState(() {
           _songs = songs;
+          _lastRefreshAt = null;
           _isLoading = false;
           if (_songs.isEmpty) {
             _hasError = true;
@@ -164,11 +143,14 @@ class _RecommendFragmentState extends State<RecommendFragment>
     try {
       final newSongs = await _videoApi.getRecommentVideos(context);
       if (mounted) {
+        final existingBvids = _songs.map((s) => s.bvid).toSet();
+        final uniqueNew = newSongs
+            .where((s) => !existingBvids.contains(s.bvid))
+            .toList();
         setState(() {
-          _songs.addAll(newSongs);
+          _songs.addAll(uniqueNew);
           _isLoadingMore = false;
         });
-        // Update cache with new data
         await _saveToCache();
       }
     } catch (e) {
@@ -181,7 +163,110 @@ class _RecommendFragmentState extends State<RecommendFragment>
   }
 
   Future<void> _onRefresh() async {
-    await _loadData();
+    try {
+      final newSongs = await _videoApi.getRecommentVideos(context);
+      if (!mounted) return;
+      if (newSongs.isEmpty) {
+        if (_songs.isEmpty) {
+          setState(() {
+            _isLoading = false;
+            _hasError = true;
+          });
+        }
+        return;
+      }
+
+      if (_songs.isEmpty) {
+        setState(() {
+          _songs = newSongs;
+          _lastRefreshAt = null;
+          _isLoading = false;
+          _hasError = false;
+        });
+      } else {
+        final newBvids = newSongs.map((s) => s.bvid).toSet();
+        final remainingOld = _songs
+            .where((s) => !newBvids.contains(s.bvid))
+            .toList();
+        final retainedOld = (newSongs.length + remainingOld.length > 200)
+            ? remainingOld.take(60).toList()
+            : remainingOld;
+        setState(() {
+          _songs = [...newSongs, ...retainedOld];
+          _lastRefreshAt = retainedOld.isNotEmpty ? newSongs.length : null;
+          _isLoading = false;
+          _hasError = false;
+        });
+      }
+      await _saveToCache();
+    } catch (e) {
+      Log.w(_tag, "Fail to refresh recommend videos, $e");
+      if (mounted && _songs.isEmpty) {
+        setState(() {
+          _isLoading = false;
+          _hasError = true;
+        });
+      }
+    }
+  }
+
+  Future<void> _scrollToTopAndRefresh() async {
+    if (widget.scrollController.hasClients) {
+      await widget.scrollController.animateTo(
+        0,
+        duration: const Duration(milliseconds: 300),
+        curve: Curves.easeOutCubic,
+      );
+    }
+    if (widget.refreshIndicatorKey.currentState != null) {
+      await widget.refreshIndicatorKey.currentState!.show();
+    } else {
+      await _onRefresh();
+    }
+  }
+
+  Widget _buildLastRefreshDivider(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    final isZh = Localizations.localeOf(context).languageCode == 'zh';
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      child: Card(
+        elevation: 0,
+        color: colorScheme.secondaryContainer.withValues(alpha: 0.6),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(12),
+          side: BorderSide(
+            color: colorScheme.outlineVariant.withValues(alpha: 0.4),
+          ),
+        ),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(12),
+          onTap: _scrollToTopAndRefresh,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(
+                  Icons.refresh_rounded,
+                  size: 18,
+                  color: colorScheme.onSecondaryContainer,
+                ),
+                const SizedBox(width: 8),
+                Text(
+                  isZh ? '上次看到这里，点击刷新' : 'Last read here, tap to refresh',
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w500,
+                    color: colorScheme.onSecondaryContainer,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
   }
 
   @override
@@ -215,23 +300,31 @@ class _RecommendFragmentState extends State<RecommendFragment>
       );
     }
 
-    return RefreshIndicator(
-      key: widget.refreshIndicatorKey,
-      onRefresh: _onRefresh,
-      child: SongList(
-        songs: _songs,
-        scrollController: widget.scrollController,
-        isLoading: _isLoading,
-        isLoadingMore: _isLoadingMore,
-        followGlobalStyle: true,
-        useCardStyle: true,
-        emptyWidget: ListView(
-          controller: widget.scrollController,
-          physics: const AlwaysScrollableScrollPhysics(),
-          children: [
-            const SizedBox(height: 200),
-            Center(child: Text(S.of(context).common_no_data)),
-          ],
+    return NotificationListener<ScrollEndNotification>(
+      onNotification: (notification) {
+        _saveScrollPosition();
+        return false;
+      },
+      child: RefreshIndicator(
+        key: widget.refreshIndicatorKey,
+        onRefresh: _onRefresh,
+        child: SongList(
+          songs: _songs,
+          scrollController: widget.scrollController,
+          isLoading: _isLoading,
+          isLoadingMore: _isLoadingMore,
+          followGlobalStyle: true,
+          useCardStyle: true,
+          dividerIndex: _lastRefreshAt,
+          dividerWidget: _buildLastRefreshDivider(context),
+          emptyWidget: ListView(
+            controller: widget.scrollController,
+            physics: const AlwaysScrollableScrollPhysics(),
+            children: [
+              const SizedBox(height: 200),
+              Center(child: Text(S.of(context).common_no_data)),
+            ],
+          ),
         ),
       ),
     );

@@ -1,4 +1,7 @@
 import 'dart:async';
+import 'dart:ffi';
+import 'dart:io';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:utopia_music/app.dart';
@@ -20,6 +23,23 @@ import 'package:utopia_music/services/audio/background_playback_service.dart';
 
 final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
 Timer? _wbiRefreshTimer;
+
+/// Resolves the canonical `Mpv.framework` binary path on macOS so `media_kit`
+/// reuses the image already loaded by dyld instead of opening a duplicate copy.
+String? _resolveMacOsLibMpvPath() {
+  if (kIsWeb || !Platform.isMacOS) return null;
+  final candidates = <String>[
+    '@rpath/Mpv.framework/Versions/A/Mpv',
+    '${File(Platform.resolvedExecutable).parent.parent.path}/Frameworks/Mpv.framework/Versions/A/Mpv',
+  ];
+  for (final candidate in candidates) {
+    try {
+      DynamicLibrary.open(candidate);
+      return candidate;
+    } catch (_) {}
+  }
+  return null;
+}
 
 void main() async {
   Log.i("Starting UtopiaMusic APP");
@@ -46,6 +66,7 @@ void main() async {
     android: false,
     iOS: true,
     macOS: true,
+    libmpv: _resolveMacOsLibMpvPath(),
   );
 
   await BackgroundPlaybackService().init();

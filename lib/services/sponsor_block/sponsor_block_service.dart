@@ -25,7 +25,7 @@ class SponsorBlockService {
 
   SponsorBlockService._internal();
 
-  static const String defaultServer = 'https://www.bsbsb.top';
+  static const String defaultServer = 'https://bsb.prts.cc';
 
   String _api(String server, String path) {
     String trimmed = server.trim();

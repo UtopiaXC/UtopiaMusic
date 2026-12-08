@@ -166,6 +166,9 @@ class LiveAudioService implements LiveAudioServiceProtocol {
     } catch (e) {
       if (isCancelled?.call() == true) return false;
       Log.w(_tag, 'Failed to open live stream url ($label): $e');
+      try {
+        await player.stop();
+      } catch (_) {}
       return false;
     }
   }

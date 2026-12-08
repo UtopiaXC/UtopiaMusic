@@ -6,8 +6,10 @@ import 'package:utopia_music/models/sponsor_block/segment_type.dart';
 import 'package:utopia_music/models/sponsor_block/skip_type.dart';
 import 'package:utopia_music/pages/sponsor_block/slide_color_picker.dart';
 import 'package:utopia_music/providers/sponsor_block_provider.dart';
+import 'package:utopia_music/services/sponsor_block/sponsor_block_service.dart';
 import 'package:utopia_music/theme/app_theme.dart';
 import 'package:utopia_music/widgets/common/liquid_glass_container.dart';
+import 'package:utopia_music/widgets/common/liquid_glass_switch.dart';
 
 class SponsorBlockPage extends StatefulWidget {
   const SponsorBlockPage({super.key});
@@ -131,7 +133,7 @@ class _SponsorBlockPageState extends State<SponsorBlockPage> {
           autofocus: true,
           keyboardType: TextInputType.url,
           decoration: const InputDecoration(
-            hintText: 'https://www.bsbsb.top',
+            hintText: SponsorBlockService.defaultServer,
           ),
         ),
         actions: [
@@ -311,14 +313,14 @@ class _SponsorBlockPageState extends State<SponsorBlockPage> {
                 onTap: () => _showLimitDialog(context, provider),
               ),
               const Divider(height: 1),
-              SwitchListTile(
+              LiquidGlassSwitchListTile(
                 title: const Text('显示跳过提示'),
                 subtitle: const Text('执行自动跳过时在界面弹出通知提示'),
                 value: provider.blockToast,
                 onChanged: provider.setBlockToast,
               ),
               const Divider(height: 1),
-              SwitchListTile(
+              LiquidGlassSwitchListTile(
                 title: const Text('跳过次数统计跟踪'),
                 subtitle: const Text(
                   '此功能追踪您跳过了哪些片段，向服务器发送跳过统计，帮助社区了解片段被多少人使用。',

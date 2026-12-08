@@ -435,14 +435,14 @@ void main() {
       expect(sliders.every((s) => s.onChanged == null), isTrue);
       final nextBtns = tester
           .widgetList<IconButton>(
-            find.widgetWithIcon(IconButton, Icons.skip_next),
+            find.widgetWithIcon(IconButton, Icons.skip_next_rounded),
           )
           .toList();
       expect(nextBtns, isNotEmpty);
       expect(nextBtns.every((b) => b.onPressed == null), isTrue);
       final prevBtns = tester
           .widgetList<IconButton>(
-            find.widgetWithIcon(IconButton, Icons.skip_previous),
+            find.widgetWithIcon(IconButton, Icons.skip_previous_rounded),
           )
           .toList();
       expect(prevBtns, isNotEmpty);

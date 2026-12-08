@@ -275,14 +275,216 @@ class VideoApi {
     return {'code': -1, 'message': 'Unknown error'};
   }
 
+  /// Fetches Bilibili hot music comprehensive ranking (from `wood3n/biu`).
+  Future<List<Song>> getHotMusicRank(
+    BuildContext context, {
+    int pn = 1,
+    int ps = 20,
+  }) async {
+    try {
+      final data = await Request().get(
+        Api.urlMusicComprehensiveRank,
+        baseUrl: Api.urlBase,
+        params: {'pn': pn, 'ps': ps, 'web_location': '333.1351'},
+      );
+
+      if (data != null && data is Map && data['code'] == 0) {
+        final List<dynamic> list = data['data']?['list'] ?? [];
+        final songs = <Song>[];
+        for (final item in list) {
+          if (item is! Map) continue;
+          final archive = item['related_archive'];
+          final String archiveBvid = (archive?['bvid'] ?? '').toString();
+          final String topBvid = (item['bvid'] ?? '').toString();
+          final String bvid = archiveBvid.isNotEmpty ? archiveBvid : topBvid;
+          if (bvid.isEmpty) continue;
+
+          final rawAid = archive?['aid'] ?? item['aid'];
+          final int aid = rawAid is int
+              ? rawAid
+              : (int.tryParse(rawAid?.toString() ?? '') ?? 0);
+          final dynamic rawCid = (archiveBvid.isNotEmpty &&
+                  archiveBvid != topBvid)
+              ? (archive?['cid'])
+              : (archive?['cid'] ?? item['cid']);
+          int cid = rawCid is int
+              ? rawCid
+              : (int.tryParse(rawCid?.toString() ?? '') ?? 0);
+          // Bilibili's centralization rank API sometimes populates related_archive.cid
+          // with aid instead of the real video cid; reset to 0 so fetchCid resolves it.
+          if (cid != 0 && cid == aid) {
+            cid = 0;
+          }
+
+          String cover =
+              (archive?['cover'] ?? item['cover'] ?? '').toString();
+          if (cover.startsWith('http://')) {
+            cover = cover.replaceFirst('http://', 'https://');
+          }
+
+          final String rawTitle =
+              (archive?['title'] ?? item['music_title'] ?? '').toString();
+          final String rawAuthor =
+              (archive?['username'] ?? item['author'] ?? '').toString();
+
+          songs.add(
+            Song(
+              title: _unescape.convert(
+                rawTitle.isNotEmpty ? rawTitle : S.of(context).common_no_title,
+              ),
+              artist: _unescape.convert(
+                rawAuthor.isNotEmpty ? rawAuthor : S.of(context).common_unknown,
+              ),
+              coverUrl: cover,
+              lyrics: S.of(context).common_no_lyrics,
+              colorValue: 0xFFE53935,
+              bvid: bvid,
+              cid: cid,
+              durationSeconds: _parseCount(archive?['duration']),
+              viewCount: _parseCount(archive?['vv_count']),
+            ),
+          );
+        }
+        return songs;
+      }
+    } catch (e) {
+      Log.w(_tag, 'Error fetching hot music rank: $e');
+    }
+    return [];
+  }
+
+  /// Fetches new music banner + new music release list (from `wood3n/biu`).
+  Future<List<Song>> getNewMusic(BuildContext context) async {
+    try {
+      final results = await Future.wait([
+        Request().get(
+          Api.urlNewMusicBanner,
+          baseUrl: Api.urlBase,
+          params: {'web_location': '333.1351'},
+        ),
+        Request().get(
+          Api.urlNewMusic,
+          baseUrl: Api.urlBase,
+          params: {'plat': 2, 'web_location': '333.1351'},
+        ),
+      ]);
+
+      final List<dynamic> bannerList =
+          (results[0] is Map && results[0]['code'] == 0)
+              ? (results[0]['data']?['list'] ?? [])
+              : const [];
+      final List<dynamic> musicList =
+          (results[1] is Map && results[1]['code'] == 0)
+              ? (results[1]['data']?['list'] ?? [])
+              : const [];
+
+      final seenBvids = <String>{};
+      final songs = <Song>[];
+
+      void appendRaw(dynamic item, {required bool isBanner}) {
+        if (item is! Map) return;
+        final String bvid = item['bvid']?.toString() ?? '';
+        if (bvid.isEmpty || !seenBvids.add(bvid)) return;
+
+        final rawAid = item['aid'];
+        final int aid = rawAid is int
+            ? rawAid
+            : (int.tryParse(rawAid?.toString() ?? '') ?? 0);
+        final rawCid = item['cid'];
+        int cid = rawCid is int
+            ? rawCid
+            : (int.tryParse(rawCid?.toString() ?? '') ?? 0);
+        if (cid != 0 && cid == aid) {
+          cid = 0;
+        }
+
+        String cover = item['cover']?.toString() ?? '';
+        if (cover.startsWith('http://')) {
+          cover = cover.replaceFirst('http://', 'https://');
+        }
+
+        final String rawTitle = isBanner
+            ? (item['archive_title'] ?? item['music_title'] ?? '').toString()
+            : (item['music_title'] ?? item['archive_title'] ?? '').toString();
+        final String rawAuthor = item['author']?.toString() ?? '';
+
+        songs.add(
+          Song(
+            title: _unescape.convert(
+              rawTitle.isNotEmpty ? rawTitle : S.of(context).common_no_title,
+            ),
+            artist: _unescape.convert(
+              rawAuthor.isNotEmpty ? rawAuthor : S.of(context).common_unknown,
+            ),
+            coverUrl: cover,
+            lyrics: S.of(context).common_no_lyrics,
+            colorValue: 0xFF1E88E5,
+            bvid: bvid,
+            cid: cid,
+            viewCount: _parseCount(item['total_vv']),
+          ),
+        );
+      }
+
+      for (final b in bannerList) {
+        appendRaw(b, isBanner: true);
+      }
+      for (final m in musicList) {
+        appendRaw(m, isBanner: false);
+      }
+      return songs;
+    } catch (e) {
+      Log.w(_tag, 'Error fetching new music: $e');
+      return [];
+    }
+  }
+
+  /// Fetches region feed recommendations (e.g. `fromRegion: 1003` for Music,
+  /// `1007` for Kichiku) as implemented in `wood3n/biu`.
+  Future<List<Song>> getRegionFeedRcmd(
+    BuildContext context, {
+    required int fromRegion,
+    int displayId = 1,
+    int requestCnt = 15,
+  }) async {
+    try {
+      final data = await Request().get(
+        Api.urlRegionFeedRcmd,
+        baseUrl: Api.urlBase,
+        params: {
+          'display_id': displayId,
+          'request_cnt': requestCnt,
+          'from_region': fromRegion,
+          'device': 'web',
+          'plat': 30,
+          'web_location': '333.40138',
+        },
+        useWbi: true,
+      );
+
+      if (data != null && data is Map && data['code'] == 0) {
+        final List<dynamic> archives = data['data']?['archives'] ?? [];
+        return archives
+            .where((item) => item is Map && (item['bvid']?.toString().isNotEmpty ?? false))
+            .map((item) => _mapToSong(context, item))
+            .toList();
+      }
+    } catch (e) {
+      Log.w(_tag, 'Error fetching region feed rcmd ($fromRegion): $e');
+    }
+    return [];
+  }
+
   Song _mapToSong(BuildContext context, dynamic item) {
     String artist = S.of(context).common_unknown;
-    if (item['owner'] != null) {
-      artist = item['owner']['name'];
+    if (item['owner'] is Map) {
+      artist = item['owner']['name']?.toString() ?? artist;
+    } else if (item['author'] is Map) {
+      artist = item['author']['name']?.toString() ?? artist;
     } else if (item['author'] != null) {
-      artist = item['author'];
-    } else if (item['upper'] != null) {
-      artist = item['upper']['name'];
+      artist = item['author'].toString();
+    } else if (item['upper'] is Map) {
+      artist = item['upper']['name']?.toString() ?? artist;
     }
 
     String cover = item['pic'] ?? item['cover'] ?? '';

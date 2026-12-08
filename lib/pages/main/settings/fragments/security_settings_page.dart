@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:utopia_music/pages/main/settings/widgets/settings_widgets.dart';
 import 'package:utopia_music/providers/security_provider.dart';
+import 'package:utopia_music/widgets/common/liquid_glass_switch.dart';
 import 'package:utopia_music/generated/l10n.dart';
 
 class SecuritySettingsPage extends StatelessWidget {
@@ -25,7 +26,7 @@ class SecuritySettingsPage extends StatelessWidget {
           SettingsGroup(
             title: S.of(context).pages_settings_tag_security_lock,
             children: [
-              SwitchListTile(
+              LiquidGlassSwitchListTile(
                 title: Text(
                   S.of(context).pages_settings_tag_security_biometrics,
                 ),
@@ -43,7 +44,7 @@ class SecuritySettingsPage extends StatelessWidget {
                         securityProvider.setBiometricEnabled(value);
                       },
               ),
-              SwitchListTile(
+              LiquidGlassSwitchListTile(
                 title: Text(
                   S.of(context).pages_settings_tag_security_hide_in_task,
                 ),

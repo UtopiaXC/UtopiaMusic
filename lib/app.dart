@@ -1,5 +1,4 @@
 import 'dart:io';
-import 'package:dynamic_color/dynamic_color.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart';
 import 'package:utopia_music/utils/log.dart';
@@ -11,6 +10,7 @@ import 'package:utopia_music/main.dart';
 import 'package:utopia_music/providers/settings_provider.dart';
 import 'package:utopia_music/providers/security_provider.dart';
 import 'package:utopia_music/theme/app_theme.dart';
+import 'package:utopia_music/theme/monet_color_service.dart';
 import 'package:utopia_music/utils/font_utils.dart';
 import 'package:utopia_music/pages/main/lock_screen.dart';
 
@@ -25,11 +25,32 @@ class UtopiaMusicApp extends StatefulWidget {
 
 class _UtopiaMusicAppState extends State<UtopiaMusicApp>
     with WidgetsBindingObserver {
+  ColorScheme? _lightDynamic;
+  ColorScheme? _darkDynamic;
+
   @override
   void initState() {
     Log.v(_tag, "initState");
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    _refreshMonetSchemes();
+  }
+
+  Future<void> _refreshMonetSchemes() async {
+    if (kIsWeb || !Platform.isAndroid) return;
+    final schemes = await MonetColorService.loadSchemes();
+    if (!mounted) return;
+    if (schemes != null) {
+      setState(() {
+        _lightDynamic = schemes.light;
+        _darkDynamic = schemes.dark;
+      });
+    } else if (_lightDynamic != null || _darkDynamic != null) {
+      setState(() {
+        _lightDynamic = null;
+        _darkDynamic = null;
+      });
+    }
   }
 
   @override
@@ -50,21 +71,7 @@ class _UtopiaMusicAppState extends State<UtopiaMusicApp>
       securityProvider.setAppPaused();
     } else if (state == AppLifecycleState.resumed) {
       securityProvider.setAppResumed();
-      if (Platform.isIOS) {
-        // // Try reload audio source if not playing on iOS
-        // final audioService = AudioPlayerService();
-        // final player = audioService.player;
-        // final currentPos = player.position;
-        // final duration = player.duration;
-        //
-        // if (!player.playing &&
-        //     currentPos > Duration.zero &&
-        //     duration != null &&
-        //     duration > Duration.zero) {
-        //   Log.v(_tag, "iOS resume: reloading audio source at $currentPos");
-        //   audioService.reloadAudioSource();
-        // }
-      }
+      _refreshMonetSchemes();
     } else if (state == AppLifecycleState.detached) {}
   }
 
@@ -76,41 +83,37 @@ class _UtopiaMusicAppState extends State<UtopiaMusicApp>
     final bool useAndroidMonet =
         !kIsWeb && Platform.isAndroid && settingsProvider.isMonetColorActive;
 
-    return DynamicColorBuilder(
-      builder: (ColorScheme? lightDynamic, ColorScheme? darkDynamic) {
-        return MaterialApp(
-          navigatorKey: navigatorKey,
-          title: 'Utopia Music',
-          locale: settingsProvider.locale,
-          supportedLocales: const [Locale('en'), Locale('zh')],
-          localizationsDelegates: [
-            S.delegate,
-            GlobalMaterialLocalizations.delegate,
-            GlobalWidgetsLocalizations.delegate,
-            GlobalCupertinoLocalizations.delegate,
-          ],
-          theme: AppTheme.buildTheme(
-            brightness: Brightness.light,
-            seedColor: settingsProvider.seedColor,
-            enableLiquidGlass: settingsProvider.enableLiquidGlass,
-            dynamicScheme: useAndroidMonet ? lightDynamic : null,
-            fontFamily: _getMainFontFamily(),
-            fontFamilyFallback: FontUtils.systemFontFamilyFallback,
-          ),
-          darkTheme: AppTheme.buildTheme(
-            brightness: Brightness.dark,
-            seedColor: settingsProvider.seedColor,
-            enableLiquidGlass: settingsProvider.enableLiquidGlass,
-            dynamicScheme: useAndroidMonet ? darkDynamic : null,
-            fontFamily: _getMainFontFamily(),
-            fontFamilyFallback: FontUtils.systemFontFamilyFallback,
-          ),
-          themeMode: settingsProvider.themeMode,
-          home: securityProvider.isLocked
-              ? const LockScreen()
-              : const MainLayout(),
-        );
-      },
+    return MaterialApp(
+      navigatorKey: navigatorKey,
+      title: 'Utopia Music',
+      locale: settingsProvider.locale,
+      supportedLocales: const [Locale('en'), Locale('zh')],
+      localizationsDelegates: [
+        S.delegate,
+        GlobalMaterialLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+      ],
+      theme: AppTheme.buildTheme(
+        brightness: Brightness.light,
+        seedColor: settingsProvider.seedColor,
+        enableLiquidGlass: settingsProvider.enableLiquidGlass,
+        dynamicScheme: useAndroidMonet ? _lightDynamic : null,
+        fontFamily: _getMainFontFamily(),
+        fontFamilyFallback: FontUtils.systemFontFamilyFallback,
+      ),
+      darkTheme: AppTheme.buildTheme(
+        brightness: Brightness.dark,
+        seedColor: settingsProvider.seedColor,
+        enableLiquidGlass: settingsProvider.enableLiquidGlass,
+        dynamicScheme: useAndroidMonet ? _darkDynamic : null,
+        fontFamily: _getMainFontFamily(),
+        fontFamilyFallback: FontUtils.systemFontFamilyFallback,
+      ),
+      themeMode: settingsProvider.themeMode,
+      home: securityProvider.isLocked
+          ? const LockScreen()
+          : const MainLayout(),
     );
   }
 

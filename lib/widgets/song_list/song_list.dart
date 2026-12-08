@@ -20,6 +20,8 @@ class SongList extends StatelessWidget {
   final bool showFooter;
   final ScrollPhysics? physics;
   final VoidCallback? onLoadMore;
+  final int? dividerIndex;
+  final Widget? dividerWidget;
 
   const SongList({
     super.key,
@@ -38,6 +40,8 @@ class SongList extends StatelessWidget {
     this.showFooter = true,
     this.physics,
     this.onLoadMore,
+    this.dividerIndex,
+    this.dividerWidget,
   });
 
   Widget _buildFooter(BuildContext context) {
@@ -56,14 +60,13 @@ class SongList extends StatelessWidget {
       );
     }
     if (hasMore && onLoadMore != null) {
-      Future.microtask(onLoadMore!);
+      final isZh = Localizations.localeOf(context).languageCode == 'zh';
       return Container(
         height: 60,
         alignment: Alignment.center,
-        child: const SizedBox(
-          width: 24,
-          height: 24,
-          child: CircularProgressIndicator(strokeWidth: 2.5),
+        child: TextButton(
+          onPressed: onLoadMore,
+          child: Text(isZh ? '加载更多' : 'Load More'),
         ),
       );
     }
@@ -119,6 +122,12 @@ class SongList extends StatelessWidget {
         final width = constraints.maxWidth;
         final footer = _buildFooter(context);
 
+        final bool hasDivider =
+            dividerIndex != null &&
+            dividerWidget != null &&
+            dividerIndex! > 0 &&
+            dividerIndex! < songs.length;
+
         Widget scrollChild;
         if (effectiveStyle == SongListStyle.cardGrid) {
           final int columns = width < 600
@@ -130,25 +139,50 @@ class SongList extends StatelessWidget {
               (width - horizontalPadding * 2 - crossSpacing * (columns - 1)) /
               columns;
           final double mainAxisExtent = (itemWidth / 1.6) + 118;
+          final gridDelegate = SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: columns,
+            crossAxisSpacing: crossSpacing,
+            mainAxisSpacing: 10,
+            mainAxisExtent: mainAxisExtent,
+          );
 
           scrollChild = CustomScrollView(
             controller: scrollController,
             physics: physics ?? const AlwaysScrollableScrollPhysics(),
             slivers: [
-              SliverPadding(
-                padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
-                sliver: SliverGrid(
-                  gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                    crossAxisCount: columns,
-                    crossAxisSpacing: crossSpacing,
-                    mainAxisSpacing: 10,
-                    mainAxisExtent: mainAxisExtent,
+              if (hasDivider) ...[
+                SliverPadding(
+                  padding: const EdgeInsets.fromLTRB(12, 10, 12, 6),
+                  sliver: SliverGrid(
+                    gridDelegate: gridDelegate,
+                    delegate: SliverChildBuilderDelegate((context, index) {
+                      return _buildItem(songs[index], effectiveStyle);
+                    }, childCount: dividerIndex!),
                   ),
-                  delegate: SliverChildBuilderDelegate((context, index) {
-                    return _buildItem(songs[index], effectiveStyle);
-                  }, childCount: songs.length),
                 ),
-              ),
+                SliverToBoxAdapter(child: dividerWidget!),
+                SliverPadding(
+                  padding: const EdgeInsets.fromLTRB(12, 6, 12, 10),
+                  sliver: SliverGrid(
+                    gridDelegate: gridDelegate,
+                    delegate: SliverChildBuilderDelegate((context, index) {
+                      return _buildItem(
+                        songs[dividerIndex! + index],
+                        effectiveStyle,
+                      );
+                    }, childCount: songs.length - dividerIndex!),
+                  ),
+                ),
+              ] else
+                SliverPadding(
+                  padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+                  sliver: SliverGrid(
+                    gridDelegate: gridDelegate,
+                    delegate: SliverChildBuilderDelegate((context, index) {
+                      return _buildItem(songs[index], effectiveStyle);
+                    }, childCount: songs.length),
+                  ),
+                ),
               SliverToBoxAdapter(
                 child: Padding(
                   padding: const EdgeInsets.only(bottom: 96),
@@ -158,24 +192,50 @@ class SongList extends StatelessWidget {
             ],
           );
         } else if (effectiveStyle == SongListStyle.cardList && width >= 700) {
+          const gridDelegate = SliverGridDelegateWithMaxCrossAxisExtent(
+            maxCrossAxisExtent: 420,
+            mainAxisExtent: 92,
+            crossAxisSpacing: 12,
+            mainAxisSpacing: 10,
+          );
+
           scrollChild = CustomScrollView(
             controller: scrollController,
             physics: physics ?? const AlwaysScrollableScrollPhysics(),
             slivers: [
-              SliverPadding(
-                padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
-                sliver: SliverGrid(
-                  gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-                    maxCrossAxisExtent: 420,
-                    mainAxisExtent: 92,
-                    crossAxisSpacing: 12,
-                    mainAxisSpacing: 10,
+              if (hasDivider) ...[
+                SliverPadding(
+                  padding: const EdgeInsets.fromLTRB(20, 12, 20, 6),
+                  sliver: SliverGrid(
+                    gridDelegate: gridDelegate,
+                    delegate: SliverChildBuilderDelegate((context, index) {
+                      return _buildItem(songs[index], effectiveStyle);
+                    }, childCount: dividerIndex!),
                   ),
-                  delegate: SliverChildBuilderDelegate((context, index) {
-                    return _buildItem(songs[index], effectiveStyle);
-                  }, childCount: songs.length),
                 ),
-              ),
+                SliverToBoxAdapter(child: dividerWidget!),
+                SliverPadding(
+                  padding: const EdgeInsets.fromLTRB(20, 6, 20, 12),
+                  sliver: SliverGrid(
+                    gridDelegate: gridDelegate,
+                    delegate: SliverChildBuilderDelegate((context, index) {
+                      return _buildItem(
+                        songs[dividerIndex! + index],
+                        effectiveStyle,
+                      );
+                    }, childCount: songs.length - dividerIndex!),
+                  ),
+                ),
+              ] else
+                SliverPadding(
+                  padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
+                  sliver: SliverGrid(
+                    gridDelegate: gridDelegate,
+                    delegate: SliverChildBuilderDelegate((context, index) {
+                      return _buildItem(songs[index], effectiveStyle);
+                    }, childCount: songs.length),
+                  ),
+                ),
               SliverToBoxAdapter(
                 child: Padding(
                   padding: const EdgeInsets.only(bottom: 96),
@@ -189,19 +249,30 @@ class SongList extends StatelessWidget {
           scrollChild = ListView.separated(
             controller: scrollController,
             physics: physics ?? const AlwaysScrollableScrollPhysics(),
-            itemCount: songs.length + 1,
+            itemCount: songs.length + 1 + (hasDivider ? 1 : 0),
             padding: EdgeInsets.only(
               bottom: 120,
               top: isCard ? 4 : 8,
             ),
-            separatorBuilder: (context, index) => isCard
-                ? const SizedBox.shrink()
-                : const Divider(height: 1, indent: 72),
+            separatorBuilder: (context, index) {
+              if (isCard) return const SizedBox.shrink();
+              if (hasDivider &&
+                  (index == dividerIndex! || index == dividerIndex! - 1)) {
+                return const SizedBox.shrink();
+              }
+              return const Divider(height: 1, indent: 72);
+            },
             itemBuilder: (context, index) {
-              if (index == songs.length) {
+              if (hasDivider && index == dividerIndex!) {
+                return dividerWidget!;
+              }
+              final songIndex = (hasDivider && index > dividerIndex!)
+                  ? index - 1
+                  : index;
+              if (songIndex == songs.length) {
                 return footer;
               }
-              return _buildItem(songs[index], effectiveStyle);
+              return _buildItem(songs[songIndex], effectiveStyle);
             },
           );
         }

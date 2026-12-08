@@ -129,7 +129,7 @@ class DiscoverProvider extends ChangeNotifier {
   Future<void> saveFirstTabCache(List<Song> songs) async {
     try {
       final jsonList = songs
-          .take(30)
+          .take(60)
           .map(
             (s) => {
               'title': s.title,
@@ -140,12 +140,16 @@ class DiscoverProvider extends ChangeNotifier {
               'bvid': s.bvid,
               'cid': s.cid,
               'colorValue': s.colorValue,
+              'durationSeconds': s.durationSeconds,
+              'viewCount': s.viewCount,
+              'danmakuCount': s.danmakuCount,
+              'isFollowed': s.isFollowed,
             },
           )
           .toList();
       final jsonStr = json.encode(jsonList);
       await _db.saveListCache(_cacheKey, jsonStr);
-      Log.v(_tag, 'Saved first tab cache: ${songs.length} songs (max 30)');
+      Log.v(_tag, 'Saved first tab cache: ${songs.length} songs (max 60)');
     } catch (e) {
       Log.w(_tag, 'Failed to save first tab cache: $e');
     }
@@ -168,6 +172,10 @@ class DiscoverProvider extends ChangeNotifier {
               bvid: item['bvid'] ?? '',
               cid: item['cid'] ?? 0,
               colorValue: item['colorValue'] ?? 0,
+              durationSeconds: item['durationSeconds'],
+              viewCount: item['viewCount'],
+              danmakuCount: item['danmakuCount'],
+              isFollowed: item['isFollowed'] ?? false,
             ),
           )
           .toList();

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:liquid_glass_renderer/liquid_glass_renderer.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:utopia_music/generated/l10n.dart';
@@ -213,16 +214,16 @@ void main() {
       expect(
         find.descendant(
           of: find.byType(DesktopPlaylistDrawer),
-          matching: find.byType(BackdropFilter),
+          matching: find.byType(LiquidGlass),
         ),
         findsOneWidget,
       );
       expect(
         find.descendant(
           of: find.byType(DesktopPlayerBar),
-          matching: find.byType(BackdropFilter),
+          matching: find.byType(LiquidGlass),
         ),
-        findsOneWidget,
+        findsAtLeastNWidgets(1),
       );
 
       final drawerGlass = tester.widget<LiquidGlassContainer>(
@@ -235,10 +236,12 @@ void main() {
       expect(drawerGlass.tintColor!.a, greaterThanOrEqualTo(0.78));
 
       final barGlass = tester.widget<LiquidGlassContainer>(
-        find.descendant(
-          of: find.byType(DesktopPlayerBar),
-          matching: find.byType(LiquidGlassContainer),
-        ),
+        find
+            .descendant(
+              of: find.byType(DesktopPlayerBar),
+              matching: find.byType(LiquidGlassContainer),
+            )
+            .first,
       );
       expect(barGlass.refractionStrength, greaterThan(0));
 

@@ -47,6 +47,7 @@ class SettingsProvider extends ChangeNotifier {
   static const String _quickPlaylistReplaceKey = 'quick_playlist_replace';
   static const String _enableLiquidGlassKey = 'enable_liquid_glass';
   static const String _enableMonetColorKey = 'enable_monet_color';
+  static const String _enableMusicPlayerModeKey = 'enable_music_player_mode';
   static const String _songListStyleKey = 'song_list_style';
 
   ThemeMode _themeMode = ThemeMode.system;
@@ -78,6 +79,7 @@ class SettingsProvider extends ChangeNotifier {
   int _quickPlaylistReplace = 0;
   bool _enableLiquidGlass = false;
   bool _enableMonetColor = false;
+  bool _enableMusicPlayerMode = false;
   SongListStyle _songListStyle = SongListStyle.cardGrid;
 
   ThemeMode get themeMode => _themeMode;
@@ -137,6 +139,8 @@ class SettingsProvider extends ChangeNotifier {
   bool get enableLiquidGlass => _enableLiquidGlass;
 
   bool get enableMonetColor => _enableMonetColor;
+
+  bool get enableMusicPlayerMode => _enableMusicPlayerMode;
 
   bool get isMonetColorActive => _enableMonetColor && !_enableLiquidGlass;
 
@@ -200,6 +204,7 @@ class SettingsProvider extends ChangeNotifier {
     _quickPlaylistReplace = prefs.getInt(_quickPlaylistReplaceKey) ?? 0;
     _enableLiquidGlass = prefs.getBool(_enableLiquidGlassKey) ?? false;
     _enableMonetColor = prefs.getBool(_enableMonetColorKey) ?? false;
+    _enableMusicPlayerMode = prefs.getBool(_enableMusicPlayerModeKey) ?? false;
     final listStyleIndex =
         prefs.getInt(_songListStyleKey) ?? SongListStyle.cardGrid.index;
     _songListStyle =
@@ -230,6 +235,13 @@ class SettingsProvider extends ChangeNotifier {
     notifyListeners();
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool(_enableMonetColorKey, value);
+  }
+
+  Future<void> setEnableMusicPlayerMode(bool value) async {
+    _enableMusicPlayerMode = value;
+    notifyListeners();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_enableMusicPlayerModeKey, value);
   }
 
   Future<void> setThemeMode(ThemeMode mode) async {
@@ -432,6 +444,7 @@ class SettingsProvider extends ChangeNotifier {
     _quickPlaylistReplace = 0;
     _enableLiquidGlass = false;
     _enableMonetColor = false;
+    _enableMusicPlayerMode = false;
     _songListStyle = SongListStyle.cardGrid;
     Log.setLevel(_logLevel);
     AudioPlayerService().setPreferredQuality(_defaultAudioQuality);
@@ -464,6 +477,7 @@ class SettingsProvider extends ChangeNotifier {
     await prefs.remove(_quickPlaylistReplaceKey);
     await prefs.remove(_enableLiquidGlassKey);
     await prefs.remove(_enableMonetColorKey);
+    await prefs.remove(_enableMusicPlayerModeKey);
     await prefs.remove(_songListStyleKey);
   }
 
@@ -496,6 +510,7 @@ class SettingsProvider extends ChangeNotifier {
     _quickPlaylistReplace = 0;
     _enableLiquidGlass = false;
     _enableMonetColor = false;
+    _enableMusicPlayerMode = false;
     _songListStyle = SongListStyle.cardGrid;
     notifyListeners();
     try {

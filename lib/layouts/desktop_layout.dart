@@ -5,10 +5,12 @@ import 'package:utopia_music/layouts/desktop/desktop_player_bar.dart';
 import 'package:utopia_music/layouts/desktop/desktop_playlist_drawer.dart';
 import 'package:utopia_music/layouts/desktop/desktop_sidebar.dart';
 import 'package:utopia_music/layouts/desktop/desktop_top_bar.dart';
+import 'package:utopia_music/pages/main/discover/music_player_discover_page.dart';
 import 'package:utopia_music/pages/main/library/downloaded_sheet.dart';
 import 'package:utopia_music/pages/search/search_page.dart';
 import 'package:utopia_music/providers/discover_provider.dart';
 import 'package:utopia_music/providers/player_provider.dart';
+import 'package:utopia_music/providers/settings_provider.dart';
 import 'package:utopia_music/theme/app_theme.dart';
 import 'package:utopia_music/widgets/common/liquid_glass_container.dart';
 import 'package:utopia_music/widgets/player/full_player_card.dart';
@@ -22,6 +24,8 @@ class DesktopLayout extends StatefulWidget {
   final ValueChanged<int> onItemTapped;
   final DiscoverCategoryType? activeDiscoverCategory;
   final ValueChanged<DiscoverCategoryType> onSelectDiscoverCategory;
+  final MusicDiscoverSection? activeMusicSection;
+  final ValueChanged<MusicDiscoverSection>? onSelectMusicSection;
 
   const DesktopLayout({
     super.key,
@@ -30,6 +34,8 @@ class DesktopLayout extends StatefulWidget {
     required this.onItemTapped,
     required this.activeDiscoverCategory,
     required this.onSelectDiscoverCategory,
+    this.activeMusicSection,
+    this.onSelectMusicSection,
   });
 
   @override
@@ -41,12 +47,46 @@ class _DesktopLayoutState extends State<DesktopLayout> {
 
   String _resolveTopBarTitle(BuildContext context, int selectedIndex) {
     if (selectedIndex == 0) {
+      final isMusicMode = Provider.of<SettingsProvider>(
+        context,
+        listen: false,
+      ).enableMusicPlayerMode;
+      if (isMusicMode) {
+        return _titleForMusicSection(context, widget.activeMusicSection);
+      }
       return _titleForCategory(context, widget.activeDiscoverCategory);
     }
     if (selectedIndex == 1) {
       return S.of(context).pages_tag_library;
     }
     return S.of(context).pages_tag_settings;
+  }
+
+  String _titleForMusicSection(
+    BuildContext context,
+    MusicDiscoverSection? section,
+  ) {
+    final isZh = Localizations.localeOf(context).languageCode == 'zh';
+    switch (section ?? MusicDiscoverSection.curated) {
+      case MusicDiscoverSection.curated:
+        return isZh ? '精选音乐' : 'For You';
+      case MusicDiscoverSection.hot:
+        return isZh ? '热歌精选' : 'Hot Music';
+      case MusicDiscoverSection.newMusic:
+        return isZh ? '新歌分区' : 'New Releases';
+      case MusicDiscoverSection.podcasts:
+        return isZh ? '播客电台' : 'Podcasts';
+      case MusicDiscoverSection.biliRecommend:
+        return S.of(context).pages_discover_category_recommend;
+      case MusicDiscoverSection.biliFeed:
+        return S.of(context).pages_discover_category_feed;
+      case MusicDiscoverSection.biliHistory:
+        return S.of(context).pages_discover_category_history;
+      case MusicDiscoverSection.biliSubscribe:
+        return S.of(context).pages_discover_category_subscribe;
+      case MusicDiscoverSection.biliLive:
+        return S.of(context).pages_discover_category_live;
+    }
   }
 
   String _titleForCategory(
@@ -108,6 +148,8 @@ class _DesktopLayoutState extends State<DesktopLayout> {
                 selectedIndex: widget.selectedIndex,
                 activeDiscoverCategory: widget.activeDiscoverCategory,
                 onSelectDiscoverCategory: widget.onSelectDiscoverCategory,
+                activeMusicSection: widget.activeMusicSection,
+                onSelectMusicSection: widget.onSelectMusicSection,
                 onSelectMainTab: widget.onItemTapped,
                 onOpenDownloads: _openDownloads,
               ),

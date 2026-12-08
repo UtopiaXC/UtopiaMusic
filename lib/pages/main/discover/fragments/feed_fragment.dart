@@ -29,6 +29,8 @@ class _FeedFragmentState extends State<FeedFragment>
   String _offset = '';
   bool _hasMore = true;
 
+  int _emptyFetchCount = 0;
+
   @override
   bool get wantKeepAlive => true;
 
@@ -46,8 +48,10 @@ class _FeedFragmentState extends State<FeedFragment>
   }
 
   void _onScroll() {
-    if (widget.scrollController.position.pixels >=
-            widget.scrollController.position.maxScrollExtent - 200 &&
+    if (!widget.scrollController.hasClients) return;
+    final position = widget.scrollController.position;
+    if (position.maxScrollExtent > 0 &&
+        position.pixels >= position.maxScrollExtent - 200 &&
         !_isLoading &&
         _hasMore) {
       _loadData();
@@ -78,15 +82,20 @@ class _FeedFragmentState extends State<FeedFragment>
       }
     });
 
+    _emptyFetchCount = 0;
     await _fetchFeedRecursively();
 
-    setState(() {
-      _isLoading = false;
-    });
+    if (mounted) {
+      setState(() {
+        _isLoading = false;
+      });
+    }
   }
 
-  Future<void> _fetchFeedRecursively() async {
+  Future<void> _fetchFeedRecursively({int depth = 0}) async {
+    if (!mounted) return;
     final result = await _videoApi.getFeed(context, _offset);
+    if (!mounted) return;
 
     if (result['code'] == -101) {
       return;
@@ -111,8 +120,18 @@ class _FeedFragmentState extends State<FeedFragment>
         _songs.addAll(newSongs);
       });
 
-      if (newSongs.length < 10 && _hasMore) {
-        await _fetchFeedRecursively();
+      if (newSongs.isEmpty) {
+        _emptyFetchCount++;
+      } else {
+        _emptyFetchCount = 0;
+      }
+
+      // Cap recursive fill to avoid excessive burst requests on sparse feeds
+      if (newSongs.length < 10 &&
+          _hasMore &&
+          depth < 2 &&
+          _emptyFetchCount < 2) {
+        await _fetchFeedRecursively(depth: depth + 1);
       } else if (newSongs.isEmpty && !_hasMore) {
         setState(() {
           _hasMore = false;
@@ -173,7 +192,6 @@ class _FeedFragmentState extends State<FeedFragment>
             hasMore: _hasMore,
             followGlobalStyle: true,
             useCardStyle: true,
-            onLoadMore: _hasMore && !_isLoading ? () => _loadData() : null,
           ),
         );
       },

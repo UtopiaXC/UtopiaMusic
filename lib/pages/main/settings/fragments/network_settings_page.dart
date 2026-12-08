@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:utopia_music/pages/main/settings/widgets/settings_widgets.dart';
 import 'package:utopia_music/providers/settings_provider.dart';
+import 'package:utopia_music/widgets/common/liquid_glass_switch.dart';
 import 'package:utopia_music/generated/l10n.dart';
 
 class NetworkSettingsPage extends StatelessWidget {
@@ -85,7 +86,7 @@ class NetworkSettingsPage extends StatelessWidget {
           SettingsGroup(
             title: S.of(context).pages_settings_tag_network_play_history,
             children: [
-              SwitchListTile(
+              LiquidGlassSwitchListTile(
                 title: Text(
                   S
                       .of(context)
@@ -101,7 +102,7 @@ class NetworkSettingsPage extends StatelessWidget {
                   settingsProvider.setEnableHistoryLocation(value);
                 },
               ),
-              SwitchListTile(
+              LiquidGlassSwitchListTile(
                 title: Text(
                   S.of(context).pages_settings_tag_network_play_history_report,
                 ),

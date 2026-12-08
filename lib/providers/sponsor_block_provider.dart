@@ -80,7 +80,15 @@ class SponsorBlockProvider extends ChangeNotifier {
     Log.v(_tag, "Initializing SponsorBlockProvider");
     final prefs = await SharedPreferences.getInstance();
     _enableSponsorBlock = prefs.getBool(_enableKey) ?? true;
-    _blockServer = prefs.getString(_serverKey) ?? SponsorBlockService.defaultServer;
+    final savedServer = prefs.getString(_serverKey)?.trim();
+    if (savedServer == null ||
+        savedServer.isEmpty ||
+        savedServer == 'https://www.bsbsb.top') {
+      _blockServer = SponsorBlockService.defaultServer;
+      await prefs.setString(_serverKey, _blockServer);
+    } else {
+      _blockServer = savedServer;
+    }
     _blockLimit = prefs.getDouble(_limitKey) ?? 0.0;
     _blockToast = prefs.getBool(_toastKey) ?? true;
     _blockTrack = prefs.getBool(_trackKey) ?? true;

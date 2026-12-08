@@ -7,6 +7,8 @@ import 'package:utopia_music/models/live_room.dart';
 import 'package:utopia_music/models/song.dart';
 import 'package:utopia_music/providers/player_provider.dart';
 import 'package:utopia_music/providers/settings_provider.dart';
+import 'package:utopia_music/theme/app_theme.dart';
+import 'package:utopia_music/widgets/common/liquid_glass_container.dart';
 import 'package:utopia_music/widgets/player/components/lyrics_card.dart';
 import 'package:utopia_music/widgets/player/components/player_content.dart';
 import 'package:utopia_music/widgets/player/components/player_controls.dart';
@@ -17,6 +19,7 @@ import 'package:utopia_music/widgets/player/components/player_background.dart';
 import 'package:utopia_music/providers/sponsor_block_provider.dart';
 import 'package:utopia_music/widgets/player/dialogs/timer_dialog.dart';
 import 'package:utopia_music/widgets/player/dialogs/quality_dialog.dart';
+import 'package:utopia_music/widgets/player/dialogs/collection_parts_sheet.dart';
 import 'package:utopia_music/generated/l10n.dart';
 import 'package:utopia_music/widgets/user/space_sheet.dart';
 import 'package:utopia_music/connection/video/video_detail.dart';
@@ -56,12 +59,20 @@ class _FullPlayerPageState extends State<FullPlayerPage> {
   double _dragAccumulator = 0.0;
   ColorScheme? _extractedColorScheme;
 
+  static final Map<String, Map<String, dynamic>> _detailCache = {};
+  List<Song> _partsList = [];
+  List<Song> _collectionList = [];
+  String? _collectionTitle;
+  bool get _hasCollectionOrParts =>
+      _partsList.isNotEmpty || _collectionList.isNotEmpty;
+
   @override
   void initState() {
     super.initState();
     final playerProvider = context.read<PlayerProvider>();
     if (!playerProvider.isLiveMode) {
       _checkDownloadStatus();
+      _checkCollectionOrParts();
     }
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
@@ -81,8 +92,16 @@ class _FullPlayerPageState extends State<FullPlayerPage> {
       final playerProvider = context.read<PlayerProvider>();
       if (!playerProvider.isLiveMode) {
         _checkDownloadStatus();
+        if (oldWidget.song.bvid != widget.song.bvid) {
+          _checkCollectionOrParts();
+        }
       } else {
-        setState(() => _isDownloaded = false);
+        setState(() {
+          _isDownloaded = false;
+          _partsList = [];
+          _collectionList = [];
+          _collectionTitle = null;
+        });
       }
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) {
@@ -255,6 +274,64 @@ class _FullPlayerPageState extends State<FullPlayerPage> {
         playerProvider.player.setSpeed(speed);
         Navigator.pop(context);
       },
+    );
+  }
+
+  Future<void> _checkCollectionOrParts() async {
+    final bvid = widget.song.bvid;
+    if (bvid.isEmpty) return;
+
+    Map<String, dynamic>? detail = _detailCache[bvid];
+    if (detail == null) {
+      detail = await _videoDetailApi.getVideoDetail(bvid);
+      if (detail != null) {
+        if (_detailCache.length > 50) {
+          _detailCache.remove(_detailCache.keys.first);
+        }
+        _detailCache[bvid] = detail;
+      }
+    }
+
+    if (!mounted || widget.song.bvid != bvid) return;
+
+    if (detail == null) {
+      setState(() {
+        _partsList = [];
+        _collectionList = [];
+        _collectionTitle = null;
+      });
+      return;
+    }
+
+    final parts = _videoDetailApi.extractPartsFromDetail(
+      detail,
+      bvidOverride: bvid,
+    );
+    final collection = _videoDetailApi.extractCollectionFromDetail(detail);
+    final seasonTitle = detail['ugc_season']?['title']?.toString();
+
+    setState(() {
+      _partsList = parts;
+      _collectionList = collection;
+      _collectionTitle = seasonTitle;
+    });
+  }
+
+  void _showCollectionPartsSheet() {
+    if (!_hasCollectionOrParts) return;
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (context) => FractionallySizedBox(
+        heightFactor: 0.72,
+        child: CollectionPartsSheet(
+          currentSong: widget.song,
+          collectionTitle: _collectionTitle,
+          parts: _partsList,
+          collection: _collectionList,
+        ),
+      ),
     );
   }
 
@@ -560,7 +637,15 @@ class _FullPlayerPageState extends State<FullPlayerPage> {
 
     final bool forceDark =
         backgroundMode == 'gaussian_blur' || backgroundMode == 'blur';
-    final themeData = forceDark ? ThemeData.dark() : Theme.of(context);
+    final themeData = forceDark
+        ? AppTheme.buildTheme(
+            brightness: Brightness.dark,
+            seedColor: settingsProvider.seedColor,
+            enableLiquidGlass: settingsProvider.enableLiquidGlass,
+          )
+        : Theme.of(context);
+    final bool isLiquidGlass = AppTheme.isLiquidGlass(context) ||
+        settingsProvider.enableLiquidGlass;
 
     Song? previousSong;
     Song? nextSong;
@@ -617,14 +702,31 @@ class _FullPlayerPageState extends State<FullPlayerPage> {
                       padding: const EdgeInsets.symmetric(horizontal: 8.0),
                       child: Row(
                         children: [
-                          IconButton(
-                            icon: const Icon(Icons.keyboard_arrow_down),
-                            onPressed: () {
-                              if (showLyrics) _toggleLyrics();
-                              widget.onCollapse();
-                            },
-                            tooltip: S.of(context).common_retract,
-                          ),
+                          isLiquidGlass
+                              ? LiquidGlassContainer(
+                                  width: 40,
+                                  height: 40,
+                                  borderRadius: BorderRadius.circular(20),
+                                  blurSigma: 8.0,
+                                  refractionStrength: 20.0,
+                                  child: IconButton(
+                                    padding: EdgeInsets.zero,
+                                    icon: const Icon(Icons.keyboard_arrow_down),
+                                    onPressed: () {
+                                      if (showLyrics) _toggleLyrics();
+                                      widget.onCollapse();
+                                    },
+                                    tooltip: S.of(context).common_retract,
+                                  ),
+                                )
+                              : IconButton(
+                                  icon: const Icon(Icons.keyboard_arrow_down),
+                                  onPressed: () {
+                                    if (showLyrics) _toggleLyrics();
+                                    widget.onCollapse();
+                                  },
+                                  tooltip: S.of(context).common_retract,
+                                ),
                           Expanded(
                             child: Column(
                               mainAxisAlignment: MainAxisAlignment.center,
@@ -718,30 +820,85 @@ class _FullPlayerPageState extends State<FullPlayerPage> {
                                 return Row(
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
-                                    if (!isLiveMode &&
-                                        sbProvider.enableSponsorBlock &&
-                                        sbProvider.currentSegments.isNotEmpty)
-                                      IconButton(
-                                        icon: const Icon(Icons.shield_outlined),
-                                        tooltip: '片段信息',
-                                        onPressed: () {
-                                          showDialog(
-                                            context: context,
-                                            builder: (ctx) => SBDetailDialog(
-                                              onSeek: (target) {
-                                                playerProvider.player.seek(
-                                                  target,
-                                                );
-                                              },
+                                      if (!isLiveMode &&
+                                          sbProvider.enableSponsorBlock &&
+                                          sbProvider.currentSegments.isNotEmpty)
+                                        isLiquidGlass
+                                            ? Padding(
+                                                padding: const EdgeInsets.only(
+                                                  right: 8,
+                                                ),
+                                                child: LiquidGlassContainer(
+                                                  width: 40,
+                                                  height: 40,
+                                                  borderRadius:
+                                                      BorderRadius.circular(20),
+                                                  blurSigma: 8.0,
+                                                  child: IconButton(
+                                                    padding: EdgeInsets.zero,
+                                                    icon: const Icon(
+                                                      Icons.shield_outlined,
+                                                    ),
+                                                    tooltip: '片段信息',
+                                                    onPressed: () {
+                                                      showDialog(
+                                                        context: context,
+                                                        builder: (ctx) =>
+                                                            SBDetailDialog(
+                                                          onSeek: (target) {
+                                                            playerProvider
+                                                                .player
+                                                                .seek(target);
+                                                          },
+                                                        ),
+                                                      );
+                                                    },
+                                                  ),
+                                                ),
+                                              )
+                                            : IconButton(
+                                                icon: const Icon(
+                                                  Icons.shield_outlined,
+                                                ),
+                                                tooltip: '片段信息',
+                                                onPressed: () {
+                                                  showDialog(
+                                                    context: context,
+                                                    builder: (ctx) =>
+                                                        SBDetailDialog(
+                                                      onSeek: (target) {
+                                                        playerProvider.player
+                                                            .seek(target);
+                                                      },
+                                                    ),
+                                                  );
+                                                },
+                                              ),
+                                      isLiquidGlass
+                                          ? LiquidGlassContainer(
+                                              width: 40,
+                                              height: 40,
+                                              borderRadius:
+                                                  BorderRadius.circular(20),
+                                              blurSigma: 8.0,
+                                              child: IconButton(
+                                                padding: EdgeInsets.zero,
+                                                icon: const Icon(
+                                                  Icons.more_vert,
+                                                ),
+                                                onPressed: _showMoreMenu,
+                                                tooltip: S
+                                                    .of(context)
+                                                    .common_more,
+                                              ),
+                                            )
+                                          : IconButton(
+                                              icon: const Icon(Icons.more_vert),
+                                              onPressed: _showMoreMenu,
+                                              tooltip: S
+                                                  .of(context)
+                                                  .common_more,
                                             ),
-                                          );
-                                        },
-                                      ),
-                                    IconButton(
-                                      icon: const Icon(Icons.more_vert),
-                                      onPressed: _showMoreMenu,
-                                      tooltip: S.of(context).common_more,
-                                    ),
                                   ],
                                 );
                               },
@@ -847,76 +1004,158 @@ class _FullPlayerPageState extends State<FullPlayerPage> {
                                     );
                                     return Padding(
                                       padding: const EdgeInsets.only(bottom: 8.0),
-                                      child: Material(
-                                        elevation: 3,
-                                        borderRadius: BorderRadius.circular(20),
-                                        color: Theme.of(
-                                          context,
-                                        ).colorScheme.surfaceContainerHighest,
-                                        child: InkWell(
-                                          borderRadius: BorderRadius.circular(
-                                            20,
-                                          ),
-                                          onTap: () {
-                                            sbProvider.skipManualSegment(
-                                              prompt,
-                                              seekTo: (pos) => playerProvider
-                                                  .player
-                                                  .seek(pos),
-                                              showToast: (msg) {
-                                                ScaffoldMessenger.of(
-                                                  context,
-                                                ).showSnackBar(
-                                                  SnackBar(
-                                                    content: Text(msg),
-                                                    duration: const Duration(
-                                                      seconds: 2,
-                                                    ),
-                                                    behavior: SnackBarBehavior
-                                                        .floating,
+                                      child: isLiquidGlass
+                                          ? LiquidGlassContainer(
+                                              borderRadius:
+                                                  BorderRadius.circular(20),
+                                              blurSigma: 8.0,
+                                              child: InkWell(
+                                                borderRadius:
+                                                    BorderRadius.circular(20),
+                                                onTap: () {
+                                                  sbProvider.skipManualSegment(
+                                                    prompt,
+                                                    seekTo: (pos) =>
+                                                        playerProvider.player
+                                                            .seek(pos),
+                                                    showToast: (msg) {
+                                                      ScaffoldMessenger.of(
+                                                        context,
+                                                      ).showSnackBar(
+                                                        SnackBar(
+                                                          content: Text(msg),
+                                                          duration:
+                                                              const Duration(
+                                                                seconds: 2,
+                                                              ),
+                                                          behavior:
+                                                              SnackBarBehavior
+                                                                  .floating,
+                                                        ),
+                                                      );
+                                                    },
+                                                  );
+                                                },
+                                                child: Padding(
+                                                  padding:
+                                                      const EdgeInsets.symmetric(
+                                                        horizontal: 14.0,
+                                                        vertical: 6.0,
+                                                      ),
+                                                  child: Row(
+                                                    mainAxisSize:
+                                                        MainAxisSize.min,
+                                                    children: [
+                                                      Container(
+                                                        width: 10,
+                                                        height: 10,
+                                                        decoration:
+                                                            BoxDecoration(
+                                                              shape: BoxShape
+                                                                  .circle,
+                                                              color: color,
+                                                            ),
+                                                      ),
+                                                      const SizedBox(width: 8),
+                                                      Text(
+                                                        '跳过: ${prompt.segmentType.shortTitle}',
+                                                        style: const TextStyle(
+                                                          fontWeight:
+                                                              FontWeight.bold,
+                                                          fontSize: 13,
+                                                        ),
+                                                      ),
+                                                      const SizedBox(width: 8),
+                                                      GestureDetector(
+                                                        onTap: sbProvider
+                                                            .dismissManualPrompt,
+                                                        child: const Icon(
+                                                          Icons.close,
+                                                          size: 16,
+                                                        ),
+                                                      ),
+                                                    ],
                                                   ),
-                                                );
-                                              },
-                                            );
-                                          },
-                                          child: Padding(
-                                            padding: const EdgeInsets.symmetric(
-                                              horizontal: 14.0,
-                                              vertical: 6.0,
+                                                ),
+                                              ),
+                                            )
+                                          : Material(
+                                              elevation: 3,
+                                              borderRadius:
+                                                  BorderRadius.circular(20),
+                                              color: Theme.of(context)
+                                                  .colorScheme
+                                                  .surfaceContainerHighest,
+                                              child: InkWell(
+                                                borderRadius:
+                                                    BorderRadius.circular(20),
+                                                onTap: () {
+                                                  sbProvider.skipManualSegment(
+                                                    prompt,
+                                                    seekTo: (pos) =>
+                                                        playerProvider.player
+                                                            .seek(pos),
+                                                    showToast: (msg) {
+                                                      ScaffoldMessenger.of(
+                                                        context,
+                                                      ).showSnackBar(
+                                                        SnackBar(
+                                                          content: Text(msg),
+                                                          duration:
+                                                              const Duration(
+                                                                seconds: 2,
+                                                              ),
+                                                          behavior:
+                                                              SnackBarBehavior
+                                                                  .floating,
+                                                        ),
+                                                      );
+                                                    },
+                                                  );
+                                                },
+                                                child: Padding(
+                                                  padding:
+                                                      const EdgeInsets.symmetric(
+                                                        horizontal: 14.0,
+                                                        vertical: 6.0,
+                                                      ),
+                                                  child: Row(
+                                                    mainAxisSize:
+                                                        MainAxisSize.min,
+                                                    children: [
+                                                      Container(
+                                                        width: 10,
+                                                        height: 10,
+                                                        decoration:
+                                                            BoxDecoration(
+                                                              shape: BoxShape
+                                                                  .circle,
+                                                              color: color,
+                                                            ),
+                                                      ),
+                                                      const SizedBox(width: 8),
+                                                      Text(
+                                                        '跳过: ${prompt.segmentType.shortTitle}',
+                                                        style: const TextStyle(
+                                                          fontWeight:
+                                                              FontWeight.bold,
+                                                          fontSize: 13,
+                                                        ),
+                                                      ),
+                                                      const SizedBox(width: 8),
+                                                      GestureDetector(
+                                                        onTap: sbProvider
+                                                            .dismissManualPrompt,
+                                                        child: const Icon(
+                                                          Icons.close,
+                                                          size: 16,
+                                                        ),
+                                                      ),
+                                                    ],
+                                                  ),
+                                                ),
+                                              ),
                                             ),
-                                            child: Row(
-                                              mainAxisSize: MainAxisSize.min,
-                                              children: [
-                                                Container(
-                                                  width: 10,
-                                                  height: 10,
-                                                  decoration: BoxDecoration(
-                                                    shape: BoxShape.circle,
-                                                    color: color,
-                                                  ),
-                                                ),
-                                                const SizedBox(width: 8),
-                                                Text(
-                                                  '跳过: ${prompt.segmentType.shortTitle}',
-                                                  style: const TextStyle(
-                                                    fontWeight: FontWeight.bold,
-                                                    fontSize: 13,
-                                                  ),
-                                                ),
-                                                const SizedBox(width: 8),
-                                                GestureDetector(
-                                                  onTap: sbProvider
-                                                      .dismissManualPrompt,
-                                                  child: const Icon(
-                                                    Icons.close,
-                                                    size: 16,
-                                                  ),
-                                                ),
-                                              ],
-                                            ),
-                                          ),
-                                        ),
-                                      ),
                                     );
                                   },
                                 ),
@@ -1033,6 +1272,12 @@ class _FullPlayerPageState extends State<FullPlayerPage> {
                                           onMore: isLiveMode
                                               ? null
                                               : _showVideoDetail,
+                                          hasCollectionOrParts:
+                                              !isLiveMode &&
+                                              _hasCollectionOrParts,
+                                          onCollectionOrParts: isLiveMode
+                                              ? null
+                                              : _showCollectionPartsSheet,
                                         );
                                       },
                                     );

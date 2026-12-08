@@ -10,8 +10,10 @@ import 'package:utopia_music/pages/main/discover/fragments/music_rank_fragment.d
 import 'package:utopia_music/pages/main/discover/fragments/rank_fragment.dart';
 import 'package:utopia_music/pages/main/discover/fragments/recommend_fragment.dart';
 import 'package:utopia_music/pages/main/discover/fragments/subscribe_fragment.dart';
+import 'package:utopia_music/pages/main/discover/music_player_discover_page.dart';
 import 'package:utopia_music/providers/discover_provider.dart';
 import 'package:utopia_music/providers/player_provider.dart';
+import 'package:utopia_music/providers/settings_provider.dart';
 import 'package:utopia_music/pages/search/search_page.dart';
 import 'package:utopia_music/theme/app_theme.dart';
 import 'package:utopia_music/widgets/common/liquid_glass_container.dart';
@@ -23,12 +25,16 @@ class DiscoverPage extends StatefulWidget {
   final Function(Song) onSongSelected;
   final bool showHeader;
   final ValueChanged<DiscoverCategoryType>? onCategoryChanged;
+  final MusicDiscoverSection? activeMusicSection;
+  final ValueChanged<MusicDiscoverSection>? onMusicSectionChanged;
 
   const DiscoverPage({
     super.key,
     required this.onSongSelected,
     this.showHeader = true,
     this.onCategoryChanged,
+    this.activeMusicSection,
+    this.onMusicSectionChanged,
   });
 
   @override
@@ -42,6 +48,7 @@ class DiscoverPageState extends State<DiscoverPage>
 
   final List<ScrollController> _scrollControllers = [];
   final List<GlobalKey<RefreshIndicatorState>> _refreshKeys = [];
+  final GlobalKey<MusicPlayerDiscoverPageState> _musicDiscoverKey = GlobalKey();
 
   DateTime? _lastTapTime;
 
@@ -52,7 +59,7 @@ class DiscoverPageState extends State<DiscoverPage>
   void initState() {
     Log.v(_tag, "initState");
     super.initState();
-    for (int i = 0; i < 8; i++) {
+    for (int i = 0; i < DiscoverCategoryType.values.length; i++) {
       _scrollControllers.add(ScrollController());
       _refreshKeys.add(GlobalKey<RefreshIndicatorState>());
     }
@@ -109,7 +116,28 @@ class DiscoverPageState extends State<DiscoverPage>
     return null;
   }
 
+  void selectMusicSection(MusicDiscoverSection section) {
+    _musicDiscoverKey.currentState?.selectSection(section);
+  }
+
   void selectCategory(DiscoverCategoryType category) {
+    if (Provider.of<SettingsProvider>(
+      context,
+      listen: false,
+    ).enableMusicPlayerMode) {
+      final mapped = switch (category) {
+        DiscoverCategoryType.recommend => MusicDiscoverSection.biliRecommend,
+        DiscoverCategoryType.feed => MusicDiscoverSection.biliFeed,
+        DiscoverCategoryType.history => MusicDiscoverSection.biliHistory,
+        DiscoverCategoryType.subscribe => MusicDiscoverSection.biliSubscribe,
+        DiscoverCategoryType.live => MusicDiscoverSection.biliLive,
+        DiscoverCategoryType.musicRank => MusicDiscoverSection.hot,
+        DiscoverCategoryType.kichikuRank => MusicDiscoverSection.newMusic,
+        DiscoverCategoryType.rank => MusicDiscoverSection.curated,
+      };
+      selectMusicSection(mapped);
+      return;
+    }
     final visible = Provider.of<DiscoverProvider>(
       context,
       listen: false,
@@ -167,6 +195,13 @@ class DiscoverPageState extends State<DiscoverPage>
 
   void handleBottomTabReselect() {
     Log.v(_tag, "handleBottomTabReselect");
+    if (Provider.of<SettingsProvider>(
+      context,
+      listen: false,
+    ).enableMusicPlayerMode) {
+      _musicDiscoverKey.currentState?.handleBottomTabReselect();
+      return;
+    }
     handleTabTap(_currentTabIndex);
   }
 
@@ -264,6 +299,19 @@ class DiscoverPageState extends State<DiscoverPage>
   Widget build(BuildContext context) {
     Log.v(_tag, "build");
     super.build(context);
+
+    final enableMusicPlayerMode = context
+        .watch<SettingsProvider>()
+        .enableMusicPlayerMode;
+    if (enableMusicPlayerMode) {
+      return MusicPlayerDiscoverPage(
+        key: _musicDiscoverKey,
+        onSongSelected: widget.onSongSelected,
+        showHeader: widget.showHeader,
+        externalSection: widget.activeMusicSection,
+        onSectionChanged: widget.onMusicSectionChanged,
+      );
+    }
 
     return Consumer<DiscoverProvider>(
       builder: (context, discoverProvider, child) {

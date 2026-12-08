@@ -4,6 +4,8 @@ import 'package:utopia_music/generated/l10n.dart';
 import 'package:utopia_music/models/play_mode.dart';
 import 'package:utopia_music/providers/player_provider.dart';
 import 'package:utopia_music/providers/sponsor_block_provider.dart';
+import 'package:utopia_music/theme/app_theme.dart';
+import 'package:utopia_music/widgets/common/liquid_glass_container.dart';
 import 'package:utopia_music/widgets/player/components/segment_slider_track_shape.dart';
 import 'package:utopia_music/utils/log.dart';
 
@@ -20,6 +22,8 @@ class PlayerControls extends StatelessWidget {
   final VoidCallback? onComment;
   final VoidCallback? onInfo;
   final VoidCallback? onMore;
+  final VoidCallback? onCollectionOrParts;
+  final bool hasCollectionOrParts;
   final bool isPlaying;
   final bool isLoading;
   final bool isLiveMode;
@@ -44,6 +48,8 @@ class PlayerControls extends StatelessWidget {
     this.onComment,
     this.onInfo,
     this.onMore,
+    this.onCollectionOrParts,
+    this.hasCollectionOrParts = false,
     this.isPlaying = false,
     this.isLoading = false,
     this.isLiveMode = false,
@@ -149,65 +155,89 @@ class PlayerControls extends StatelessWidget {
 
     final playerProvider = Provider.of<PlayerProvider>(context);
     final isTimerActive = playerProvider.isTimerActive;
+    final bool isLiquidGlass = AppTheme.isLiquidGlass(context);
+
+    final Widget extraControlsRow = Row(
+      mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+      children: [
+        IconButton(
+          onPressed: onLyrics,
+          icon: const Icon(Icons.lyrics_outlined),
+          tooltip: S.of(context).common_lyrics,
+        ),
+        if (!showLyricsButtonOnly) ...[
+          IconButton(
+            onPressed: onTimer,
+            icon: Icon(
+              Icons.timer_outlined,
+              color: isTimerActive
+                  ? Theme.of(context).colorScheme.primary
+                  : null,
+            ),
+            tooltip: S.of(context).play_control_mode_timer_stop,
+          ),
+          IconButton(
+            onPressed: onComment,
+            icon: const Icon(Icons.high_quality),
+            tooltip: S.of(context).common_audio_quality,
+          ),
+          IconButton(
+            onPressed: onInfo,
+            icon: _getSpeedIcon(context),
+            tooltip: S.of(context).common_audio_speed,
+          ),
+          IconButton(
+            onPressed: onMore,
+            icon: const Icon(Icons.info_outline),
+            tooltip: S.of(context).common_detail,
+          ),
+          if (hasCollectionOrParts)
+            IconButton(
+              onPressed: onCollectionOrParts,
+              icon: Icon(
+                Icons.auto_awesome_motion_outlined,
+                color: Theme.of(context).colorScheme.primary,
+              ),
+              tooltip: S.of(context).common_collection_and_parts,
+            ),
+        ] else ...[
+          const IconButton(
+            onPressed: null,
+            icon: Icon(Icons.timer_outlined, color: Colors.transparent),
+          ),
+          const IconButton(
+            onPressed: null,
+            icon: Icon(Icons.high_quality, color: Colors.transparent),
+          ),
+          const IconButton(
+            onPressed: null,
+            icon: Icon(Icons.speed, color: Colors.transparent),
+          ),
+          const IconButton(
+            onPressed: null,
+            icon: Icon(Icons.info_outline, color: Colors.transparent),
+          ),
+        ],
+      ],
+    );
 
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
         if (!hideExtraControls)
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-            children: [
-              IconButton(
-                onPressed: onLyrics,
-                icon: const Icon(Icons.lyrics_outlined),
-                tooltip: S.of(context).common_lyrics,
-              ),
-              if (!showLyricsButtonOnly) ...[
-                IconButton(
-                  onPressed: onTimer,
-                  icon: Icon(
-                    Icons.timer_outlined,
-                    color: isTimerActive
-                        ? Theme.of(context).colorScheme.primary
-                        : null,
+          isLiquidGlass
+              ? LiquidGlassContainer(
+                  margin: const EdgeInsets.symmetric(horizontal: 16),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 6,
+                    vertical: 2,
                   ),
-                  tooltip: S.of(context).play_control_mode_timer_stop,
-                ),
-                IconButton(
-                  onPressed: onComment,
-                  icon: const Icon(Icons.high_quality),
-                  tooltip: S.of(context).common_audio_quality,
-                ),
-                IconButton(
-                  onPressed: onInfo,
-                  icon: _getSpeedIcon(context),
-                  tooltip: S.of(context).common_audio_speed,
-                ),
-                IconButton(
-                  onPressed: onMore,
-                  icon: const Icon(Icons.info_outline),
-                  tooltip: S.of(context).common_detail,
-                ),
-              ] else ...[
-                const IconButton(
-                  onPressed: null,
-                  icon: Icon(Icons.timer_outlined, color: Colors.transparent),
-                ),
-                const IconButton(
-                  onPressed: null,
-                  icon: Icon(Icons.high_quality, color: Colors.transparent),
-                ),
-                const IconButton(
-                  onPressed: null,
-                  icon: Icon(Icons.speed, color: Colors.transparent),
-                ),
-                const IconButton(
-                  onPressed: null,
-                  icon: Icon(Icons.info_outline, color: Colors.transparent),
-                ),
-              ],
-            ],
-          ),
+                  borderRadius: BorderRadius.circular(28),
+                  blurSigma: 8.0,
+                  refractionStrength: 20.0,
+                  child: extraControlsRow,
+                )
+              : extraControlsRow,
         const SizedBox(height: 16),
         RepaintBoundary(
           child: Consumer<SponsorBlockProvider>(
@@ -304,52 +334,115 @@ class PlayerControls extends StatelessWidget {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceEvenly,
           children: [
-            IconButton(
-              onPressed: onShuffle,
-              icon: _getLoopModeIcon(context),
-              color: _getLoopModeColor(context),
-              tooltip: S.of(context).weight_play_control_label_switch_paly_mode,
-            ),
-            IconButton(
-              onPressed: onPrevious,
-              icon: const Icon(Icons.skip_previous, size: 36),
-              tooltip: S.of(context).play_control_previous,
-            ),
-            Container(
-              width: 64,
-              height: 64,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: Theme.of(context).colorScheme.primaryContainer,
-              ),
+            _wrapGlassControl(
+              isLiquidGlass: isLiquidGlass,
+              size: 42,
               child: IconButton(
-                onPressed: isLoading ? null : onPlayPause,
-                icon: isLoading
-                    ? const SizedBox(
-                        width: 24,
-                        height: 24,
-                        child: CircularProgressIndicator(strokeWidth: 2.5),
-                      )
-                    : Icon(
-                        showPlayIcon ? Icons.play_arrow : Icons.pause,
-                        size: 32,
-                        color: Theme.of(context).colorScheme.onPrimaryContainer,
-                      ),
+                padding: EdgeInsets.zero,
+                onPressed: onShuffle,
+                icon: _getLoopModeIcon(context),
+                color: _getLoopModeColor(context),
+                tooltip: S.of(context).weight_play_control_label_switch_paly_mode,
               ),
             ),
-            IconButton(
-              onPressed: onNext,
-              icon: const Icon(Icons.skip_next, size: 36),
-              tooltip: S.of(context).play_control_next,
+            _wrapGlassControl(
+              isLiquidGlass: isLiquidGlass,
+              size: 48,
+              child: IconButton(
+                padding: EdgeInsets.zero,
+                onPressed: onPrevious,
+                icon: const Icon(Icons.skip_previous_rounded, size: 34),
+                tooltip: S.of(context).play_control_previous,
+              ),
             ),
-            IconButton(
-              onPressed: onPlaylist,
-              icon: const Icon(Icons.playlist_play),
-              tooltip: S.of(context).weight_play_list_label_name,
+            isLiquidGlass
+                ? LiquidGlassContainer(
+                    width: 68,
+                    height: 68,
+                    borderRadius: BorderRadius.circular(34),
+                    refractionStrength: 28.0,
+                    blurSigma: 8.0,
+                    highlightStrength: 0.9,
+                    child: IconButton(
+                      onPressed: isLoading ? null : onPlayPause,
+                      icon: isLoading
+                          ? const SizedBox(
+                              width: 24,
+                              height: 24,
+                              child: CircularProgressIndicator(strokeWidth: 2.5),
+                            )
+                          : Icon(
+                              showPlayIcon
+                                  ? Icons.play_arrow_rounded
+                                  : Icons.pause_rounded,
+                              size: 36,
+                              color: Theme.of(context).colorScheme.onSurface,
+                            ),
+                    ),
+                  )
+                : Container(
+                    width: 64,
+                    height: 64,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: Theme.of(context).colorScheme.primaryContainer,
+                    ),
+                    child: IconButton(
+                      onPressed: isLoading ? null : onPlayPause,
+                      icon: isLoading
+                          ? const SizedBox(
+                              width: 24,
+                              height: 24,
+                              child: CircularProgressIndicator(strokeWidth: 2.5),
+                            )
+                          : Icon(
+                              showPlayIcon ? Icons.play_arrow : Icons.pause,
+                              size: 32,
+                              color: Theme.of(
+                                context,
+                              ).colorScheme.onPrimaryContainer,
+                            ),
+                    ),
+                  ),
+            _wrapGlassControl(
+              isLiquidGlass: isLiquidGlass,
+              size: 48,
+              child: IconButton(
+                padding: EdgeInsets.zero,
+                onPressed: onNext,
+                icon: const Icon(Icons.skip_next_rounded, size: 34),
+                tooltip: S.of(context).play_control_next,
+              ),
+            ),
+            _wrapGlassControl(
+              isLiquidGlass: isLiquidGlass,
+              size: 42,
+              child: IconButton(
+                padding: EdgeInsets.zero,
+                onPressed: onPlaylist,
+                icon: const Icon(Icons.playlist_play),
+                tooltip: S.of(context).weight_play_list_label_name,
+              ),
             ),
           ],
         ),
       ],
+    );
+  }
+
+  Widget _wrapGlassControl({
+    required bool isLiquidGlass,
+    required double size,
+    required Widget child,
+  }) {
+    if (!isLiquidGlass) return child;
+    return LiquidGlassContainer(
+      width: size,
+      height: size,
+      borderRadius: BorderRadius.circular(size / 2),
+      blurSigma: 7.0,
+      refractionStrength: 18.0,
+      child: child,
     );
   }
 }

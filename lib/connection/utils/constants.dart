@@ -12,6 +12,7 @@ class HttpConstants {
   static const String userAgentAndroid =
       'Mozilla/5.0 (Linux; Android 13; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/116.0.0.0 Mobile Safari/537.36';
   static const String referer = 'https://www.bilibili.com/';
+  static const String origin = 'https://www.bilibili.com';
   static const String refererSpace = 'https://space.bilibili.com/';
   static const String acceptEncodingIdentity = 'identity';
   static const int connectTimeout = 15000;

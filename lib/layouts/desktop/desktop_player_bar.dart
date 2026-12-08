@@ -262,34 +262,62 @@ class _DesktopPlayerBarState extends State<DesktopPlayerBar> {
                           icon: const Icon(Icons.skip_previous_rounded),
                         ),
                         const SizedBox(width: 8),
-                        Container(
-                          width: 36,
-                          height: 36,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            color: colorScheme.primary,
-                          ),
-                          child: IconButton(
-                            padding: EdgeInsets.zero,
-                            iconSize: 22,
-                            color: colorScheme.onPrimary,
-                            onPressed: playerProvider.togglePlayPause,
-                            icon: isLoading
-                                ? SizedBox(
-                                    width: 16,
-                                    height: 16,
-                                    child: CircularProgressIndicator(
-                                      strokeWidth: 2,
-                                      color: colorScheme.onPrimary,
-                                    ),
-                                  )
-                                : Icon(
-                                    playerProvider.isPlaying
-                                        ? Icons.pause_rounded
-                                        : Icons.play_arrow_rounded,
-                                  ),
-                          ),
-                        ),
+                        isLiquidGlass
+                            ? LiquidGlassContainer(
+                                width: 38,
+                                height: 38,
+                                borderRadius: BorderRadius.circular(19),
+                                blurSigma: 7.0,
+                                refractionStrength: 22.0,
+                                child: IconButton(
+                                  padding: EdgeInsets.zero,
+                                  iconSize: 22,
+                                  color: colorScheme.primary,
+                                  onPressed: playerProvider.togglePlayPause,
+                                  icon: isLoading
+                                      ? SizedBox(
+                                          width: 16,
+                                          height: 16,
+                                          child: CircularProgressIndicator(
+                                            strokeWidth: 2,
+                                            color: colorScheme.primary,
+                                          ),
+                                        )
+                                      : Icon(
+                                          playerProvider.isPlaying
+                                              ? Icons.pause_rounded
+                                              : Icons.play_arrow_rounded,
+                                        ),
+                                ),
+                              )
+                            : Container(
+                                width: 36,
+                                height: 36,
+                                decoration: BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  color: colorScheme.primary,
+                                ),
+                                child: IconButton(
+                                  padding: EdgeInsets.zero,
+                                  iconSize: 22,
+                                  color: colorScheme.onPrimary,
+                                  onPressed: playerProvider.togglePlayPause,
+                                  icon: isLoading
+                                      ? SizedBox(
+                                          width: 16,
+                                          height: 16,
+                                          child: CircularProgressIndicator(
+                                            strokeWidth: 2,
+                                            color: colorScheme.onPrimary,
+                                          ),
+                                        )
+                                      : Icon(
+                                          playerProvider.isPlaying
+                                              ? Icons.pause_rounded
+                                              : Icons.play_arrow_rounded,
+                                        ),
+                                ),
+                              ),
                         const SizedBox(width: 8),
                         IconButton(
                           iconSize: 24,
@@ -556,11 +584,11 @@ class _DesktopPlayerBarState extends State<DesktopPlayerBar> {
       highContrastScrim: true,
       refractionStrength: 20.0,
       bezelWidth: 18.0,
-      blurSigma: 16.0,
+      blurSigma: 10.0,
       chromaticAberration: 1.5,
       tintColor: isDark
-          ? const Color(0xFF141926).withValues(alpha: 0.82)
-          : const Color(0xFFF7FAFF).withValues(alpha: 0.80),
+          ? const Color(0xFF141926).withValues(alpha: 0.72)
+          : const Color(0xFFF7FAFF).withValues(alpha: 0.70),
       child: barContent,
     );
   }

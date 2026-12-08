@@ -257,12 +257,12 @@ class _DesktopPlaylistDrawerState extends State<DesktopPlaylistDrawer> {
     }
 
     return LiquidGlassContainer(
-      margin: const EdgeInsets.fromLTRB(0, 8, 10, 8),
+      margin: const EdgeInsets.fromLTRB(0, 12, 12, 12),
       borderRadius: BorderRadius.circular(24),
       highContrastScrim: true,
       refractionStrength: 18.0,
       bezelWidth: 18.0,
-      blurSigma: 14.0,
+      blurSigma: 10.0,
       tintColor: isDark
           ? const Color(0xFF141822).withValues(alpha: 0.80)
           : const Color(0xFFF7FAFF).withValues(alpha: 0.82),

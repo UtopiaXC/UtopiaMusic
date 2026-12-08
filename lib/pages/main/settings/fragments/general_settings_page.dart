@@ -9,6 +9,7 @@ import 'package:utopia_music/providers/player_provider.dart';
 import 'package:utopia_music/providers/security_provider.dart';
 import 'package:utopia_music/utils/log.dart';
 import 'package:utopia_music/utils/update_util.dart';
+import 'package:utopia_music/widgets/common/liquid_glass_switch.dart';
 
 class GeneralSettingsPage extends StatelessWidget {
   final bool embedded;
@@ -68,7 +69,7 @@ class GeneralSettingsPage extends StatelessWidget {
           SettingsGroup(
             title: S.of(context).pages_settings_tag_general_update,
             children: [
-              SwitchListTile(
+              LiquidGlassSwitchListTile(
                 title: Text(
                   S.of(context).pages_settings_tag_general_update_auto_check,
                 ),
@@ -80,7 +81,7 @@ class GeneralSettingsPage extends StatelessWidget {
                   }
                 },
               ),
-              SwitchListTile(
+              LiquidGlassSwitchListTile(
                 title: Text(
                   S.of(context).pages_settings_tag_general_update_check_beta,
                 ),
@@ -125,7 +126,7 @@ class GeneralSettingsPage extends StatelessWidget {
           SettingsGroup(
             title: S.of(context).pages_settings_tag_general_development,
             children: [
-              SwitchListTile(
+              LiquidGlassSwitchListTile(
                 title: Text(
                   S.of(context).pages_settings_tag_general_development_debug,
                 ),

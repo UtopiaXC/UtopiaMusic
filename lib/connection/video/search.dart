@@ -22,13 +22,17 @@ class SearchApi {
     String keyword, {
     int page = 1,
     int retryCount = 0,
+    String? order,
+    int? duration,
   }) async {
-    final params = {
+    final params = <String, dynamic>{
       'search_type': 'video',
       'keyword': keyword,
       'page': page,
       'platform': 'pc',
       'web_location': 1430654,
+      if (order != null) 'order': order,
+      if (duration != null) 'duration': duration,
     };
     final searchOptions = Options(
       headers: {
@@ -88,6 +92,8 @@ class SearchApi {
               keyword,
               page: page,
               retryCount: retryCount + 1,
+              order: order,
+              duration: duration,
             );
           }
           return [];

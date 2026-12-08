@@ -6,6 +6,7 @@ import 'package:utopia_music/providers/settings_provider.dart';
 import 'package:utopia_music/providers/sponsor_block_provider.dart';
 import 'package:utopia_music/pages/sponsor_block/sponsor_block_page.dart';
 import 'package:utopia_music/utils/quality_utils.dart';
+import 'package:utopia_music/widgets/common/liquid_glass_switch.dart';
 import 'package:utopia_music/generated/l10n.dart';
 
 class PlaySettingsPage extends StatelessWidget {
@@ -56,7 +57,7 @@ class PlaySettingsPage extends StatelessWidget {
                   }).toList(),
                 ),
               ),
-              SwitchListTile(
+              LiquidGlassSwitchListTile(
                 title: Text(
                   S
                       .of(context)
@@ -77,7 +78,7 @@ class PlaySettingsPage extends StatelessWidget {
           SettingsGroup(
             title: S.of(context).pages_settings_tag_player_control,
             children: [
-              SwitchListTile(
+              LiquidGlassSwitchListTile(
                 title: Text(
                   S.of(context).pages_settings_tag_player_control_save_progress,
                 ),
@@ -91,7 +92,7 @@ class PlaySettingsPage extends StatelessWidget {
                   playerProvider.setSaveProgress(value);
                 },
               ),
-              SwitchListTile(
+              LiquidGlassSwitchListTile(
                 title: Text(
                   S.of(context).pages_settings_tag_player_control_auto_play,
                 ),
@@ -105,7 +106,7 @@ class PlaySettingsPage extends StatelessWidget {
                   playerProvider.setAutoPlay(value);
                 },
               ),
-              SwitchListTile(
+              LiquidGlassSwitchListTile(
                 title: Text(
                   S.of(context).pages_settings_tag_player_control_quick_play,
                 ),
@@ -162,7 +163,7 @@ class PlaySettingsPage extends StatelessWidget {
           SettingsGroup(
             title: S.of(context).pages_settings_tag_player_auto_next,
             children: [
-              SwitchListTile(
+              LiquidGlassSwitchListTile(
                 title: Text(
                   S.of(context).pages_settings_tag_player_auto_next_suggest,
                 ),
@@ -212,7 +213,7 @@ class PlaySettingsPage extends StatelessWidget {
           SettingsGroup(
             title: S.of(context).pages_settings_tag_player_comment,
             children: [
-              SwitchListTile(
+              LiquidGlassSwitchListTile(
                 title: Text(
                   S.of(context).pages_settings_tag_player_comment_title,
                 ),
@@ -233,7 +234,7 @@ class PlaySettingsPage extends StatelessWidget {
                 builder: (context, sbProvider, child) {
                   return Column(
                     children: [
-                      SwitchListTile(
+                      LiquidGlassSwitchListTile(
                         title: const Text('启用小电视空降助手'),
                         subtitle: const Text('自动跳过音频中的赞助广告、片头片尾等片段'),
                         value: sbProvider.enableSponsorBlock,

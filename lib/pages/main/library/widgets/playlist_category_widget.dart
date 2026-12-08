@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:utopia_music/models/song.dart';
 import 'package:utopia_music/pages/main/library/widgets/online_playlist_detail_sheet.dart';
 import 'package:utopia_music/pages/main/library/widgets/playlist_detail_sheet.dart';
 import 'package:utopia_music/pages/main/library/widgets/playlist_form_sheet.dart';
@@ -18,7 +19,7 @@ import 'package:utopia_music/widgets/common/liquid_glass_container.dart';
 
 const String _tag = "PLAYLIST_CATEGORY_WIDGET";
 
-enum PlaylistCategoryType { favorites, collections, local }
+enum PlaylistCategoryType { favorites, collections, local, parts }
 
 class PlaylistInfo {
   final String id;
@@ -118,6 +119,7 @@ class _PlaylistCategoryWidgetState extends State<PlaylistCategoryWidget>
     bool isLocalRefreshOnly = libraryProvider.isLocalRefreshOnly;
     if (!forceRefresh &&
         widget.type != PlaylistCategoryType.local &&
+        widget.type != PlaylistCategoryType.parts &&
         isLocalRefreshOnly &&
         _playlists.isNotEmpty) {
       return;
@@ -140,6 +142,8 @@ class _PlaylistCategoryWidgetState extends State<PlaylistCategoryWidget>
 
     if (widget.type == PlaylistCategoryType.local) {
       await _loadLocalPlaylists();
+    } else if (widget.type == PlaylistCategoryType.parts) {
+      await _loadPartsPlaylists();
     } else {
       await _loadOnlinePlaylists();
     }
@@ -190,21 +194,117 @@ class _PlaylistCategoryWidgetState extends State<PlaylistCategoryWidget>
     }
   }
 
+  Future<List<dynamic>> _fetchRawOnlinePlaylists(int mid) async {
+    if (widget.type == PlaylistCategoryType.favorites) {
+      return await _libraryApi.getFavoriteFolders(mid);
+    }
+    if (widget.type == PlaylistCategoryType.collections) {
+      return await _libraryApi.getCollections(mid);
+    }
+    return [];
+  }
+
+  Future<List<PlaylistInfo>> _collectPartsItems() async {
+    final authProvider = Provider.of<AuthProvider>(context, listen: false);
+    final int mid = authProvider.isLoggedIn
+        ? (authProvider.userInfo?.mid ?? 0)
+        : 0;
+
+    final List<Map<String, dynamic>> rawItems = [];
+    final Set<String> seenBvids = {};
+
+    if (authProvider.isLoggedIn && mid > 0) {
+      final onlineItems = await _libraryApi.getMultiPartVideosFromFavorites(
+        mid,
+      );
+      for (final item in onlineItems) {
+        final bvid = item['bvid']?.toString() ?? '';
+        if (bvid.isNotEmpty && seenBvids.add(bvid)) {
+          rawItems.add(item);
+        }
+      }
+    }
+
+    final localPlaylists = await DatabaseService().getLocalPlaylists();
+    final List<Song> allLocalSongs = [];
+    for (final playlist in localPlaylists) {
+      final songs = await DatabaseService().getLocalPlaylistSongs(playlist.id);
+      allLocalSongs.addAll(songs);
+    }
+    if (allLocalSongs.isNotEmpty) {
+      final localItems = await _libraryApi.getMultiPartVideosFromSongs(
+        allLocalSongs,
+        excludeBvids: seenBvids,
+      );
+      rawItems.addAll(localItems);
+    }
+
+    return rawItems.map((item) {
+      return PlaylistInfo(
+        id: item['id']?.toString() ?? '',
+        title: item['title'] ?? '',
+        coverUrl: item['cover'] ?? '',
+        count: item['media_count'] ?? 0,
+        isLocal: false,
+        originalData: item,
+      );
+    }).toList();
+  }
+
+  Future<void> _loadPartsPlaylists() async {
+    if (_playlists.isEmpty) {
+      setState(() {
+        _isLoading = true;
+        _errorMessage = null;
+      });
+    }
+
+    try {
+      final processedList = await _collectPartsItems();
+      if (!mounted) return;
+      await _saveToCache(processedList);
+      if (!mounted) return;
+      setState(() {
+        _playlists = processedList;
+        _errorMessage = null;
+        _isLoading = false;
+        _hasLoaded = true;
+      });
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+          _errorMessage = S.of(context).pages_discover_error_network;
+        });
+      }
+    }
+  }
+
   Future<void> _refreshInBackground() async {
     if (widget.type == PlaylistCategoryType.local) return;
+
+    if (widget.type == PlaylistCategoryType.parts) {
+      try {
+        final processedList = await _collectPartsItems();
+        if (!mounted) return;
+        await _saveToCache(processedList);
+        if (mounted && !_listsEqual(_playlists, processedList)) {
+          setState(() {
+            _playlists = processedList;
+          });
+        }
+      } catch (e) {
+        Log.w(_tag, 'Background parts refresh failed: $e');
+      }
+      return;
+    }
 
     try {
       final authProvider = Provider.of<AuthProvider>(context, listen: false);
       if (!authProvider.isLoggedIn) return;
 
       int mid = authProvider.userInfo?.mid ?? 0;
-      List<dynamic> rawList = [];
-
-      if (widget.type == PlaylistCategoryType.favorites) {
-        rawList = await _libraryApi.getFavoriteFolders(mid);
-      } else {
-        rawList = await _libraryApi.getCollections(mid);
-      }
+      final List<dynamic> rawList = await _fetchRawOnlinePlaylists(mid);
 
       if (!mounted || rawList.isEmpty) return;
 
@@ -319,12 +419,7 @@ class _PlaylistCategoryWidgetState extends State<PlaylistCategoryWidget>
     try {
       int mid = authProvider.userInfo?.mid ?? 0;
 
-      List<dynamic> rawList = [];
-      if (widget.type == PlaylistCategoryType.favorites) {
-        rawList = await _libraryApi.getFavoriteFolders(mid);
-      } else {
-        rawList = await _libraryApi.getCollections(mid);
-      }
+      final List<dynamic> rawList = await _fetchRawOnlinePlaylists(mid);
 
       if (mounted) {
         if (rawList.isEmpty) {
@@ -552,6 +647,12 @@ class _PlaylistCategoryWidgetState extends State<PlaylistCategoryWidget>
           S.of(context).common_create,
           _handleCreateLocalPlaylist,
         );
+      } else if (widget.type == PlaylistCategoryType.parts) {
+        return _buildEmptyState(
+          S.of(context).pages_library_category_empty_parts,
+          S.of(context).common_refresh,
+          () => _loadData(forceRefresh: true),
+        );
       } else {
         return _buildEmptyState(
           S.of(context).pages_library_category_empty_online(widget.title),
@@ -602,7 +703,10 @@ class _PlaylistCategoryWidgetState extends State<PlaylistCategoryWidget>
                               borderRadius: BorderRadius.circular(4),
                             ),
                             child: Text(
-                              '${playlist.count}',
+                              playlist.originalData is Map &&
+                                      playlist.originalData['isMultiPart'] == true
+                                  ? '${playlist.count}P'
+                                  : '${playlist.count}',
                               style: const TextStyle(
                                 color: Colors.white,
                                 fontSize: 10,
@@ -611,6 +715,34 @@ class _PlaylistCategoryWidgetState extends State<PlaylistCategoryWidget>
                             ),
                           ),
                         ),
+                        if (playlist.originalData is Map &&
+                            playlist.originalData['isMultiPart'] == true)
+                          Positioned(
+                            left: 4,
+                            top: 4,
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 5,
+                                vertical: 2,
+                              ),
+                              decoration: BoxDecoration(
+                                color: Theme.of(
+                                  context,
+                                ).colorScheme.primary.withValues(alpha: 0.88),
+                                borderRadius: BorderRadius.circular(4),
+                              ),
+                              child: Text(
+                                S.of(context).common_parts,
+                                style: TextStyle(
+                                  color: Theme.of(
+                                    context,
+                                  ).colorScheme.onPrimary,
+                                  fontSize: 9,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ),
+                          ),
                       ],
                     ),
                     const SizedBox(height: 8),
@@ -751,6 +883,9 @@ class _PlaylistCategoryWidgetState extends State<PlaylistCategoryWidget>
             itemCount: _playlists.length,
             itemBuilder: (context, index) {
               final playlist = _playlists[index];
+              final isMultiPart =
+                  playlist.originalData is Map &&
+                  playlist.originalData['isMultiPart'] == true;
               return ListTile(
                 leading: CachedCoverImage.small(
                   imageUrl: playlist.coverUrl,
@@ -760,9 +895,15 @@ class _PlaylistCategoryWidgetState extends State<PlaylistCategoryWidget>
                     context,
                   ).colorScheme.surfaceContainerHighest,
                 ),
-                title: Text(playlist.title),
+                title: Text(
+                  playlist.title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
                 subtitle: Text(
-                  '${playlist.count}${S.of(context).common_count_of_songs}',
+                  isMultiPart
+                      ? '${S.of(context).common_parts} · ${playlist.count}P'
+                      : '${playlist.count}${S.of(context).common_count_of_songs}',
                 ),
                 onTap: () => _handlePlaylistTap(playlist),
               );

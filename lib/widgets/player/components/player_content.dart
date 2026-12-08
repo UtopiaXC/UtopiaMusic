@@ -1,9 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:utopia_music/models/song.dart';
 import 'dart:math';
-import 'package:utopia_music/utils/log.dart';
-
-const String _tag = "PLAYER_CONTENT";
+import 'package:utopia_music/theme/app_theme.dart';
 
 class PlayerContent extends StatelessWidget {
   final Song song;
@@ -23,6 +21,9 @@ class PlayerContent extends StatelessWidget {
             ? '${song.coverUrl}@600w_600h.webp'
             : '';
 
+        final bool isLiquidGlass = AppTheme.isLiquidGlass(context);
+        final bool isDark = Theme.of(context).brightness == Brightness.dark;
+
         return Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
@@ -31,12 +32,22 @@ class PlayerContent extends StatelessWidget {
               height: imageSize,
               decoration: BoxDecoration(
                 color: Theme.of(context).colorScheme.primaryContainer,
-                borderRadius: BorderRadius.circular(20),
+                borderRadius: BorderRadius.circular(isLiquidGlass ? 26 : 20),
+                border: isLiquidGlass
+                    ? Border.all(
+                        color: Colors.white.withValues(
+                          alpha: isDark ? 0.24 : 0.65,
+                        ),
+                        width: 1.2,
+                      )
+                    : null,
                 boxShadow: [
                   BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.2),
-                    blurRadius: 20,
-                    offset: const Offset(0, 10),
+                    color: Colors.black.withValues(
+                      alpha: isLiquidGlass ? 0.28 : 0.2,
+                    ),
+                    blurRadius: isLiquidGlass ? 28 : 20,
+                    offset: const Offset(0, 12),
                   ),
                 ],
                 image: song.coverUrl.isNotEmpty

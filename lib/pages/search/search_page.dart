@@ -14,7 +14,9 @@ import 'package:utopia_music/pages/search/fragment/search_user_fragment.dart';
 import 'package:utopia_music/pages/search/fragment/search_video_fragment.dart';
 import 'package:utopia_music/generated/l10n.dart';
 import 'package:utopia_music/connection/video/search.dart';
+import 'package:utopia_music/theme/app_theme.dart';
 import 'package:utopia_music/utils/log.dart';
+import 'package:utopia_music/widgets/common/liquid_glass_container.dart';
 
 const String _tag = "SEARCH_PAGE";
 
@@ -224,17 +226,33 @@ class _SearchPageState extends State<SearchPage>
               link: _layerLink,
               showWhenUnlinked: false,
               offset: const Offset(0, 50),
-              child: Material(
-                elevation: 4,
-                borderRadius: BorderRadius.circular(8),
-                color: Theme.of(context).colorScheme.surface,
-                child: SearchHistory(
-                  history: _history,
-                  onSearch: _doSearch,
-                  onDelete: _removeHistoryItem,
-                  onClear: _clearHistory,
-                ),
-              ),
+              child: AppTheme.isLiquidGlass(context)
+                  ? Material(
+                      type: MaterialType.transparency,
+                      child: LiquidGlassContainer(
+                        borderRadius: BorderRadius.circular(20),
+                        highContrastScrim: true,
+                        blurSigma: 14.0,
+                        refractionStrength: 20.0,
+                        child: SearchHistory(
+                          history: _history,
+                          onSearch: _doSearch,
+                          onDelete: _removeHistoryItem,
+                          onClear: _clearHistory,
+                        ),
+                      ),
+                    )
+                  : Material(
+                      elevation: 4,
+                      borderRadius: BorderRadius.circular(8),
+                      color: Theme.of(context).colorScheme.surface,
+                      child: SearchHistory(
+                        history: _history,
+                        onSearch: _doSearch,
+                        onDelete: _removeHistoryItem,
+                        onClear: _clearHistory,
+                      ),
+                    ),
             ),
           ),
         ],
@@ -276,18 +294,35 @@ class _SearchPageState extends State<SearchPage>
               link: _layerLink,
               showWhenUnlinked: false,
               offset: Offset(0, (leaderSize?.height ?? 50) + 5),
-              child: Material(
-                elevation: 4,
-                borderRadius: BorderRadius.circular(8),
-                color: Theme.of(context).colorScheme.surface,
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxHeight: 300),
-                  child: SearchSuggest(
-                    suggestions: _suggestions,
-                    onSelected: _doSearch,
-                  ),
-                ),
-              ),
+              child: AppTheme.isLiquidGlass(context)
+                  ? Material(
+                      type: MaterialType.transparency,
+                      child: LiquidGlassContainer(
+                        borderRadius: BorderRadius.circular(20),
+                        highContrastScrim: true,
+                        blurSigma: 14.0,
+                        refractionStrength: 20.0,
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(maxHeight: 300),
+                          child: SearchSuggest(
+                            suggestions: _suggestions,
+                            onSelected: _doSearch,
+                          ),
+                        ),
+                      ),
+                    )
+                  : Material(
+                      elevation: 4,
+                      borderRadius: BorderRadius.circular(8),
+                      color: Theme.of(context).colorScheme.surface,
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxHeight: 300),
+                        child: SearchSuggest(
+                          suggestions: _suggestions,
+                          onSelected: _doSearch,
+                        ),
+                      ),
+                    ),
             ),
           ),
         ],
@@ -356,95 +391,130 @@ class _SearchPageState extends State<SearchPage>
             });
           }
 
-          return Stack(
-            children: [
-              Scaffold(
-                resizeToAvoidBottomInset: false,
-                appBar: AppBar(
-                  title: CompositedTransformTarget(
-                    link: _layerLink,
-                    child: TextField(
-                      controller: _searchController,
-                      focusNode: _searchFocusNode,
-                      decoration: InputDecoration(
-                        hintText: S.of(context).pages_search_hint_search_input,
-                        border: InputBorder.none,
-                        hintStyle: TextStyle(
-                          color: colorScheme.onSurfaceVariant,
-                        ),
-                      ),
-                      style: TextStyle(color: colorScheme.onSurface),
-                      textInputAction: TextInputAction.search,
-                      onSubmitted: _doSearch,
-                      autofocus: true,
-                      onTap: () {
-                        if (_searchController.text.isEmpty) {
-                          _showHistoryOverlay();
-                        } else {
-                          _showSuggestOverlay();
-                        }
-                      },
-                    ),
-                  ),
-                  actions: [
-                    IconButton(
-                      icon: const Icon(Icons.search),
-                      onPressed: () => _doSearch(_searchController.text),
-                    ),
-                  ],
-                  bottom: TabBar(
-                    controller: _tabController,
-                    tabs: [
-                      Tab(text: S.of(context).pages_search_tag_live),
-                      Tab(text: S.of(context).pages_search_tag_video),
-                      Tab(text: S.of(context).pages_search_tag_user),
-                    ],
-                    indicatorSize: TabBarIndicatorSize.label,
-                    indicatorWeight: 3,
-                    labelColor: colorScheme.primary,
-                    unselectedLabelColor: colorScheme.onSurfaceVariant,
-                  ),
-                ),
-                body: GestureDetector(
-                  onTap: () {
-                    _searchFocusNode.unfocus();
-                    _removeHistoryOverlay();
-                    _removeSuggestOverlay();
-                  },
-                  child: Column(
-                    children: [
-                      Expanded(
-                        child: TabBarView(
-                          controller: _tabController,
+          final bool isLiquidGlass = AppTheme.isLiquidGlass(context);
+          final bool isDark = Theme.of(context).brightness == Brightness.dark;
+
+          final searchTextField = TextField(
+            controller: _searchController,
+            focusNode: _searchFocusNode,
+            decoration: InputDecoration(
+              hintText: S.of(context).pages_search_hint_search_input,
+              filled: false,
+              isDense: true,
+              contentPadding: const EdgeInsets.symmetric(vertical: 10),
+              border: InputBorder.none,
+              enabledBorder: InputBorder.none,
+              focusedBorder: InputBorder.none,
+              hintStyle: TextStyle(color: colorScheme.onSurfaceVariant),
+            ),
+            style: TextStyle(color: colorScheme.onSurface),
+            textInputAction: TextInputAction.search,
+            onSubmitted: _doSearch,
+            autofocus: true,
+            onTap: () {
+              if (_searchController.text.isEmpty) {
+                _showHistoryOverlay();
+              } else {
+                _showSuggestOverlay();
+              }
+            },
+          );
+
+          final Widget scaffold = Scaffold(
+            backgroundColor: isLiquidGlass ? Colors.transparent : null,
+            resizeToAvoidBottomInset: false,
+            appBar: AppBar(
+              titleSpacing: isLiquidGlass ? 0 : null,
+              title: CompositedTransformTarget(
+                link: _layerLink,
+                child: isLiquidGlass
+                    ? LiquidGlassContainer(
+                        height: 44,
+                        borderRadius: BorderRadius.circular(22),
+                        blurSigma: 8.0,
+                        refractionStrength: 20.0,
+                        highlightStrength: 0.88,
+                        tintColor: isDark
+                            ? Colors.white.withValues(alpha: 0.10)
+                            : Colors.white.withValues(alpha: 0.42),
+                        padding: const EdgeInsets.symmetric(horizontal: 14),
+                        child: Row(
                           children: [
-                            SearchLiveFragment(
-                              keyword: _currentKeyword,
-                              searchTimestamp: _searchTimestamp,
+                            Icon(
+                              Icons.search_rounded,
+                              size: 20,
+                              color: colorScheme.onSurfaceVariant,
                             ),
-                            SearchVideoFragment(
-                              onSongSelected: _handleSongSelected,
-                              keyword: _currentKeyword,
-                              searchTimestamp: _searchTimestamp,
-                            ),
-                            SearchUserFragment(
-                              onSongSelected: _handleSongSelected,
-                              keyword: _currentKeyword,
-                            ),
+                            const SizedBox(width: 8),
+                            Expanded(child: searchTextField),
                           ],
                         ),
-                      ),
-                      AnimatedContainer(
-                        duration: const Duration(milliseconds: 200),
-                        height: (currentSong != null && !isPlayerExpanded)
-                            ? 80 +
-                                  MediaQuery.of(context).viewInsets.bottom +
-                                  MediaQuery.of(context).padding.bottom
-                            : MediaQuery.of(context).viewInsets.bottom,
-                      ),
-                    ],
-                  ),
-                ),
+                      )
+                    : searchTextField,
               ),
+              actions: [
+                IconButton(
+                  icon: const Icon(Icons.search),
+                  onPressed: () => _doSearch(_searchController.text),
+                ),
+              ],
+              bottom: TabBar(
+                controller: _tabController,
+                tabs: [
+                  Tab(text: S.of(context).pages_search_tag_live),
+                  Tab(text: S.of(context).pages_search_tag_video),
+                  Tab(text: S.of(context).pages_search_tag_user),
+                ],
+                indicatorSize: TabBarIndicatorSize.label,
+                indicatorWeight: 3,
+                labelColor: colorScheme.primary,
+                unselectedLabelColor: colorScheme.onSurfaceVariant,
+              ),
+            ),
+            body: GestureDetector(
+              onTap: () {
+                _searchFocusNode.unfocus();
+                _removeHistoryOverlay();
+                _removeSuggestOverlay();
+              },
+              child: Column(
+                children: [
+                  Expanded(
+                    child: TabBarView(
+                      controller: _tabController,
+                      children: [
+                        SearchLiveFragment(
+                          keyword: _currentKeyword,
+                          searchTimestamp: _searchTimestamp,
+                        ),
+                        SearchVideoFragment(
+                          onSongSelected: _handleSongSelected,
+                          keyword: _currentKeyword,
+                          searchTimestamp: _searchTimestamp,
+                        ),
+                        SearchUserFragment(
+                          onSongSelected: _handleSongSelected,
+                          keyword: _currentKeyword,
+                        ),
+                      ],
+                    ),
+                  ),
+                  AnimatedContainer(
+                    duration: const Duration(milliseconds: 200),
+                    height: (currentSong != null && !isPlayerExpanded)
+                        ? 80 +
+                              MediaQuery.of(context).viewInsets.bottom +
+                              MediaQuery.of(context).padding.bottom
+                        : MediaQuery.of(context).viewInsets.bottom,
+                  ),
+                ],
+              ),
+            ),
+          );
+
+          return Stack(
+            children: [
+              isLiquidGlass ? LiquidGlassBackdrop(child: scaffold) : scaffold,
               if (showFullPlayer && currentSong != null)
                 Positioned.fill(
                   child: AnimatedSlide(

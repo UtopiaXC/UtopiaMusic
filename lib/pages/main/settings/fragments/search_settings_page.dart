@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:utopia_music/pages/main/settings/widgets/settings_widgets.dart';
 import 'package:utopia_music/providers/settings_provider.dart';
+import 'package:utopia_music/widgets/common/liquid_glass_switch.dart';
 import 'package:utopia_music/generated/l10n.dart';
 
 class SearchSettingsPage extends StatelessWidget {
@@ -22,7 +23,7 @@ class SearchSettingsPage extends StatelessWidget {
           SettingsGroup(
             title: S.of(context).weight_search_label_serach_history,
             children: [
-              SwitchListTile(
+              LiquidGlassSwitchListTile(
                 title: Text(
                   S.of(context).pages_settings_tag_search_local_history,
                 ),
@@ -49,7 +50,7 @@ class SearchSettingsPage extends StatelessWidget {
           SettingsGroup(
             title: S.of(context).pages_settings_tag_search_suggest,
             children: [
-              SwitchListTile(
+              LiquidGlassSwitchListTile(
                 title: Text(
                   S.of(context).pages_settings_tag_search_suggest_title,
                 ),

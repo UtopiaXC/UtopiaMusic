@@ -4,6 +4,7 @@ import 'package:utopia_music/utils/log.dart';
 import 'package:utopia_music/layouts/desktop_layout.dart';
 import 'package:utopia_music/layouts/mobile_layout.dart';
 import 'package:utopia_music/pages/main/discover/discover_page.dart';
+import 'package:utopia_music/pages/main/discover/music_player_discover_page.dart';
 import 'package:utopia_music/pages/main/library/library_page.dart';
 import 'package:utopia_music/pages/main/settings/settings_page.dart';
 import 'package:utopia_music/providers/discover_provider.dart';
@@ -23,6 +24,7 @@ class MainLayout extends StatefulWidget {
 class _MainLayoutState extends State<MainLayout> {
   int _selectedIndex = 0;
   DiscoverCategoryType? _activeDiscoverCategory;
+  MusicDiscoverSection _activeMusicSection = MusicDiscoverSection.curated;
   final GlobalKey<DiscoverPageState> _discoverPageKey =
       GlobalKey<DiscoverPageState>();
   bool _isInit = false;
@@ -97,6 +99,20 @@ class _MainLayoutState extends State<MainLayout> {
     }
   }
 
+  void _onSelectMusicSection(MusicDiscoverSection section) {
+    setState(() {
+      _selectedIndex = 0;
+      _activeMusicSection = section;
+    });
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _discoverPageKey.currentState?.selectMusicSection(section);
+    });
+    final playerProvider = Provider.of<PlayerProvider>(context, listen: false);
+    if (playerProvider.isPlayerExpanded) {
+      playerProvider.collapsePlayer();
+    }
+  }
+
   List<Widget> _buildPages({required bool showDiscoverHeader}) {
     final playerProvider = Provider.of<PlayerProvider>(context, listen: false);
     return [
@@ -104,6 +120,14 @@ class _MainLayoutState extends State<MainLayout> {
         key: _discoverPageKey,
         showHeader: showDiscoverHeader,
         onSongSelected: playerProvider.playSong,
+        activeMusicSection: _activeMusicSection,
+        onMusicSectionChanged: (section) {
+          if (_activeMusicSection != section && mounted) {
+            setState(() {
+              _activeMusicSection = section;
+            });
+          }
+        },
         onCategoryChanged: (cat) {
           if (_activeDiscoverCategory != cat) {
             setState(() {
@@ -129,6 +153,8 @@ class _MainLayoutState extends State<MainLayout> {
             onItemTapped: _onItemTapped,
             activeDiscoverCategory: _activeDiscoverCategory,
             onSelectDiscoverCategory: _onSelectDiscoverCategory,
+            activeMusicSection: _activeMusicSection,
+            onSelectMusicSection: _onSelectMusicSection,
           );
         } else {
           return MobileLayout(

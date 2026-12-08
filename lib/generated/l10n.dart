@@ -1,6 +1,7 @@
 // GENERATED CODE - DO NOT MODIFY BY HAND
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+
 import 'intl/messages_all.dart';
 
 // **************************************************************************
@@ -994,10 +995,10 @@ class S {
     );
   }
 
-  /// `Collection`
+  /// `Collections`
   String get pages_settings_appearance_startup_page_library_order_collection {
     return Intl.message(
-      'Collection',
+      'Collections',
       name: 'pages_settings_appearance_startup_page_library_order_collection',
       desc: '',
       args: [],
@@ -1289,8 +1290,7 @@ class S {
   get pages_settings_tag_player_control_quick_playlist_replace_description {
     return Intl.message(
       'Execute preset replacement action directly without showing the options dialog',
-      name:
-          'pages_settings_tag_player_control_quick_playlist_replace_description',
+      name: 'pages_settings_tag_player_control_quick_playlist_replace_description',
       desc: '',
       args: [],
     );
@@ -3621,6 +3621,16 @@ class S {
     );
   }
 
+  /// `No saved tracks have multiple parts. You can save multi-part videos to your online favorites or local playlists.`
+  String get pages_library_category_empty_parts {
+    return Intl.message(
+      'No saved tracks have multiple parts. You can save multi-part videos to your online favorites or local playlists.',
+      name: 'pages_library_category_empty_parts',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `No {title}. Go to Bilibili to create one.`
   String pages_library_category_empty_online(Object title) {
     return Intl.message(
@@ -4351,6 +4361,26 @@ class S {
     return Intl.message(
       'Failed to load live audio stream',
       name: 'live_stream_load_failed',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Music Player Style`
+  String get pages_settings_appearance_music_player_mode {
+    return Intl.message(
+      'Music Player Style',
+      name: 'pages_settings_appearance_music_player_mode',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Switch Discover to a music & podcast player layout while keeping Bilibili channels`
+  String get pages_settings_appearance_music_player_mode_desc {
+    return Intl.message(
+      'Switch Discover to a music & podcast player layout while keeping Bilibili channels',
+      name: 'pages_settings_appearance_music_player_mode_desc',
       desc: '',
       args: [],
     );
