@@ -4,7 +4,7 @@
 
 这是一个以纯粹音乐播放为理念核心的B站第三方客户端，仅支持音频，你可以拿来听歌，听书，抑或是睡前听点长视频助眠。  
 <br>
-**界面设计效果见底部[UI/UX Demo](#uiux-demo)**  
+**界面设计效果见底部[UI/UX Demo](#uiux-demo) （由于UI已经大改，此处DEMO与下方视频仅供参考，具体以最新发行版为准）**  
 <br>
 本项目适用平台：iOS，Android，macOS，Windows，Linux。  
 
