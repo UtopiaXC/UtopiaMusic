@@ -13,6 +13,7 @@ import 'package:talker_dio_logger/talker_dio_logger_interceptor.dart';
 import 'package:talker_dio_logger/talker_dio_logger_settings.dart';
 import 'package:utopia_music/connection/error/error_code.dart';
 import 'package:utopia_music/connection/utils/api.dart';
+import 'package:utopia_music/utils/app_data_paths.dart';
 import 'package:utopia_music/connection/utils/bili_id.dart';
 import 'package:utopia_music/connection/utils/constants.dart';
 import 'package:utopia_music/connection/utils/wbi.dart';
@@ -73,7 +74,9 @@ class Request {
     HttpClientAdapter? httpClientAdapter,
   }) async {
     Directory appDocDir =
-        cookieDirOverride ?? await getApplicationDocumentsDirectory();
+        cookieDirOverride ??
+        await AppDataPaths.resolveRootDir() ??
+        await getApplicationDocumentsDirectory();
     String appDocPath = appDocDir.path;
     _cookieJar = PersistCookieJar(
       storage: FileStorage("$appDocPath/.cookies/"),

@@ -3,6 +3,7 @@ import 'package:flutter/painting.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:utopia_music/services/database_service.dart';
+import 'package:utopia_music/utils/app_data_paths.dart';
 import 'package:utopia_music/utils/log.dart';
 import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 
@@ -55,7 +56,9 @@ class CacheManagerService {
     }
 
     try {
-      final cacheDir = await getTemporaryDirectory();
+      final cacheDir =
+          await AppDataPaths.resolveSubdir('Cache') ??
+          await getTemporaryDirectory();
       final imageCacheDir = Directory('${cacheDir.path}/libCachedImageData');
       if (await imageCacheDir.exists()) {
         await for (var entity in imageCacheDir.list(recursive: true)) {

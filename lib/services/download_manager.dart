@@ -9,6 +9,7 @@ import 'package:utopia_music/models/song.dart';
 import 'package:utopia_music/connection/audio/audio_stream.dart';
 import 'package:utopia_music/connection/video/search.dart';
 import 'package:utopia_music/connection/utils/constants.dart';
+import 'package:utopia_music/utils/app_data_paths.dart';
 import 'package:utopia_music/utils/log.dart';
 
 const String _tag = "DOWNLOAD_MANAGER";
@@ -136,14 +137,18 @@ class DownloadManager {
   Future<void> _initDirs() async {
     if (_cacheDir != null && _downloadDir != null) return;
 
-    final tempDir = await getTemporaryDirectory();
+    final tempDir =
+        await AppDataPaths.resolveSubdir('Cache') ??
+        await getTemporaryDirectory();
     final cacheRoot = Directory('${tempDir.path}/MusicCache');
     final staticDir = Directory('${cacheRoot.path}/Static');
     if (!await staticDir.exists()) await staticDir.create(recursive: true);
 
     _cacheDir = staticDir.path;
 
-    final docDir = await getApplicationDocumentsDirectory();
+    final docDir =
+        await AppDataPaths.resolveRootDir() ??
+        await getApplicationDocumentsDirectory();
     final dlDir = Directory('${docDir.path}/MusicDownload');
     if (!await dlDir.exists()) await dlDir.create(recursive: true);
     _downloadDir = dlDir.path;

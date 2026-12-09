@@ -5,7 +5,9 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:utopia_music/app.dart';
+import 'package:utopia_music/installer/windows_setup_app.dart';
 import 'package:utopia_music/services/audio/audio_playback_optimizer.dart';
+import 'package:utopia_music/utils/app_data_paths.dart';
 import 'package:utopia_music/utils/font_utils.dart';
 import 'package:utopia_music/utils/log.dart';
 import 'package:utopia_music/providers/auth_provider.dart';
@@ -42,10 +44,40 @@ String? _resolveMacOsLibMpvPath() {
   return null;
 }
 
-void main() async {
+String? _parseArgValue(List<String> args, String prefix) {
+  for (final arg in args) {
+    if (arg.startsWith(prefix)) {
+      return arg.substring(prefix.length);
+    }
+  }
+  return null;
+}
+
+void main(List<String> args) async {
   Log.i("Starting UtopiaMusic APP");
   WidgetsFlutterBinding.ensureInitialized();
   await FontUtils.loadBundledFontsIfNeeded();
+
+  if (!kIsWeb && Platform.isWindows) {
+    if (args.contains('--setup')) {
+      final payloadDir =
+          _parseArgValue(args, '--payload=') ??
+          File(Platform.resolvedExecutable).parent.path;
+      await runWindowsSetupWizard(payloadDir: payloadDir);
+      return;
+    }
+    if (args.contains('--uninstall')) {
+      await AppDataPaths.init();
+      final installDir =
+          _parseArgValue(args, '--install-dir=') ??
+          File(Platform.resolvedExecutable).parent.path;
+      await runWindowsUninstaller(installDir: installDir);
+      return;
+    }
+  }
+
+  await AppDataPaths.init();
+  await AppDataPaths.applyPendingBootstrapPrefs();
   await LogService.instance.init();
   Request();
   WbiUtil.preRefresh();

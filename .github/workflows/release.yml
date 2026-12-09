@@ -260,14 +260,11 @@ jobs:
         run: |
           New-Item -ItemType Directory -Force -Path out | Out-Null
           Compress-Archive -Path build\windows\x64\runner\Release\* -DestinationPath "out\UtopiaMusic-${env:VERSION_NAME}-Windows-x64-portable.zip"
-      - name: Package setup exe
+      - name: Package Fluent setup exe
         run: |
-          if (Test-Path "windows\installer.iss") {
-            choco install innosetup -y
-            iscc "windows\installer.iss" /DAppVersion=${env:VERSION_NAME} /O"out" /F"UtopiaMusic-${env:VERSION_NAME}-Windows-x64-setup"
-            $signtool = Get-ChildItem -Path "C:\Program Files (x86)\Windows Kits" -Filter signtool.exe -Recurse | Sort-Object FullName -Descending | Select-Object -First 1
-            & $signtool.FullName sign /f cert.pfx /p "${{ secrets.WINDOWS_PFX_PASSWORD }}" /tr http://timestamp.digicert.com /td sha256 /fd sha256 "out\UtopiaMusic-${env:VERSION_NAME}-Windows-x64-setup.exe"
-          }
+          pwsh -File scripts/package_windows_setup.ps1 -Version "${{ env.VERSION_NAME }}" -ReleaseDir "build\windows\x64\runner\Release" -OutputDir "out"
+          $signtool = Get-ChildItem -Path "C:\Program Files (x86)\Windows Kits" -Filter signtool.exe -Recurse | Sort-Object FullName -Descending | Select-Object -First 1
+          & $signtool.FullName sign /f cert.pfx /p "${{ secrets.WINDOWS_PFX_PASSWORD }}" /tr http://timestamp.digicert.com /td sha256 /fd sha256 "out\UtopiaMusic-${env:VERSION_NAME}-Windows-x64-setup.exe"
       - uses: actions/upload-artifact@v4
         with:
           name: windows

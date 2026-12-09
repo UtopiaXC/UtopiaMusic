@@ -6,6 +6,7 @@ import 'package:sqflite/sqflite.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:utopia_music/models/song.dart';
 import 'package:path_provider/path_provider.dart';
+import 'package:utopia_music/utils/app_data_paths.dart';
 import 'package:utopia_music/utils/log.dart';
 
 const String _tag = "DATABASE_SERVICE";
@@ -53,7 +54,9 @@ class DatabaseService {
 
     String path = join(await getDatabasesPath(), 'utopia_music.db');
     if (Platform.isWindows || Platform.isLinux || Platform.isMacOS) {
-      final Directory appSupportDir = await getApplicationSupportDirectory();
+      final Directory appSupportDir =
+          await AppDataPaths.resolveRootDir() ??
+          await getApplicationSupportDirectory();
       if (!await appSupportDir.exists()) {
         await appSupportDir.create(recursive: true);
       }

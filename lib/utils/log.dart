@@ -6,6 +6,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:talker_flutter/talker_flutter.dart';
+import 'package:utopia_music/utils/app_data_paths.dart';
 
 class RawLog extends TalkerLog {
   RawLog(super.message, {super.logLevel});
@@ -254,7 +255,9 @@ class LogService {
 
   Future<void> _initLogFile() async {
     try {
-      final dir = await getApplicationDocumentsDirectory();
+      final dir =
+          await AppDataPaths.resolveRootDir() ??
+          await getApplicationDocumentsDirectory();
       final logDir = Directory('${dir.path}/logs');
       if (!await logDir.exists()) {
         await logDir.create(recursive: true);
@@ -290,7 +293,9 @@ class LogService {
       await _logSink?.close();
       _logSink = null;
 
-      final dir = await getApplicationDocumentsDirectory();
+      final dir =
+          await AppDataPaths.resolveRootDir() ??
+          await getApplicationDocumentsDirectory();
       final logDir = Directory('${dir.path}/logs');
       final latestLog = File('${logDir.path}/latest.log');
       final previousLog = File('${logDir.path}/previous.log');
@@ -334,7 +339,9 @@ class LogService {
     try {
       await _flushSink();
 
-      final dir = await getApplicationDocumentsDirectory();
+      final dir =
+          await AppDataPaths.resolveRootDir() ??
+          await getApplicationDocumentsDirectory();
       final logDir = Directory('${dir.path}/logs');
 
       final latestLog = File('${logDir.path}/latest.log');
