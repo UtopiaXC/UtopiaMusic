@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -7,6 +8,7 @@ import 'package:utopia_music/models/subtitle.dart';
 import 'package:utopia_music/providers/settings_provider.dart';
 import 'package:utopia_music/services/danmaku/danmaku_service.dart';
 import 'package:utopia_music/services/desktop/desktop_lyrics_service.dart';
+import 'package:utopia_music/utils/font_utils.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -180,6 +182,35 @@ void main() {
       final prefs = await SharedPreferences.getInstance();
       expect(prefs.getBool('dm_merge_same_on_screen'), isFalse);
       await dmService.setMergeSameOnScreen(true);
+    });
+  });
+
+  group('FontUtils platform bundling', () {
+    test('resolves bundled font dir only for Windows and macOS', () {
+      expect(
+        FontUtils.resolveBundledFontDir(
+          resolvedExecutable: r'C:\App\utopia_music.exe',
+          isWindowsOverride: true,
+          isMacOsOverride: false,
+        ),
+        endsWith('data${Platform.pathSeparator}fonts'),
+      );
+      expect(
+        FontUtils.resolveBundledFontDir(
+          resolvedExecutable: '/Applications/UtopiaMusic.app/Contents/MacOS/UtopiaMusic',
+          isWindowsOverride: false,
+          isMacOsOverride: true,
+        ),
+        endsWith('Resources${Platform.pathSeparator}fonts'),
+      );
+      expect(
+        FontUtils.resolveBundledFontDir(
+          resolvedExecutable: '/usr/bin/utopia_music',
+          isWindowsOverride: false,
+          isMacOsOverride: false,
+        ),
+        isNull,
+      );
     });
   });
 }

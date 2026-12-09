@@ -105,16 +105,6 @@ flutter:
     - assets/documentations/EULA.md
     - assets/documentations/QA.md
     - assets/images/ic_windows.png
-
-  fonts:
-    - family: MiSans
-      fonts:
-        - asset: assets/fonts/MiSans-Regular.ttf
-          weight: 400
-        - asset: assets/fonts/MiSans-Medium.ttf
-          weight: 500
-        - asset: assets/fonts/MiSans-Semibold.ttf
-          weight: 600
   #   - images/a_dot_burr.jpeg
   #   - images/a_dot_ham.jpeg
 

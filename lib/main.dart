@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:utopia_music/app.dart';
 import 'package:utopia_music/services/audio/audio_playback_optimizer.dart';
+import 'package:utopia_music/utils/font_utils.dart';
 import 'package:utopia_music/utils/log.dart';
 import 'package:utopia_music/providers/auth_provider.dart';
 import 'package:utopia_music/providers/player_provider.dart';
@@ -44,6 +45,7 @@ String? _resolveMacOsLibMpvPath() {
 void main() async {
   Log.i("Starting UtopiaMusic APP");
   WidgetsFlutterBinding.ensureInitialized();
+  await FontUtils.loadBundledFontsIfNeeded();
   await LogService.instance.init();
   Request();
   WbiUtil.preRefresh();

@@ -161,7 +161,7 @@ class _UtopiaMusicAppState extends State<UtopiaMusicApp>
 
   String? _getMainFontFamily() {
     Log.v(_tag, "_getMainFontFamily");
-    if (PlatformUtils.isDesktop) {
+    if (!kIsWeb && (Platform.isWindows || Platform.isMacOS)) {
       return 'MiSans';
     }
     return null;

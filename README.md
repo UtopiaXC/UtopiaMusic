@@ -4,31 +4,14 @@
 
 这是一个以纯粹音乐播放为理念核心的B站第三方客户端，仅支持音频，你可以拿来听歌，听书，抑或是睡前听点长视频助眠。  
 <br>
-**界面设计效果见底部[UI/UX Demo](#uiux-demo) （由于UI已经大改，此处DEMO与下方视频仅供参考，具体以最新发行版为准）**  
+**界面设计效果见底部[UI/UX Demo](#uiux-demo)**  
 <br>
-本项目适用平台：iOS，Android，macOS，Windows，Linux。  
-
-
-<br>
-警告：本项目大量使用Gemini等生成式AI。  
-开发工具：IDEA + Antigravity。  
+本项目适用平台：iOS，Android，macOS，Windows，Linux。
 
 ## 下载
+
 请在下载后的24小时内删除  
 [最新正式版](https://github.com/UtopiaXC/UtopiaMusic/releases)
-
-## 演示视频
-
-https://github.com/user-attachments/assets/4072f9cf-8385-4e9c-9207-b85c161e91c9
-
-## 开发初衷
-
-最近用了 [Biu](https://github.com/wood3n/biu) 和 [BBPlayer](https://github.com/bbplayer-app/BBPlayer)，发现两个应用都很优秀。可惜Biu用的
-Electron 只支持桌面端，BBPlayer虽然是React Native
-Expo开发的，但是我尝试打包成iOS的ipa的时候发现作者在播放引擎上针对安卓做了优化，在iOS上用不了，我尝试替换了一下播放库，结果还是不行，遂作罢。查了半天，发现好多人都做过flutter版的bili
-music，但是没有找到符合我使用习惯的，于是自己开发一个。
-<br>
-（笑死我不会说我是为了用CarPlay听小马音乐才开发的这个，推荐收听：[小马の音乐](https://space.bilibili.com/283351624/lists/4012940?type=season)）
 
 ## 参考与感谢
 
@@ -37,11 +20,16 @@ API参考（已被DMCA）：[SocialSisterYi/bilibili-API-collect](https://github
 理念参考：[bbplayer-app/BBPlayer](https://github.com/bbplayer-app/BBPlayer)  
 功能实现参考：[guozhigq/pilipala](https://github.com/guozhigq/pilipala)  
 功能实现参考：[bggRGjQaUbCoE/PiliPlus](https://github.com/bggRGjQaUbCoE/PiliPlus)  
-视频内广告跳过功能提供：[hanydd/BilibiliSponsorBlock](https://github.com/hanydd/BilibiliSponsorBlock)
+视频内广告跳过功能提供（已被DMCA）：[hanydd/BilibiliSponsorBlock](https://github.com/hanydd/BilibiliSponsorBlock)  
+视频内广告跳过功能提供（接手项目）：[BilibiliSponsorBlock/plugin](https://github.com/BilibiliSponsorBlock/plugin)
 
-## 引用的开源许可证
+## 项目推荐
 
-见应用内设置页详情选项。
+推荐一些我常用的一些关于B站的开源项目，纯推荐，不含推广。
+
+- [Bilibili 线程撕裂者](https://github.com/MrTangLuyao/Bilibili-thread-ripper)
+  ：由于本人居住在海外，因此访问B站经常由于路由到不合适的CDN或种种原因导致视频加载速度奇慢，有时1080P视频都无法观看。如果有类似困扰的朋友，可以试试这个BTR，可以多线程从CDN拉取视频源，在日本使用Docomo回线我个人体感是从看1080P都卡的程度加速到可以流畅看4K/8K的程度，对应Piliplus端也有，推荐去看一下README。
+- [Bilibili Evolved](https://github.com/the1812/Bilibili-Evolved)：一个我一直用的Web端美化油猴脚本，可以做很多事情，推荐常用Web端的朋友尝试一下。
 
 ## 社区协作
 
@@ -60,14 +48,25 @@ API参考（已被DMCA）：[SocialSisterYi/bilibili-API-collect](https://github
 
 ## UI/UX Demo
 
-| 播放器                                      | 发现                                           | 曲库                                         | 设置                                           |
+当前Demo为v1.0.2版本。
+
+移动端。以iOS为例，Android端有部分细节设置有所不同，但UI设计与操作逻辑一致。
+
+| 播放器                                   | 发现                                         | 曲库                                       | 设置                                         |
 |------------------------------------------|----------------------------------------------|--------------------------------------------|----------------------------------------------|
-| ![player](assets/images/demo/player.jpg) | ![discover](assets/images/demo/discover.jpg) | ![library](assets/images/demo/library.jpg) | ![settings](assets/images/demo/settings.jpg) |
+| ![player](assets/images/demo/player.png) | ![discover](assets/images/demo/discover.png) | ![library](assets/images/demo/library.png) | ![settings](assets/images/demo/settings.png) |
 
-| AI/字幕                                          | 弹幕                                         | 用户主页                                             | 系统播放控件（iOS）                                                    |
-|------------------------------------------------|--------------------------------------------|--------------------------------------------------|----------------------------------------------------------------|
-| ![subtitles](assets/images/demo/subtitles.jpg) | ![danmuku](assets/images/demo/danmuku.jpg) | ![user_space](assets/images/demo/user_space.jpg) | ![system_controller](assets/images/demo/system_controller.jpg) |
+| AI/字幕                                        | 弹幕                                       | 多语言支持                                     | 系统播放控件                                                   |
+|------------------------------------------------|--------------------------------------------|------------------------------------------------|----------------------------------------------------------------|
+| ![subtitles](assets/images/demo/subtitles.png) | ![danmuku](assets/images/demo/danmuku.png) | ![languages](assets/images/demo/languages.png) | ![system_controller](assets/images/demo/system_controller.png) |
 
-| 视频详情/相关推荐                                            | 所属合集/分P                                                        | 评论区                                          | 收藏集/本地歌单                                       |
-|------------------------------------------------------|----------------------------------------------------------------|----------------------------------------------|------------------------------------------------|
-| ![video_detail](assets/images/demo/video_detail.jpg) | ![collection_belong](assets/images/demo/collection_belong.jpg) | ![comments](assets/images/demo/comments.jpg) | ![favourite](assets/images/demo/favourite.jpg) |
+| 视频详情/相关推荐                                    | 所属合集/分P                                                   | 下载                                           | 实验性液态玻璃效果                             |
+|------------------------------------------------------|----------------------------------------------------------------|------------------------------------------------|------------------------------------------------|
+| ![video_detail](assets/images/demo/video_detail.png) | ![collection_belong](assets/images/demo/collection_belong.png) | ![downloads](assets/images/demo/downloads.png) | ![exp_glass](assets/images/demo/exp_glass.png) |
+
+桌面端。以Windows为例，macOS与Linux下部分功能实现上方法不同，可能导致不同的效果。
+
+- 发现![pc_discover](assets/images/demo/pc_discover.png)
+- 播放器![pc_player](assets/images/demo/pc_player.png)
+- 设置![pc_settings](assets/images/demo/pc_settings.png)
+- 推荐视频与退出设置![pc_recommend_exit](assets/images/demo/pc_recommend_exit.png)
