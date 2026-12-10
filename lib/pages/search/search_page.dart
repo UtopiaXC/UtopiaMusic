@@ -294,19 +294,16 @@ class _SearchPageState extends State<SearchPage>
                       ),
                     )
                   : AppTheme.isLiquidGlass(context)
-                  ? Material(
-                      type: MaterialType.transparency,
-                      child: LiquidGlassContainer(
-                        borderRadius: BorderRadius.circular(20),
-                        highContrastScrim: true,
-                        blurSigma: 14.0,
-                        refractionStrength: 20.0,
-                        child: SearchHistory(
-                          history: _history,
-                          onSearch: _doSearch,
-                          onDelete: _removeHistoryItem,
-                          onClear: _clearHistory,
-                        ),
+                  ? LiquidGlassContainer(
+                      borderRadius: BorderRadius.circular(20),
+                      highContrastScrim: true,
+                      blurSigma: 12.0,
+                      refractionStrength: 16.0,
+                      child: SearchHistory(
+                        history: _history,
+                        onSearch: _doSearch,
+                        onDelete: _removeHistoryItem,
+                        onClear: _clearHistory,
                       ),
                     )
                   : Material(
@@ -384,19 +381,16 @@ class _SearchPageState extends State<SearchPage>
                       ),
                     )
                   : AppTheme.isLiquidGlass(context)
-                  ? Material(
-                      type: MaterialType.transparency,
-                      child: LiquidGlassContainer(
-                        borderRadius: BorderRadius.circular(20),
-                        highContrastScrim: true,
-                        blurSigma: 14.0,
-                        refractionStrength: 20.0,
-                        child: ConstrainedBox(
-                          constraints: const BoxConstraints(maxHeight: 300),
-                          child: SearchSuggest(
-                            suggestions: _suggestions,
-                            onSelected: _doSearch,
-                          ),
+                  ? LiquidGlassContainer(
+                      borderRadius: BorderRadius.circular(20),
+                      highContrastScrim: true,
+                      blurSigma: 12.0,
+                      refractionStrength: 16.0,
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxHeight: 300),
+                        child: SearchSuggest(
+                          suggestions: _suggestions,
+                          onSelected: _doSearch,
                         ),
                       ),
                     )
@@ -462,7 +456,6 @@ class _SearchPageState extends State<SearchPage>
 
   Widget _buildDesktopWorkspace(BuildContext context) {
     final fluent = FluentTheme.of(context);
-    final isZh = Localizations.localeOf(context).languageCode == 'zh';
 
     final searchBar = Container(
       height: 54,
@@ -557,7 +550,7 @@ class _SearchPageState extends State<SearchPage>
           FluentButton(
             primary: true,
             onPressed: () => _doSearch(_searchController.text),
-            child: Text(isZh ? '搜索' : 'Search'),
+            child: Text(S.of(context).common_search),
           ),
           const SizedBox(width: 14),
           FluentSegmentedControl<int>(
@@ -761,22 +754,14 @@ class _SearchPageState extends State<SearchPage>
           );
 
           final Widget scaffold = Scaffold(
-            backgroundColor: isLiquidGlass ? Colors.transparent : null,
             resizeToAvoidBottomInset: false,
             appBar: AppBar(
-              titleSpacing: isLiquidGlass ? 0 : null,
+              titleSpacing: isLiquidGlass ? 4 : null,
               title: CompositedTransformTarget(
                 link: _layerLink,
                 child: isLiquidGlass
-                    ? LiquidGlassContainer(
+                    ? LiquidGlassInput(
                         height: 44,
-                        borderRadius: BorderRadius.circular(22),
-                        blurSigma: 8.0,
-                        refractionStrength: 20.0,
-                        highlightStrength: 0.88,
-                        tintColor: isDark
-                            ? Colors.white.withValues(alpha: 0.10)
-                            : Colors.white.withValues(alpha: 0.42),
                         padding: const EdgeInsets.symmetric(horizontal: 14),
                         child: Row(
                           children: [
@@ -793,23 +778,62 @@ class _SearchPageState extends State<SearchPage>
                     : searchTextField,
               ),
               actions: [
-                IconButton(
-                  icon: const Icon(Icons.search),
-                  onPressed: () => _doSearch(_searchController.text),
+                Padding(
+                  padding: const EdgeInsets.only(right: 6),
+                  child: LiquidGlassIconButton(
+                    icon: const Icon(Icons.search),
+                    onPressed: () => _doSearch(_searchController.text),
+                  ),
                 ),
               ],
-              bottom: TabBar(
-                controller: _tabController,
-                tabs: [
-                  Tab(text: S.of(context).pages_search_tag_live),
-                  Tab(text: S.of(context).pages_search_tag_video),
-                  Tab(text: S.of(context).pages_search_tag_user),
-                ],
-                indicatorSize: TabBarIndicatorSize.label,
-                indicatorWeight: 3,
-                labelColor: colorScheme.primary,
-                unselectedLabelColor: colorScheme.onSurfaceVariant,
-              ),
+              bottom: isLiquidGlass
+                  ? PreferredSize(
+                      preferredSize: const Size.fromHeight(48),
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+                        child: LiquidGlassContainer(
+                          height: 40,
+                          borderRadius: BorderRadius.circular(20),
+                          blurSigma: 6.0,
+                          refractionStrength: 14.0,
+                          child: TabBar(
+                            controller: _tabController,
+                            padding: const EdgeInsets.all(3),
+                            dividerColor: Colors.transparent,
+                            indicator: BoxDecoration(
+                              borderRadius: BorderRadius.circular(17),
+                              color: colorScheme.primary.withValues(
+                                alpha: isDark ? 0.28 : 0.16,
+                              ),
+                            ),
+                            indicatorSize: TabBarIndicatorSize.tab,
+                            labelColor: colorScheme.primary,
+                            unselectedLabelColor: colorScheme.onSurfaceVariant,
+                            splashFactory: NoSplash.splashFactory,
+                            overlayColor: WidgetStateProperty.all(
+                              Colors.transparent,
+                            ),
+                            tabs: [
+                              Tab(text: S.of(context).pages_search_tag_live),
+                              Tab(text: S.of(context).pages_search_tag_video),
+                              Tab(text: S.of(context).pages_search_tag_user),
+                            ],
+                          ),
+                        ),
+                      ),
+                    )
+                  : TabBar(
+                      controller: _tabController,
+                      tabs: [
+                        Tab(text: S.of(context).pages_search_tag_live),
+                        Tab(text: S.of(context).pages_search_tag_video),
+                        Tab(text: S.of(context).pages_search_tag_user),
+                      ],
+                      indicatorSize: TabBarIndicatorSize.label,
+                      indicatorWeight: 3,
+                      labelColor: colorScheme.primary,
+                      unselectedLabelColor: colorScheme.onSurfaceVariant,
+                    ),
             ),
             body: GestureDetector(
               onTap: () {
@@ -854,7 +878,7 @@ class _SearchPageState extends State<SearchPage>
 
           return Stack(
             children: [
-              isLiquidGlass ? LiquidGlassBackdrop(child: scaffold) : scaffold,
+              scaffold,
               if (showFullPlayer && currentSong != null)
                 Positioned.fill(
                   child: AnimatedSlide(

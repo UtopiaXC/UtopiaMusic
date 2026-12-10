@@ -11,8 +11,13 @@ import 'package:utopia_music/generated/l10n.dart';
 
 class AddToPlaylistSheet extends StatefulWidget {
   final Song song;
+  final ScrollController? scrollController;
 
-  const AddToPlaylistSheet({super.key, required this.song});
+  const AddToPlaylistSheet({
+    super.key,
+    required this.song,
+    this.scrollController,
+  });
 
   @override
   State<AddToPlaylistSheet> createState() => _AddToPlaylistSheetState();
@@ -194,19 +199,6 @@ class _AddToPlaylistSheetState extends State<AddToPlaylistSheet> {
       );
     }
 
-    return Container(
-      padding: EdgeInsets.only(
-        bottom: MediaQuery.of(context).viewInsets.bottom,
-      ),
-      child: DraggableScrollableSheet(
-        initialChildSize: 0.6,
-        minChildSize: 0.4,
-        maxChildSize: 0.9,
-        expand: false,
-        builder: (context, scrollController) {
-          return buildBody(scrollController);
-        },
-      ),
-    );
+    return buildBody(widget.scrollController);
   }
 }

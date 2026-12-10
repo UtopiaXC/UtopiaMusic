@@ -19,8 +19,6 @@ class SettingsFragmentScaffold extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final bool isLiquidGlass = AppTheme.isLiquidGlass(context);
-
     if (embedded) {
       return Scaffold(
         backgroundColor: Colors.transparent,
@@ -34,16 +32,29 @@ class SettingsFragmentScaffold extends StatelessWidget {
       );
     }
 
-    final scaffold = Scaffold(
-      backgroundColor: isLiquidGlass ? Colors.transparent : null,
-      appBar: AppBar(
-        title: Text(title),
-        backgroundColor: isLiquidGlass ? Colors.transparent : null,
-      ),
-      body: body,
-    );
+    final bool isLiquidGlass =
+        !FluentTheme.isFluent(context) && AppTheme.isLiquidGlass(context);
+    final bool canPop = Navigator.of(context).canPop();
 
-    return isLiquidGlass ? LiquidGlassBackdrop(child: scaffold) : scaffold;
+    return Scaffold(
+      appBar: AppBar(
+        automaticallyImplyLeading: !(isLiquidGlass && canPop),
+        leading: (isLiquidGlass && canPop)
+            ? Padding(
+                padding: const EdgeInsets.only(left: 8),
+                child: Center(
+                  child: LiquidGlassIconButton(
+                    size: 38,
+                    icon: const Icon(Icons.arrow_back),
+                    onPressed: () => Navigator.of(context).maybePop(),
+                  ),
+                ),
+              )
+            : null,
+        title: Text(title),
+      ),
+      body: isLiquidGlass ? LiquidGlassScrollWrapper(child: body) : body,
+    );
   }
 }
 
@@ -106,7 +117,8 @@ class SettingsGroup extends StatelessWidget {
             )
           else if (isLiquidGlass)
             LiquidGlassSurface(
-              borderRadius: BorderRadius.circular(20),
+              borderRadius: BorderRadius.circular(22),
+              useRealLens: true,
               child: Column(children: children),
             )
           else

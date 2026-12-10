@@ -69,7 +69,12 @@ class LiveRoomCard extends StatelessWidget {
               showAdaptiveSheetOrDialog(
                 context: context,
                 desktopTitle: room.uname,
+                mobileMinChildSize: 0.72,
                 builder: (_) => SpaceSheet(mid: room.uid),
+                mobileScrollableBuilder: (_, sc) => SpaceSheet(
+                  mid: room.uid,
+                  scrollController: sc,
+                ),
               );
             },
           ),

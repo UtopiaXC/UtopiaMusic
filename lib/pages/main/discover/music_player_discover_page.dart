@@ -12,13 +12,10 @@ import 'package:utopia_music/pages/main/discover/fragments/subscribe_fragment.da
 import 'package:utopia_music/pages/search/search_page.dart';
 import 'package:utopia_music/providers/player_provider.dart';
 import 'package:utopia_music/theme/app_theme.dart';
-import 'package:utopia_music/theme/fluent_theme.dart';
-import 'package:utopia_music/utils/platform_utils.dart';
 import 'package:utopia_music/widgets/common/auto_scroll_text.dart';
 import 'package:utopia_music/widgets/common/cached_cover_image.dart';
 import 'package:utopia_music/widgets/common/liquid_glass_container.dart';
 import 'package:utopia_music/widgets/fluent/fluent_horizontal_scroller.dart';
-import 'package:utopia_music/widgets/fluent/fluent_widgets.dart';
 import 'package:utopia_music/widgets/song_list/song_list.dart';
 import 'package:utopia_music/widgets/video/video_detail.dart';
 
@@ -251,7 +248,7 @@ class MusicPlayerDiscoverPageState extends State<MusicPlayerDiscoverPage>
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
-    final isZh = Localizations.localeOf(context).languageCode == 'zh';
+    final l10n = S.of(context);
     final isLiquidGlass = AppTheme.isLiquidGlass(context);
 
     final topBar = Padding(
@@ -283,16 +280,16 @@ class MusicPlayerDiscoverPageState extends State<MusicPlayerDiscoverPage>
               splashFactory: NoSplash.splashFactory,
               overlayColor: WidgetStateProperty.all(Colors.transparent),
               tabs: [
-                Tab(text: isZh ? '精选' : 'For You'),
-                Tab(text: isZh ? '热歌' : 'Hot'),
-                Tab(text: isZh ? '新歌' : 'New'),
-                Tab(text: isZh ? '播客' : 'Podcasts'),
-                Tab(text: isZh ? 'B站频道' : 'Channels'),
+                Tab(text: l10n.discover_tab_for_you),
+                Tab(text: l10n.discover_tab_hot),
+                Tab(text: l10n.discover_tab_new),
+                Tab(text: l10n.discover_tab_podcasts),
+                Tab(text: l10n.discover_tab_channels),
               ],
             ),
           ),
           if (widget.showHeader)
-            IconButton(
+            LiquidGlassIconButton(
               onPressed: _openSearchPage,
               icon: const Icon(Icons.search_rounded),
               tooltip: S.of(context).pages_search_hint_search_input,
@@ -448,12 +445,13 @@ class _CuratedHomeTabState extends State<_CuratedHomeTab>
     return combined;
   }
 
-  String _formatViews(int? views, bool isZh) {
-    if (views == null || views <= 0) return isZh ? '热门精选' : 'Featured';
+  String _formatViews(BuildContext context, int? views) {
+    final l10n = S.of(context);
+    if (views == null || views <= 0) return l10n.discover_featured;
     if (views >= 10000) {
-      return '${(views / 10000).toStringAsFixed(1)}${isZh ? '万播放' : 'w'}';
+      return l10n.discover_views_ten_thousand((views / 10000).toStringAsFixed(1));
     }
-    return '$views${isZh ? '播放' : ''}';
+    return l10n.discover_views_count(views);
   }
 
   void _openSongDetail(
@@ -462,59 +460,19 @@ class _CuratedHomeTabState extends State<_CuratedHomeTab>
     List<Song>? contextList,
   }) {
     if (song.bvid.isEmpty) return;
-    if (PlatformUtils.isDesktop || FluentTheme.isFluent(context)) {
-      showAdaptiveSheetOrDialog(
-        context: context,
-        desktopTitle: song.title,
-        maxWidth: 760,
-        maxHeight: 680,
-        builder: (_) => VideoDetailPage(
-          bvid: song.bvid,
-          simplified: false,
-          contextList: contextList,
-        ),
-      );
-      return;
-    }
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (sheetContext) => Stack(
-        children: [
-          Positioned.fill(
-            child: GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTap: () => Navigator.pop(sheetContext),
-            ),
-          ),
-          DraggableScrollableSheet(
-            initialChildSize: 0.5,
-            minChildSize: 0.3,
-            maxChildSize: 0.95,
-            builder: (_, scrollController) {
-              return ClipRRect(
-                borderRadius: const BorderRadius.vertical(
-                  top: Radius.circular(16),
-                ),
-                child: VideoDetailPage(
-                  bvid: song.bvid,
-                  simplified: true,
-                  contextList: contextList,
-                  scrollController: scrollController,
-                ),
-              );
-            },
-          ),
-        ],
-      ),
+    showVideoDetailSheet(
+      context,
+      bvid: song.bvid,
+      title: song.title,
+      contextList: contextList,
+      mobileSimplified: true,
     );
   }
 
   @override
   Widget build(BuildContext context) {
     super.build(context);
-    final isZh = Localizations.localeOf(context).languageCode == 'zh';
+    final l10n = S.of(context);
     final colorScheme = Theme.of(context).colorScheme;
 
     if (_isLoading &&
@@ -545,8 +503,8 @@ class _CuratedHomeTabState extends State<_CuratedHomeTab>
                 padding: const EdgeInsets.symmetric(horizontal: 16),
                 children: [
                 _HeroCard(
-                  title: isZh ? '热歌精选' : 'Hot Hits',
-                  subtitle: isZh ? 'B站高热度音乐榜' : 'Top Bilibili music',
+                  title: l10n.discover_section_hot_title,
+                  subtitle: l10n.discover_section_hot_subtitle,
                   coverUrl: _hotSongs.isNotEmpty ? _hotSongs.first.coverUrl : '',
                   gradientColors: const [Color(0xFF9E1F28), Color(0xFF3E0D12)],
                   onTap: () {
@@ -559,8 +517,8 @@ class _CuratedHomeTabState extends State<_CuratedHomeTab>
                 ),
                 const SizedBox(width: 12),
                 _HeroCard(
-                  title: isZh ? '音乐漫游' : 'Music Roam',
-                  subtitle: isZh ? '新歌首发与音乐区' : 'Fresh & region picks',
+                  title: l10n.discover_section_roam_title,
+                  subtitle: l10n.discover_section_roam_subtitle,
                   coverUrl: newAndMusic.isNotEmpty
                       ? newAndMusic.first.coverUrl
                       : '',
@@ -575,8 +533,8 @@ class _CuratedHomeTabState extends State<_CuratedHomeTab>
                 ),
                 const SizedBox(width: 12),
                 _HeroCard(
-                  title: isZh ? '精选播客' : 'Podcasts',
-                  subtitle: isZh ? '有声电台长音频' : 'Talks & radio',
+                  title: l10n.discover_featured_podcasts,
+                  subtitle: l10n.discover_section_podcasts_subtitle,
                   coverUrl: _podcastSongs.isNotEmpty
                       ? _podcastSongs.first.coverUrl
                       : '',
@@ -585,8 +543,8 @@ class _CuratedHomeTabState extends State<_CuratedHomeTab>
                 ),
                 const SizedBox(width: 12),
                 _HeroCard(
-                  title: isZh ? 'B站推荐' : 'Bili Feed',
-                  subtitle: isZh ? '个性首页与动态' : 'Personalized feed',
+                  title: l10n.discover_section_bili_feed_title,
+                  subtitle: l10n.discover_section_bili_feed_subtitle,
                   coverUrl: _musicRegionSongs.length > 1
                       ? _musicRegionSongs[1].coverUrl
                       : '',
@@ -601,12 +559,12 @@ class _CuratedHomeTabState extends State<_CuratedHomeTab>
           // 2. Hot Music 3-row horizontal paged carousel
           if (_hotSongs.isNotEmpty) ...[
             _SectionHeader(
-              title: isZh ? '热歌精选' : 'Hot Music Picks',
+              title: l10n.discover_section_hot_title,
               onTap: () => widget.onJumpToTab(1),
             ),
             _ThreeRowTrackCarousel(
               songs: _hotSongs.take(12).toList(),
-              badgeBuilder: (s) => _formatViews(s.viewCount, isZh),
+              badgeBuilder: (s) => _formatViews(context, s.viewCount),
               onPlaySong: (song) => widget.onPlayQueue(_hotSongs, song),
               onOpenDetail: (song) =>
                   _openSongDetail(context, song, contextList: _hotSongs),
@@ -616,12 +574,12 @@ class _CuratedHomeTabState extends State<_CuratedHomeTab>
           // 3. New Music & Music Zone 3-row horizontal paged carousel
           if (newAndMusic.isNotEmpty) ...[
             _SectionHeader(
-              title: isZh ? '新歌与音乐分区推荐' : 'New Releases & Music Zone',
+              title: l10n.discover_section_new_zone,
               onTap: () => widget.onJumpToTab(2),
             ),
             _ThreeRowTrackCarousel(
               songs: newAndMusic.take(12).toList(),
-              badgeBuilder: (_) => isZh ? '音乐精选' : 'New',
+              badgeBuilder: (_) => l10n.discover_badge_music_pick,
               badgeColor: colorScheme.primary,
               onPlaySong: (song) => widget.onPlayQueue(newAndMusic, song),
               onOpenDetail: (song) =>
@@ -631,7 +589,7 @@ class _CuratedHomeTabState extends State<_CuratedHomeTab>
 
           // 4. Integrated Bilibili Channels (harmonious "最近常听"-style quick row)
           _SectionHeader(
-            title: isZh ? 'B站频道' : 'Bilibili Channels',
+            title: l10n.discover_tab_channels,
             onTap: () => widget.onJumpToTab(4),
           ),
           SizedBox(
@@ -685,7 +643,7 @@ class _CuratedHomeTabState extends State<_CuratedHomeTab>
           // 5. Podcasts horizontal cover cards (NetEase "推荐歌单" style)
           if (_podcastSongs.isNotEmpty) ...[
             _SectionHeader(
-              title: isZh ? '精选播客' : 'Featured Podcasts',
+              title: l10n.discover_featured_podcasts,
               onTap: () => widget.onJumpToTab(3),
             ),
             SizedBox(
@@ -1184,7 +1142,6 @@ class _HotMusicTabState extends State<_HotMusicTab>
   @override
   Widget build(BuildContext context) {
     super.build(context);
-    final isZh = Localizations.localeOf(context).languageCode == 'zh';
 
     return Column(
       children: [
@@ -1197,7 +1154,7 @@ class _HotMusicTabState extends State<_HotMusicTab>
                   onPressed: () => widget.onPlayQueue(_songs, _songs.first),
                   icon: const Icon(Icons.play_arrow_rounded, size: 20),
                   label: Text(
-                    isZh ? '播放全部 (${_songs.length})' : 'Play All (${_songs.length})',
+                    S.of(context).discover_play_all_count(_songs.length),
                   ),
                 ),
               ],
@@ -1324,10 +1281,12 @@ class _NewMusicTabState extends State<_NewMusicTab>
   @override
   Widget build(BuildContext context) {
     super.build(context);
-    final isZh = Localizations.localeOf(context).languageCode == 'zh';
-    final labels = isZh
-        ? const ['新歌首发', '音乐分区', '鬼畜分区']
-        : const ['New Releases', 'Music Zone', 'Kichiku'];
+    final l10n = S.of(context);
+    final labels = [
+      l10n.discover_new_tab_debut,
+      l10n.discover_new_tab_music_zone,
+      l10n.discover_new_tab_kichiku_zone,
+    ];
 
     return Column(
       children: [
@@ -1336,6 +1295,27 @@ class _NewMusicTabState extends State<_NewMusicTab>
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
           child: Row(
             children: List.generate(labels.length, (i) {
+              if (AppTheme.isLiquidGlass(context)) {
+                return Padding(
+                  padding: const EdgeInsets.only(right: 8),
+                  child: LiquidGlassPill(
+                    selected: _selectedSub == i,
+                    onTap: () {
+                      if (_selectedSub != i) {
+                        setState(() {
+                          _selectedSub = i;
+                          _songs.clear();
+                        });
+                        _load(refresh: true);
+                      }
+                    },
+                    child: Text(
+                      labels[i],
+                      style: const TextStyle(fontSize: 13),
+                    ),
+                  ),
+                );
+              }
               return Padding(
                 padding: const EdgeInsets.only(right: 8),
                 child: ChoiceChip(
@@ -1394,15 +1374,34 @@ class _PodcastTabState extends State<_PodcastTab>
   final SearchApi _searchApi = SearchApi();
   final ScrollController _scrollController = ScrollController();
 
-  static const List<({String zh, String en, String keyword, int? duration})>
-  _topics = [
-    (zh: '精选播客', en: 'Featured', keyword: '播客 音频', duration: 3),
-    (zh: '故事电台', en: 'Radio', keyword: '电台 故事 助眠', duration: null),
-    (zh: '科技人文', en: 'Tech & Culture', keyword: '播客 科技 历史 人文', duration: null),
-    (zh: 'ACG杂谈', en: 'ACG Talk', keyword: '播客 动漫 游戏 杂谈', duration: null),
-    (zh: '相声评书', en: 'Storytelling', keyword: '相声 评书 完整版', duration: null),
-    (zh: '有声书', en: 'Audiobooks', keyword: '有声书 长音频', duration: 3),
+  static const List<({String keyword, int? duration})> _topics = [
+    (keyword: '播客 音频', duration: 3),
+    (keyword: '电台 故事 助眠', duration: null),
+    (keyword: '播客 科技 历史 人文', duration: null),
+    (keyword: '播客 动漫 游戏 杂谈', duration: null),
+    (keyword: '相声 评书 完整版', duration: null),
+    (keyword: '有声书 长音频', duration: 3),
   ];
+
+  String _topicLabel(BuildContext context, int index) {
+    final l10n = S.of(context);
+    switch (index) {
+      case 0:
+        return l10n.discover_featured_podcasts;
+      case 1:
+        return l10n.discover_podcast_radio;
+      case 2:
+        return l10n.discover_podcast_tech_culture;
+      case 3:
+        return l10n.discover_podcast_acg;
+      case 4:
+        return l10n.discover_podcast_storytelling;
+      case 5:
+        return l10n.discover_podcast_audiobooks;
+      default:
+        return l10n.discover_featured_podcasts;
+    }
+  }
 
   int _selectedTopic = 0;
   final List<Song> _songs = [];
@@ -1487,7 +1486,6 @@ class _PodcastTabState extends State<_PodcastTab>
   @override
   Widget build(BuildContext context) {
     super.build(context);
-    final isZh = Localizations.localeOf(context).languageCode == 'zh';
 
     return Column(
       children: [
@@ -1496,11 +1494,31 @@ class _PodcastTabState extends State<_PodcastTab>
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
           child: Row(
             children: List.generate(_topics.length, (i) {
-              final topic = _topics[i];
+              if (AppTheme.isLiquidGlass(context)) {
+                return Padding(
+                  padding: const EdgeInsets.only(right: 8),
+                  child: LiquidGlassPill(
+                    selected: _selectedTopic == i,
+                    onTap: () {
+                      if (_selectedTopic != i) {
+                        setState(() {
+                          _selectedTopic = i;
+                          _songs.clear();
+                        });
+                        _load(refresh: true);
+                      }
+                    },
+                    child: Text(
+                      _topicLabel(context, i),
+                      style: const TextStyle(fontSize: 13),
+                    ),
+                  ),
+                );
+              }
               return Padding(
                 padding: const EdgeInsets.only(right: 8),
                 child: ChoiceChip(
-                  label: Text(isZh ? topic.zh : topic.en),
+                  label: Text(_topicLabel(context, i)),
                   selected: _selectedTopic == i,
                   onSelected: (selected) {
                     if (selected && _selectedTopic != i) {
@@ -1568,11 +1586,29 @@ class _BiliChannelsTab extends StatelessWidget {
             animation: tabController,
             builder: (context, _) {
               final currentIndex = tabController.index;
+              final bool isLiquidGlass = AppTheme.isLiquidGlass(context);
               return SingleChildScrollView(
                 scrollDirection: Axis.horizontal,
                 padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
                 child: Row(
                   children: List.generate(labels.length, (i) {
+                    if (isLiquidGlass) {
+                      return Padding(
+                        padding: const EdgeInsets.only(right: 8),
+                        child: LiquidGlassPill(
+                          selected: currentIndex == i,
+                          onTap: () {
+                            if (currentIndex != i) {
+                              tabController.animateTo(i);
+                            }
+                          },
+                          child: Text(
+                            labels[i],
+                            style: const TextStyle(fontSize: 13),
+                          ),
+                        ),
+                      );
+                    }
                     return Padding(
                       padding: const EdgeInsets.only(right: 8),
                       child: ChoiceChip(
@@ -1593,9 +1629,7 @@ class _BiliChannelsTab extends StatelessWidget {
         Expanded(
           child: TabBarView(
             controller: tabController,
-            physics: showSubTabs
-                ? null
-                : const NeverScrollableScrollPhysics(),
+            physics: const NeverScrollableScrollPhysics(),
             children: [
               RecommendFragment(
                 onSongSelected: onSongSelected,

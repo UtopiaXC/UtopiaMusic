@@ -108,7 +108,12 @@ class _SettingsPageState extends State<SettingsPage> {
       desktopTitle: userInfo.name,
       maxWidth: 680,
       maxHeight: 680,
+      mobileMinChildSize: 0.72,
       builder: (context) => SpaceSheet(mid: userInfo.mid),
+      mobileScrollableBuilder: (context, sc) => SpaceSheet(
+        mid: userInfo.mid,
+        scrollController: sc,
+      ),
     );
   }
 
@@ -121,9 +126,6 @@ class _SettingsPageState extends State<SettingsPage> {
     );
 
     return Scaffold(
-      backgroundColor: AppTheme.isLiquidGlass(context)
-          ? Colors.transparent
-          : null,
       body: LayoutBuilder(
         builder: (context, constraints) {
           if (constraints.maxWidth >= _desktopBreakpoint) {
@@ -377,9 +379,9 @@ class _SettingsPageState extends State<SettingsPage> {
                         ),
                       ],
                     )
-                  : const Text(
-                      '点击登录',
-                      style: TextStyle(
+                  : Text(
+                      S.of(context).common_tap_to_login,
+                      style: const TextStyle(
                         fontSize: 14,
                         fontWeight: FontWeight.w600,
                       ),
@@ -527,9 +529,9 @@ class _SettingsPageState extends State<SettingsPage> {
                         ),
                       ],
                     )
-                  : const Text(
-                      '点击登录',
-                      style: TextStyle(
+                  : Text(
+                      S.of(context).common_tap_to_login,
+                      style: const TextStyle(
                         fontSize: 18,
                         fontWeight: FontWeight.bold,
                       ),

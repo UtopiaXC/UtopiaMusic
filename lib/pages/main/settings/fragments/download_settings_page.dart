@@ -8,6 +8,7 @@ import 'package:utopia_music/services/audio/audio_player_service.dart';
 import 'package:utopia_music/services/cache_manager_service.dart';
 import 'package:utopia_music/services/download_manager.dart';
 import 'package:utopia_music/utils/quality_utils.dart';
+import 'package:utopia_music/widgets/common/liquid_glass_controls.dart';
 import 'package:utopia_music/generated/l10n.dart';
 
 class DownloadSettingsPage extends StatefulWidget {
@@ -352,7 +353,7 @@ class _DownloadSettingsPageState extends State<DownloadSettingsPage> {
                       .of(context)
                       .pages_settings_tag_download_performance_cache_limit_description,
                 ),
-                trailing: DropdownButton<int>(
+                trailing: LiquidGlassDropdown<int>(
                   value:
                       [
                         0,
@@ -420,7 +421,7 @@ class _DownloadSettingsPageState extends State<DownloadSettingsPage> {
                       .of(context)
                       .pages_settings_tag_download_other_limitation_description,
                 ),
-                trailing: DropdownButton<int>(
+                trailing: LiquidGlassDropdown<int>(
                   value:
                       [
                         10,
@@ -476,7 +477,7 @@ class _DownloadSettingsPageState extends State<DownloadSettingsPage> {
             children: [
               ListTile(
                 title: Text(S.of(context).pages_settings_tag_download),
-                trailing: DropdownButton<int>(
+                trailing: LiquidGlassDropdown<int>(
                   value: _maxConcurrentDownloads,
                   underline: const SizedBox(),
                   alignment: Alignment.centerRight,
@@ -497,7 +498,7 @@ class _DownloadSettingsPageState extends State<DownloadSettingsPage> {
                 title: Text(
                   S.of(context).pages_settings_tag_download_default_quality,
                 ),
-                trailing: DropdownButton<int>(
+                trailing: LiquidGlassDropdown<int>(
                   value: settingsProvider.defaultDownloadQuality,
                   underline: const SizedBox(),
                   alignment: Alignment.centerRight,

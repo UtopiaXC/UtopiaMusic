@@ -1,5 +1,5 @@
 // DO NOT EDIT. This is code generated via package:intl/generate_localized.dart
-// This is a library.png that provides messages for a es locale. All the
+// This is a library that provides messages for a es locale. All the
 // messages from the main program should be duplicated here with the same
 // function name.
 
@@ -20,20 +20,60 @@ typedef String MessageIfAbsent(String messageStr, List<dynamic> args);
 class MessageLookup extends MessageLookupByLibrary {
   String get localeName => 'es';
 
-  static String m0(title) => "No hay ${title}. Ve a Bilibili para crear una.";
+  static String m0(count) => "Autores bloqueados (${count})";
 
-  static String m1(title) => "¿Clonar \"${title}\" a una lista local?";
+  static String m1(count) => "${count} reglas sincronizadas";
 
-  static String m2(error) => "Error al clonar: ${error}";
+  static String m2(count) => "Reproducir todo (${count})";
 
-  static String m3(title) =>
+  static String m3(count) => "${count} reproducciones";
+
+  static String m4(count) => "${count}0k reproducciones";
+
+  static String m5(title) => "No hay ${title}. Ve a Bilibili para crear una.";
+
+  static String m6(title) => "¿Clonar \"${title}\" a una lista local?";
+
+  static String m7(error) => "Error al clonar: ${error}";
+
+  static String m8(title) =>
       "¿Quitar \"${title}\" de esta carpeta de favoritos?";
 
-  static String m4(title) =>
+  static String m9(title) =>
       "¿Seguro que deseas eliminar la lista \"${title}\"?";
+
+  static String m10(category) => "Color - ${category}";
+
+  static String m11(category) => "Omitir: ${category}";
+
+  static String m12(category) => "Votar y editar - ${category}";
+
+  static String m13(count) => "${count} añadidos a descargas";
+
+  static String m14(count) => "¿Descargar los ${count} elementos?";
+
+  static String m15(selected, total) => "Partes (${selected}/${total})";
+
+  static String m16(count) => "Descargar (${count})";
 
   final messages = _notInlinedMessages(_notInlinedMessages);
   static Map<String, Function> _notInlinedMessages(_) => <String, Function>{
+    "collection_replace_ordered": MessageLookupByLibrary.simpleMessage(
+      "Reemplazar cola en orden",
+    ),
+    "collection_replaced_ordered": MessageLookupByLibrary.simpleMessage(
+      "Cola reemplazada en orden con bucle",
+    ),
+    "collection_save_local_parts": MessageLookupByLibrary.simpleMessage(
+      "Guardar local",
+    ),
+    "collection_saved_locally": MessageLookupByLibrary.simpleMessage(
+      "Colección guardada localmente",
+    ),
+    "collection_update_local_parts": MessageLookupByLibrary.simpleMessage(
+      "Actualizar local",
+    ),
+    "common_add": MessageLookupByLibrary.simpleMessage("Añadir"),
     "common_ai_subtitle": MessageLookupByLibrary.simpleMessage("AI/Subtítulos"),
     "common_alert": MessageLookupByLibrary.simpleMessage("Alerta"),
     "common_at_bottom": MessageLookupByLibrary.simpleMessage(
@@ -44,6 +84,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "common_author": MessageLookupByLibrary.simpleMessage("UtopiaXC"),
     "common_cancel": MessageLookupByLibrary.simpleMessage("Cancelar"),
     "common_clean": MessageLookupByLibrary.simpleMessage("Limpiar"),
+    "common_clone": MessageLookupByLibrary.simpleMessage("Clonar"),
     "common_close": MessageLookupByLibrary.simpleMessage("Cerrar"),
     "common_collection": MessageLookupByLibrary.simpleMessage("Colección"),
     "common_collection_and_parts": MessageLookupByLibrary.simpleMessage(
@@ -60,6 +101,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "common_create": MessageLookupByLibrary.simpleMessage("Crear"),
     "common_custom": MessageLookupByLibrary.simpleMessage("Personalizado"),
     "common_danmuku": MessageLookupByLibrary.simpleMessage("Danmaku"),
+    "common_deselect_all": MessageLookupByLibrary.simpleMessage(
+      "Deseleccionar",
+    ),
     "common_detail": MessageLookupByLibrary.simpleMessage("Detalles"),
     "common_disable": MessageLookupByLibrary.simpleMessage("Desactivar"),
     "common_done": MessageLookupByLibrary.simpleMessage("Listo"),
@@ -75,6 +119,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "common_int": MessageLookupByLibrary.simpleMessage("Entero"),
     "common_intro": MessageLookupByLibrary.simpleMessage("Descripción"),
     "common_limitation": MessageLookupByLibrary.simpleMessage("Límite"),
+    "common_load_more": MessageLookupByLibrary.simpleMessage("Cargar más"),
     "common_loaded_failed": MessageLookupByLibrary.simpleMessage(
       "Error al cargar",
     ),
@@ -117,14 +162,22 @@ class MessageLookup extends MessageLookupByLibrary {
     "common_replace_playlist": MessageLookupByLibrary.simpleMessage(
       "Reemplazar lista de reproducción",
     ),
+    "common_reset": MessageLookupByLibrary.simpleMessage("Restablecer"),
     "common_retract": MessageLookupByLibrary.simpleMessage("Contraer"),
     "common_retry": MessageLookupByLibrary.simpleMessage("Reintentar"),
     "common_save_in_bilibili_favourite_folder":
         MessageLookupByLibrary.simpleMessage(
           "Guardar en Favoritos de Bilibili",
         ),
+    "common_search": MessageLookupByLibrary.simpleMessage("Buscar"),
+    "common_select_all": MessageLookupByLibrary.simpleMessage(
+      "Seleccionar todo",
+    ),
     "common_subscribe": MessageLookupByLibrary.simpleMessage("Seguir"),
     "common_succeed": MessageLookupByLibrary.simpleMessage("Éxito"),
+    "common_tap_to_login": MessageLookupByLibrary.simpleMessage(
+      "Toca para iniciar sesión",
+    ),
     "common_time": MessageLookupByLibrary.simpleMessage("Tiempo"),
     "common_tips": MessageLookupByLibrary.simpleMessage("Consejos"),
     "common_title": MessageLookupByLibrary.simpleMessage("Utopia Music"),
@@ -157,11 +210,90 @@ class MessageLookup extends MessageLookupByLibrary {
     "connection_error_update_no_release": MessageLookupByLibrary.simpleMessage(
       "Sin versiones publicadas",
     ),
+    "danmaku_add_keyword_hint": MessageLookupByLibrary.simpleMessage(
+      "Añadir palabra clave",
+    ),
+    "danmaku_block_bottom": MessageLookupByLibrary.simpleMessage(
+      "Bloquear abajo",
+    ),
+    "danmaku_block_color": MessageLookupByLibrary.simpleMessage(
+      "Bloquear color",
+    ),
+    "danmaku_block_scroll": MessageLookupByLibrary.simpleMessage(
+      "Bloquear desplazamiento",
+    ),
+    "danmaku_block_sender": MessageLookupByLibrary.simpleMessage(
+      "Bloquear autor",
+    ),
+    "danmaku_block_text": MessageLookupByLibrary.simpleMessage(
+      "Bloquear texto",
+    ),
+    "danmaku_block_top": MessageLookupByLibrary.simpleMessage(
+      "Bloquear arriba",
+    ),
+    "danmaku_blocked_senders_count": m0,
+    "danmaku_filter_settings": MessageLookupByLibrary.simpleMessage(
+      "Ajustes de filtro",
+    ),
+    "danmaku_filter_title": MessageLookupByLibrary.simpleMessage(
+      "Filtros y sincronización",
+    ),
+    "danmaku_list_title": MessageLookupByLibrary.simpleMessage(
+      "Lista de danmaku",
+    ),
+    "danmaku_local_keywords": MessageLookupByLibrary.simpleMessage(
+      "Palabras bloqueadas",
+    ),
+    "danmaku_merge_duplicates": MessageLookupByLibrary.simpleMessage(
+      "Combinar duplicados",
+    ),
+    "danmaku_merge_on_screen": MessageLookupByLibrary.simpleMessage(
+      "Combinar danmaku en pantalla",
+    ),
+    "danmaku_merge_on_screen_desc": MessageLookupByLibrary.simpleMessage(
+      "Unir danmaku idénticos",
+    ),
+    "danmaku_no_match": MessageLookupByLibrary.simpleMessage(
+      "Sin coincidencias",
+    ),
+    "danmaku_none": MessageLookupByLibrary.simpleMessage("Sin danmaku"),
+    "danmaku_search_hint": MessageLookupByLibrary.simpleMessage(
+      "Buscar danmaku...",
+    ),
+    "danmaku_sync_cloud": MessageLookupByLibrary.simpleMessage(
+      "Sincronizar lista en la nube",
+    ),
+    "danmaku_sync_cloud_count": m1,
+    "danmaku_sync_cloud_desc": MessageLookupByLibrary.simpleMessage(
+      "Sincronizar reglas de la cuenta",
+    ),
+    "danmaku_sync_cloud_done": MessageLookupByLibrary.simpleMessage(
+      "Reglas sincronizadas",
+    ),
+    "danmaku_sync_cloud_login_required": MessageLookupByLibrary.simpleMessage(
+      "Error al sincronizar, inicia sesión",
+    ),
+    "danmaku_sync_cloud_now": MessageLookupByLibrary.simpleMessage(
+      "Sincronizar ahora",
+    ),
     "desktop_always_on_top": MessageLookupByLibrary.simpleMessage(
       "Siempre visible",
     ),
     "desktop_always_on_top_desc": MessageLookupByLibrary.simpleMessage(
-      "Mantener la ventana principal por encima de otras ventanas del escritorio",
+      "Mantener ventana siempre visible",
+    ),
+    "desktop_close_action": MessageLookupByLibrary.simpleMessage(
+      "Al cerrar ventana",
+    ),
+    "desktop_close_action_ask": MessageLookupByLibrary.simpleMessage(
+      "Preguntar",
+    ),
+    "desktop_close_action_desc": MessageLookupByLibrary.simpleMessage(
+      "Qué hacer al cerrar la ventana",
+    ),
+    "desktop_close_action_exit": MessageLookupByLibrary.simpleMessage("Salir"),
+    "desktop_close_action_tray": MessageLookupByLibrary.simpleMessage(
+      "Bandeja",
     ),
     "desktop_context_add_queue": MessageLookupByLibrary.simpleMessage(
       "Añadir a la cola",
@@ -191,7 +323,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Activar letras en el escritorio",
     ),
     "desktop_lyrics_enable_desc": MessageLookupByLibrary.simpleMessage(
-      "Mostrar una superposición flotante y transparente de subtítulos incluso al minimizar a la bandeja",
+      "Mostrar letras flotantes transparentes",
     ),
     "desktop_lyrics_font_size": MessageLookupByLibrary.simpleMessage(
       "Tamaño de fuente de letras en el escritorio",
@@ -200,7 +332,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Bloquear letras en el escritorio (clic transparente)",
     ),
     "desktop_lyrics_lock_desc": MessageLookupByLibrary.simpleMessage(
-      "Deja pasar los clics del ratón a través de la superposición; desbloquéalo desde la barra del reproductor o la bandeja",
+      "Clics transparentes; desbloquear en barra o bandeja",
     ),
     "desktop_lyrics_opacity": MessageLookupByLibrary.simpleMessage(
       "Opacidad de letras en el escritorio",
@@ -212,13 +344,13 @@ class MessageLookup extends MessageLookupByLibrary {
       "Minimizar a la bandeja del sistema al cerrar",
     ),
     "desktop_minimize_to_tray_desc": MessageLookupByLibrary.simpleMessage(
-      "Ocultar en la bandeja del sistema y seguir reproduciendo al cerrar la ventana",
+      "Minimizar a la bandeja y seguir reproduciendo",
     ),
     "desktop_nav_position": MessageLookupByLibrary.simpleMessage(
       "Posición de navegación",
     ),
     "desktop_nav_position_desc": MessageLookupByLibrary.simpleMessage(
-      "Cambia entre la barra de navegación superior y la barra lateral izquierda",
+      "Cambiar entre barra superior o lateral",
     ),
     "desktop_nav_position_side": MessageLookupByLibrary.simpleMessage(
       "Lateral",
@@ -228,8 +360,14 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "desktop_player_lyrics": MessageLookupByLibrary.simpleMessage("Letras"),
     "desktop_player_speed": MessageLookupByLibrary.simpleMessage("Velocidad"),
+    "desktop_sidebar_channels_section": MessageLookupByLibrary.simpleMessage(
+      "Canales",
+    ),
     "desktop_sidebar_downloads": MessageLookupByLibrary.simpleMessage(
       "Descargas",
+    ),
+    "desktop_sidebar_music_section": MessageLookupByLibrary.simpleMessage(
+      "Música",
     ),
     "desktop_sidebar_my_music": MessageLookupByLibrary.simpleMessage(
       "Mi música",
@@ -246,7 +384,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Escala de interfaz",
     ),
     "desktop_ui_scale_desc": MessageLookupByLibrary.simpleMessage(
-      "Ajusta la escala del texto y los controles (80%–150%)",
+      "Escala de interfaz y texto (80%–150%)",
     ),
     "desktop_ui_scale_reset": MessageLookupByLibrary.simpleMessage(
       "Restablecer",
@@ -256,8 +394,68 @@ class MessageLookup extends MessageLookupByLibrary {
       "Fuente no válida",
     ),
     "dialog_source_invalid_description": MessageLookupByLibrary.simpleMessage(
-      "El recurso solicitado dejó de reproducirse por problemas de red, derechos de autor o porque el video no se puede reproducir.\n\n¿Omitir y limpiar automáticamente los recursos no válidos a partir de ahora?",
+      "Recurso no reproducible. ¿Omitir y limpiar automáticamente?",
     ),
+    "discover_badge_music_pick": MessageLookupByLibrary.simpleMessage(
+      "Selección",
+    ),
+    "discover_featured": MessageLookupByLibrary.simpleMessage("Destacado"),
+    "discover_featured_podcasts": MessageLookupByLibrary.simpleMessage(
+      "Podcasts destacados",
+    ),
+    "discover_new_tab_debut": MessageLookupByLibrary.simpleMessage("Estrenos"),
+    "discover_new_tab_kichiku_zone": MessageLookupByLibrary.simpleMessage(
+      "Zona Kichiku",
+    ),
+    "discover_new_tab_music_zone": MessageLookupByLibrary.simpleMessage(
+      "Zona musical",
+    ),
+    "discover_play_all_count": m2,
+    "discover_podcast_acg": MessageLookupByLibrary.simpleMessage("Charla ACG"),
+    "discover_podcast_audiobooks": MessageLookupByLibrary.simpleMessage(
+      "Audiolibros",
+    ),
+    "discover_podcast_radio": MessageLookupByLibrary.simpleMessage("Radio"),
+    "discover_podcast_storytelling": MessageLookupByLibrary.simpleMessage(
+      "Narración",
+    ),
+    "discover_podcast_tech_culture": MessageLookupByLibrary.simpleMessage(
+      "Tecnología y cultura",
+    ),
+    "discover_refresh_last_read": MessageLookupByLibrary.simpleMessage(
+      "Leído hasta aquí · Toca para actualizar",
+    ),
+    "discover_section_bili_feed_subtitle": MessageLookupByLibrary.simpleMessage(
+      "Feed personalizado",
+    ),
+    "discover_section_bili_feed_title": MessageLookupByLibrary.simpleMessage(
+      "Feed Bilibili",
+    ),
+    "discover_section_hot_subtitle": MessageLookupByLibrary.simpleMessage(
+      "Música popular",
+    ),
+    "discover_section_hot_title": MessageLookupByLibrary.simpleMessage(
+      "Éxitos",
+    ),
+    "discover_section_new_zone": MessageLookupByLibrary.simpleMessage(
+      "Novedades y música",
+    ),
+    "discover_section_podcasts_subtitle": MessageLookupByLibrary.simpleMessage(
+      "Charlas y radio",
+    ),
+    "discover_section_roam_subtitle": MessageLookupByLibrary.simpleMessage(
+      "Estrenos y zona musical",
+    ),
+    "discover_section_roam_title": MessageLookupByLibrary.simpleMessage(
+      "Explorar música",
+    ),
+    "discover_tab_channels": MessageLookupByLibrary.simpleMessage("Canales"),
+    "discover_tab_for_you": MessageLookupByLibrary.simpleMessage("Para ti"),
+    "discover_tab_hot": MessageLookupByLibrary.simpleMessage("Populares"),
+    "discover_tab_new": MessageLookupByLibrary.simpleMessage("Novedades"),
+    "discover_tab_podcasts": MessageLookupByLibrary.simpleMessage("Podcasts"),
+    "discover_views_count": m3,
+    "discover_views_ten_thousand": m4,
     "item_options_add_to_play_list": MessageLookupByLibrary.simpleMessage(
       "Añadir a la lista de reproducción",
     ),
@@ -360,7 +558,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "pages_library_category_empty_local": MessageLookupByLibrary.simpleMessage(
       "Sin listas locales",
     ),
-    "pages_library_category_empty_online": m0,
+    "pages_library_category_empty_online": m5,
     "pages_library_category_empty_parts": MessageLookupByLibrary.simpleMessage(
       "Aún no hay colecciones locales de múltiples partes. Puedes guardar videos multiparte en tu lista local de partes desde el reproductor.",
     ),
@@ -430,8 +628,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "pages_library_online_clone": MessageLookupByLibrary.simpleMessage(
       "Clonar lista",
     ),
-    "pages_library_online_clone_confirm": m1,
-    "pages_library_online_clone_failed": m2,
+    "pages_library_online_clone_confirm": m6,
+    "pages_library_online_clone_failed": m7,
     "pages_library_online_clone_success": MessageLookupByLibrary.simpleMessage(
       "Clonado a lista local",
     ),
@@ -478,11 +676,11 @@ class MessageLookup extends MessageLookupByLibrary {
     "pages_library_online_remove_video": MessageLookupByLibrary.simpleMessage(
       "Quitar video",
     ),
-    "pages_library_online_remove_video_confirm": m3,
+    "pages_library_online_remove_video_confirm": m8,
     "pages_library_playlist_create": MessageLookupByLibrary.simpleMessage(
       "Crear lista",
     ),
-    "pages_library_playlist_delete_confirm": m4,
+    "pages_library_playlist_delete_confirm": m9,
     "pages_library_playlist_desc": MessageLookupByLibrary.simpleMessage(
       "Descripción (opcional)",
     ),
@@ -576,11 +774,24 @@ class MessageLookup extends MessageLookupByLibrary {
     "pages_settings_appearance_global": MessageLookupByLibrary.simpleMessage(
       "Global",
     ),
+    "pages_settings_appearance_legacy_ui": MessageLookupByLibrary.simpleMessage(
+      "UI clásica",
+    ),
+    "pages_settings_appearance_legacy_ui_desc":
+        MessageLookupByLibrary.simpleMessage(
+          "Usar la interfaz anterior a 1.0.0",
+        ),
     "pages_settings_appearance_liquid_glass":
         MessageLookupByLibrary.simpleMessage("Liquid Glass"),
     "pages_settings_appearance_liquid_glass_desc":
         MessageLookupByLibrary.simpleMessage(
-          "Superficies de vidrio esmerilado y navegación flotante",
+          "Rediseñar la UI con Liquid Glass de iOS 26",
+        ),
+    "pages_settings_appearance_liquid_glass_low_power":
+        MessageLookupByLibrary.simpleMessage("Modo de bajo consumo"),
+    "pages_settings_appearance_liquid_glass_low_power_desc":
+        MessageLookupByLibrary.simpleMessage(
+          "Reduce los efectos de vidrio para aliviar el renderizado",
         ),
     "pages_settings_appearance_monet_active":
         MessageLookupByLibrary.simpleMessage(
@@ -684,9 +895,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "pages_settings_tag_download_cache_clear_cache_cleared":
         MessageLookupByLibrary.simpleMessage("Caché limpiada"),
     "pages_settings_tag_download_cache_clear_cache_description":
-        MessageLookupByLibrary.simpleMessage(
-          "¿Seguro que deseas eliminar todas las canciones en caché y restablecer las estadísticas?\nSerá necesario volver a descargar todas las canciones.",
-        ),
+        MessageLookupByLibrary.simpleMessage("¿Eliminar canciones en caché?"),
     "pages_settings_tag_download_cache_used":
         MessageLookupByLibrary.simpleMessage("En uso"),
     "pages_settings_tag_download_clear": MessageLookupByLibrary.simpleMessage(
@@ -701,9 +910,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "pages_settings_tag_download_download_clear_downloaded_cleared":
         MessageLookupByLibrary.simpleMessage("Descargas borradas"),
     "pages_settings_tag_download_download_clear_downloaded_description":
-        MessageLookupByLibrary.simpleMessage(
-          "¿Seguro que deseas eliminar todas las canciones descargadas? Esta acción no se puede deshacer.",
-        ),
+        MessageLookupByLibrary.simpleMessage("¿Eliminar todas las descargas?"),
     "pages_settings_tag_download_other_cache_cannot_less_than_10":
         MessageLookupByLibrary.simpleMessage(
           "La caché no puede ser inferior a 10MB",
@@ -712,7 +919,7 @@ class MessageLookup extends MessageLookupByLibrary {
         MessageLookupByLibrary.simpleMessage("Limpiado"),
     "pages_settings_tag_download_other_cache_clean_description_dialog":
         MessageLookupByLibrary.simpleMessage(
-          "Esto limpiará toda la caché de imágenes y de base de datos, ¿confirmar?",
+          "¿Limpiar caché de imágenes y páginas?",
         ),
     "pages_settings_tag_download_other_cache_clean_dialog":
         MessageLookupByLibrary.simpleMessage("Limpiar otra caché"),
@@ -783,7 +990,7 @@ class MessageLookup extends MessageLookupByLibrary {
         MessageLookupByLibrary.simpleMessage("Restablecer aplicación"),
     "pages_settings_tag_general_initial_reset_app_alert_message":
         MessageLookupByLibrary.simpleMessage(
-          "¿Restablecer por completo la aplicación a su estado inicial?\nEsto borrará TODOS los datos (descargas, caché, inicio de sesión, ajustes, etc.) y reiniciará la aplicación.",
+          "¿Borrar todos los datos y reiniciar?",
         ),
     "pages_settings_tag_general_initial_reset_settings":
         MessageLookupByLibrary.simpleMessage("Restablecer ajustes"),
@@ -816,9 +1023,7 @@ class MessageLookup extends MessageLookupByLibrary {
           "Ubicar historial de reproducción en línea",
         ),
     "pages_settings_tag_network_play_history_location_description":
-        MessageLookupByLibrary.simpleMessage(
-          "Reanudar la reproducción desde el historial de Bilibili",
-        ),
+        MessageLookupByLibrary.simpleMessage("Reanudar desde historial remoto"),
     "pages_settings_tag_network_play_history_report":
         MessageLookupByLibrary.simpleMessage(
           "Enviar historial de reproducción",
@@ -827,7 +1032,7 @@ class MessageLookup extends MessageLookupByLibrary {
         MessageLookupByLibrary.simpleMessage("Retraso de envío"),
     "pages_settings_tag_network_play_history_report_delay_description":
         MessageLookupByLibrary.simpleMessage(
-          "Enviar el progreso tras el tiempo indicado para evitar peticiones inválidas",
+          "Retraso antes de reportar progreso",
         ),
     "pages_settings_tag_network_play_history_report_description":
         MessageLookupByLibrary.simpleMessage(
@@ -847,7 +1052,7 @@ class MessageLookup extends MessageLookupByLibrary {
         MessageLookupByLibrary.simpleMessage("Recomendar siguiente"),
     "pages_settings_tag_player_auto_next_suggest_description":
         MessageLookupByLibrary.simpleMessage(
-          "Obtener automáticamente videos recomendados y reemplazar la lista de reproducción",
+          "Cargar recomendaciones automáticamente",
         ),
     "pages_settings_tag_player_auto_next_suggest_dialog_msg":
         MessageLookupByLibrary.simpleMessage(
@@ -860,7 +1065,7 @@ class MessageLookup extends MessageLookupByLibrary {
         MessageLookupByLibrary.simpleMessage("Omitir no disponibles"),
     "pages_settings_tag_player_codec_clear_unavailable_description":
         MessageLookupByLibrary.simpleMessage(
-          "Omitir automáticamente recursos no disponibles (derechos de autor/de pago) y reproducir el siguiente",
+          "Omitir y limpiar pistas no disponibles",
         ),
     "pages_settings_tag_player_codec_online_default_quality":
         MessageLookupByLibrary.simpleMessage("Calidad en línea predeterminada"),
@@ -880,26 +1085,22 @@ class MessageLookup extends MessageLookupByLibrary {
         MessageLookupByLibrary.simpleMessage("Reproducción automática"),
     "pages_settings_tag_player_control_auto_play_description":
         MessageLookupByLibrary.simpleMessage(
-          "Reproducir automáticamente al iniciar si estaba sonando al salir",
+          "Reanudar reproducción al iniciar",
         ),
     "pages_settings_tag_player_control_quick_play":
         MessageLookupByLibrary.simpleMessage("Reproducción rápida"),
     "pages_settings_tag_player_control_quick_play_description":
-        MessageLookupByLibrary.simpleMessage(
-          "Omitir los detalles del video al pulsar una canción de la lista y reproducir directamente",
-        ),
+        MessageLookupByLibrary.simpleMessage("Reproducir al tocar la pista"),
     "pages_settings_tag_player_control_quick_playlist_replace":
         MessageLookupByLibrary.simpleMessage("Reemplazo rápido de lista"),
     "pages_settings_tag_player_control_quick_playlist_replace_description":
         MessageLookupByLibrary.simpleMessage(
-          "Ejecutar directamente la acción de reemplazo preestablecida sin mostrar el diálogo de opciones",
+          "Omitir confirmación al reemplazar cola",
         ),
     "pages_settings_tag_player_control_save_progress":
         MessageLookupByLibrary.simpleMessage("Guardar progreso"),
     "pages_settings_tag_player_control_save_progress_description":
-        MessageLookupByLibrary.simpleMessage(
-          "Restaurar el progreso de reproducción al reiniciar",
-        ),
+        MessageLookupByLibrary.simpleMessage("Restaurar posición al iniciar"),
     "pages_settings_tag_search": MessageLookupByLibrary.simpleMessage(
       "Búsqueda",
     ),
@@ -960,6 +1161,108 @@ class MessageLookup extends MessageLookupByLibrary {
     "play_control_previous": MessageLookupByLibrary.simpleMessage("Anterior"),
     "play_control_resume": MessageLookupByLibrary.simpleMessage("Reanudar"),
     "play_control_stop": MessageLookupByLibrary.simpleMessage("Detener"),
+    "player_confirm_cancel_timer": MessageLookupByLibrary.simpleMessage(
+      "¿Cancelar el temporizador?",
+    ),
+    "sb_about": MessageLookupByLibrary.simpleMessage("Acerca de SponsorBlock"),
+    "sb_advanced_section": MessageLookupByLibrary.simpleMessage("Avanzado"),
+    "sb_categories_section": MessageLookupByLibrary.simpleMessage(
+      "Categorías y acciones",
+    ),
+    "sb_category_update_failed": MessageLookupByLibrary.simpleMessage(
+      "Error al cambiar categoría",
+    ),
+    "sb_category_updated": MessageLookupByLibrary.simpleMessage(
+      "Categoría actualizada",
+    ),
+    "sb_change_category": MessageLookupByLibrary.simpleMessage(
+      "Cambiar categoría",
+    ),
+    "sb_choose_action": MessageLookupByLibrary.simpleMessage("Elegir acción"),
+    "sb_downvote": MessageLookupByLibrary.simpleMessage("En contra"),
+    "sb_enable": MessageLookupByLibrary.simpleMessage("Activar SponsorBlock"),
+    "sb_enable_desc": MessageLookupByLibrary.simpleMessage(
+      "Omitir patrocinios e intros",
+    ),
+    "sb_input_seconds": MessageLookupByLibrary.simpleMessage("Segundos"),
+    "sb_jump_to_segment": MessageLookupByLibrary.simpleMessage(
+      "Ir al segmento",
+    ),
+    "sb_min_duration": MessageLookupByLibrary.simpleMessage("Duración mínima"),
+    "sb_min_duration_desc": MessageLookupByLibrary.simpleMessage(
+      "Ignorar segmentos más cortos",
+    ),
+    "sb_no_segments": MessageLookupByLibrary.simpleMessage(
+      "Sin segmentos para esta pista",
+    ),
+    "sb_not_generated": MessageLookupByLibrary.simpleMessage("No generado"),
+    "sb_random": MessageLookupByLibrary.simpleMessage("Aleatorio"),
+    "sb_reset_categories": MessageLookupByLibrary.simpleMessage(
+      "Restablecer categorías",
+    ),
+    "sb_reset_categories_done": MessageLookupByLibrary.simpleMessage(
+      "Categorías restablecidas",
+    ),
+    "sb_segment_info": MessageLookupByLibrary.simpleMessage(
+      "Info de segmentos",
+    ),
+    "sb_select_new_category": MessageLookupByLibrary.simpleMessage(
+      "Elegir nueva categoría",
+    ),
+    "sb_server_status": MessageLookupByLibrary.simpleMessage(
+      "Estado del servidor",
+    ),
+    "sb_server_status_desc": MessageLookupByLibrary.simpleMessage(
+      "Toca para probar conexión",
+    ),
+    "sb_server_url": MessageLookupByLibrary.simpleMessage("URL del servidor"),
+    "sb_set_color_title": m10,
+    "sb_settings": MessageLookupByLibrary.simpleMessage(
+      "Ajustes de SponsorBlock",
+    ),
+    "sb_settings_desc": MessageLookupByLibrary.simpleMessage(
+      "Reglas, categorías y colores",
+    ),
+    "sb_show_skip_toast": MessageLookupByLibrary.simpleMessage(
+      "Mostrar aviso al omitir",
+    ),
+    "sb_show_skip_toast_desc": MessageLookupByLibrary.simpleMessage(
+      "Aviso al omitir automáticamente",
+    ),
+    "sb_skip_prompt": m11,
+    "sb_skip_segment": MessageLookupByLibrary.simpleMessage("Omitir segmento"),
+    "sb_status_checking": MessageLookupByLibrary.simpleMessage(
+      "Comprobando...",
+    ),
+    "sb_status_error": MessageLookupByLibrary.simpleMessage("Error"),
+    "sb_status_ok": MessageLookupByLibrary.simpleMessage("En línea"),
+    "sb_title": MessageLookupByLibrary.simpleMessage("Bilibili SponsorBlock"),
+    "sb_track_skip_count": MessageLookupByLibrary.simpleMessage(
+      "Enviar estadísticas de salto",
+    ),
+    "sb_track_skip_count_desc": MessageLookupByLibrary.simpleMessage(
+      "Enviar conteo al servidor",
+    ),
+    "sb_upvote": MessageLookupByLibrary.simpleMessage("A favor"),
+    "sb_user_id": MessageLookupByLibrary.simpleMessage("ID de usuario"),
+    "sb_user_id_hint": MessageLookupByLibrary.simpleMessage(
+      "Al menos 30 caracteres",
+    ),
+    "sb_user_id_min_error": MessageLookupByLibrary.simpleMessage(
+      "El ID debe tener al menos 30 caracteres",
+    ),
+    "sb_user_stats": MessageLookupByLibrary.simpleMessage(
+      "Contribuciones y estadísticas",
+    ),
+    "sb_user_stats_loading": MessageLookupByLibrary.simpleMessage(
+      "Cargando estadísticas...",
+    ),
+    "sb_user_stats_tap": MessageLookupByLibrary.simpleMessage(
+      "Toca para cargar",
+    ),
+    "sb_vote_failed": MessageLookupByLibrary.simpleMessage("Error al votar"),
+    "sb_vote_success": MessageLookupByLibrary.simpleMessage("Voto enviado"),
+    "sb_vote_title": m12,
     "sheet_option_append_to_end": MessageLookupByLibrary.simpleMessage(
       "Añadir al final",
     ),
@@ -976,6 +1279,12 @@ class MessageLookup extends MessageLookupByLibrary {
         MessageLookupByLibrary.simpleMessage(
           "Reemplazar la lista de reproducción con esta lista y reproducir",
         ),
+    "subtitle_none_available": MessageLookupByLibrary.simpleMessage(
+      "No hay subtítulos disponibles",
+    ),
+    "subtitle_switch_title": MessageLookupByLibrary.simpleMessage(
+      "Cambiar subtítulos",
+    ),
     "subtitle_type_ai": MessageLookupByLibrary.simpleMessage("AI"),
     "subtitle_type_ai_summary": MessageLookupByLibrary.simpleMessage(
       "Resumen AI",
@@ -1017,6 +1326,19 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "util_update_checking": MessageLookupByLibrary.simpleMessage(
       "Buscando actualizaciones...",
+    ),
+    "video_detail_added_to_queue_count": m13,
+    "video_detail_download_all_confirm": m14,
+    "video_detail_download_all_parts": MessageLookupByLibrary.simpleMessage(
+      "Descargar todas las partes",
+    ),
+    "video_detail_download_all_tracks": MessageLookupByLibrary.simpleMessage(
+      "Descargar todas las pistas",
+    ),
+    "video_detail_download_parts_title": m15,
+    "video_detail_download_selected_count": m16,
+    "video_detail_select_parts_hint": MessageLookupByLibrary.simpleMessage(
+      "Selecciona partes",
     ),
     "weight_login_cookie": MessageLookupByLibrary.simpleMessage(
       "Inicio con Cookie",
@@ -1092,7 +1414,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "weight_player_audio_quilty_for_this_message":
         MessageLookupByLibrary.simpleMessage(
-          "Las calidades disponibles se obtienen de la API según tu estado de inicio de sesión, suscripción Premium y fuente. No significa que solo existan estas calidades.\nLas canciones descargadas solo usan la calidad del momento de la descarga.",
+          "La calidad disponible depende de la cuenta y fuente.",
         ),
     "weight_player_audio_quilty_for_this_using":
         MessageLookupByLibrary.simpleMessage("Actual"),
@@ -1228,7 +1550,7 @@ class MessageLookup extends MessageLookupByLibrary {
         MessageLookupByLibrary.simpleMessage("Descargado"),
     "weight_video_detail_enable_auto_continue_message":
         MessageLookupByLibrary.simpleMessage(
-          "Si se activa, al cambiar al siguiente video se obtendrán recomendaciones automáticamente y se reemplazará la lista de reproducción actual.\n\nEsto entra en conflicto con el modo de repetición. Al activarlo, se desactivará la repetición y tomará el control de la lista.",
+          "Cargar recomendaciones al cambiar de pista (desactiva bucle).",
         ),
     "weight_video_detail_enable_auto_continue_title":
         MessageLookupByLibrary.simpleMessage("Activar Recomendar siguiente"),

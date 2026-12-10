@@ -131,10 +131,9 @@ class _FluentFullPlayerState extends State<FluentFullPlayer> {
 
   void _openCollectionPartsSheet() {
     if (!_hasCollectionOrParts) return;
-    final isZh = Localizations.localeOf(context).languageCode == 'zh';
     showAdaptiveSheetOrDialog(
       context: context,
-      desktopTitle: isZh ? '合集与分P' : 'Parts & Collection',
+      desktopTitle: S.of(context).common_collection_and_parts,
       maxWidth: 620,
       maxHeight: 660,
       builder: (_) => CollectionPartsSheet(
@@ -549,10 +548,10 @@ class _FluentFullPlayerState extends State<FluentFullPlayer> {
                                   sbProvider.currentSegments.isNotEmpty)
                                 FluentIconButton(
                                   icon: Icons.shield_outlined,
-                                  tooltip: '片段信息',
+                                  tooltip: S.of(context).sb_segment_info,
                                   onPressed: () => showAdaptiveSheetOrDialog(
                                     context: context,
-                                    desktopTitle: '片段信息',
+                                    desktopTitle: S.of(context).sb_segment_info,
                                     maxWidth: 520,
                                     maxHeight: 540,
                                     builder: (_) => SBDetailDialog(

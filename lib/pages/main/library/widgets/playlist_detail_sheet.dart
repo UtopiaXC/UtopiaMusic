@@ -5,7 +5,9 @@ import 'package:utopia_music/services/database_service.dart';
 import 'package:utopia_music/services/download_manager.dart';
 import 'package:utopia_music/pages/main/library/widgets/playlist_form_sheet.dart';
 import 'package:utopia_music/providers/player_provider.dart';
+import 'package:utopia_music/theme/app_theme.dart';
 import 'package:utopia_music/widgets/common/liquid_glass_container.dart';
+import 'package:utopia_music/widgets/common/liquid_glass_controls.dart';
 import 'package:utopia_music/widgets/fluent/fluent_widgets.dart';
 import 'package:utopia_music/widgets/song_list/song_list_item.dart';
 import 'package:utopia_music/generated/l10n.dart';
@@ -14,12 +16,14 @@ class PlaylistDetailSheet extends StatefulWidget {
   final LocalPlaylist playlist;
   final Function() onUpdate;
   final bool isPartCollection;
+  final ScrollController? scrollController;
 
   const PlaylistDetailSheet({
     super.key,
     required this.playlist,
     required this.onUpdate,
     this.isPartCollection = false,
+    this.scrollController,
   });
 
   @override
@@ -339,19 +343,9 @@ class _PlaylistDetailSheetState extends State<PlaylistDetailSheet> {
                             ],
                           ),
                         ),
-                        if (!isDesktop) const SizedBox(width: 40),
                       ],
                     ),
                   ),
-                  if (!isDesktop)
-                    Positioned(
-                      top: 8,
-                      right: 8,
-                      child: IconButton(
-                        icon: const Icon(Icons.close),
-                        onPressed: () => Navigator.pop(context),
-                      ),
-                    ),
                 ],
               ),
               Padding(
@@ -359,24 +353,26 @@ class _PlaylistDetailSheetState extends State<PlaylistDetailSheet> {
                 child: Row(
                   children: [
                     Expanded(
-                      child: FilledButton.icon(
+                      child: LiquidGlassActionButton.primary(
                         onPressed: _handlePlay,
                         icon: const Icon(Icons.play_arrow),
                         label: Text(S.of(context).common_play),
                       ),
                     ),
                     const SizedBox(width: 8),
-                    IconButton(
+                    LiquidGlassIconButton(
                       onPressed: _handleEdit,
                       icon: const Icon(Icons.edit),
                       tooltip: S.of(context).pages_library_playlist_edit,
                     ),
-                    IconButton(
+                    const SizedBox(width: 4),
+                    LiquidGlassIconButton(
                       onPressed: _handleDownload,
                       icon: const Icon(Icons.download),
                       tooltip: S.of(context).common_download,
                     ),
-                    IconButton(
+                    const SizedBox(width: 4),
+                    LiquidGlassIconButton(
                       onPressed: _handleDelete,
                       icon: const Icon(Icons.delete),
                       tooltip: S
@@ -395,31 +391,46 @@ class _PlaylistDetailSheetState extends State<PlaylistDetailSheet> {
                   children: [
                     const Expanded(child: Divider()),
                     const SizedBox(width: 8),
-                    Material(
-                      color: Colors.transparent,
-                      child: InkWell(
-                        onTap: _toggleSortOrder,
-                        borderRadius: BorderRadius.circular(20),
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 8,
-                            vertical: 4,
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(
-                                _isDescending
-                                    ? Icons.arrow_downward
-                                    : Icons.arrow_upward,
-                                size: 18,
-                                color: colorScheme.primary,
+                    AppTheme.isLiquidGlass(context)
+                        ? LiquidGlassPill(
+                            onTap: _toggleSortOrder,
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 5,
+                            ),
+                            child: Icon(
+                              _isDescending
+                                  ? Icons.arrow_downward
+                                  : Icons.arrow_upward,
+                              size: 16,
+                              color: colorScheme.primary,
+                            ),
+                          )
+                        : Material(
+                            color: Colors.transparent,
+                            child: InkWell(
+                              onTap: _toggleSortOrder,
+                              borderRadius: BorderRadius.circular(20),
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 8,
+                                  vertical: 4,
+                                ),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Icon(
+                                      _isDescending
+                                          ? Icons.arrow_downward
+                                          : Icons.arrow_upward,
+                                      size: 18,
+                                      color: colorScheme.primary,
+                                    ),
+                                  ],
+                                ),
                               ),
-                            ],
+                            ),
                           ),
-                        ),
-                      ),
-                    ),
                   ],
                 ),
               ),
@@ -551,21 +562,9 @@ class _PlaylistDetailSheetState extends State<PlaylistDetailSheet> {
       );
     }
 
-    if (isDesktop) {
-      return buildBody(null);
-    }
-
-    return DraggableScrollableSheet(
-      initialChildSize: 0.9,
-      minChildSize: 0.5,
-      maxChildSize: 0.95,
-      builder: (context, scrollController) {
-        return LiquidGlassSheetSurface(
-          fallbackColor: colorScheme.surface,
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(22)),
-          child: buildBody(scrollController),
-        );
-      },
+    return Material(
+      type: MaterialType.transparency,
+      child: buildBody(widget.scrollController),
     );
   }
 }

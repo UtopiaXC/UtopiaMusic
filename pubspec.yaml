@@ -76,7 +76,7 @@ dependencies:
   cached_network_image: ^3.4.1
   flutter_cache_manager: ^3.4.1
   dynamic_color: ">=1.7.0 <1.9.0"
-  liquid_glass_renderer: 1.0.0-dev.3
+  liquid_glass_easy: ^5.2.0
 
 dev_dependencies:
   flutter_test:

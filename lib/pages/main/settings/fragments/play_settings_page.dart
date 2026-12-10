@@ -7,6 +7,7 @@ import 'package:utopia_music/providers/sponsor_block_provider.dart';
 import 'package:utopia_music/pages/sponsor_block/sponsor_block_page.dart';
 import 'package:utopia_music/utils/quality_utils.dart';
 import 'package:utopia_music/theme/fluent_theme.dart';
+import 'package:utopia_music/widgets/common/liquid_glass_controls.dart';
 import 'package:utopia_music/widgets/common/liquid_glass_switch.dart';
 import 'package:utopia_music/generated/l10n.dart';
 
@@ -52,7 +53,7 @@ class PlaySettingsPage extends StatelessWidget {
                     children: [
                       SizedBox(
                         width: 140,
-                        child: Slider(
+                        child: LiquidGlassSliderControl(
                           value: settingsProvider.desktopLyricsFontSize,
                           min: 16.0,
                           max: 48.0,
@@ -78,7 +79,7 @@ class PlaySettingsPage extends StatelessWidget {
                     children: [
                       SizedBox(
                         width: 140,
-                        child: Slider(
+                        child: LiquidGlassSliderControl(
                           value: settingsProvider.desktopLyricsOpacity,
                           min: 0.3,
                           max: 1.0,
@@ -154,7 +155,7 @@ class PlaySettingsPage extends StatelessWidget {
                       .of(context)
                       .pages_settings_tag_player_codec_online_default_quality,
                 ),
-                trailing: DropdownButton<int>(
+                trailing: LiquidGlassDropdown<int>(
                   value: settingsProvider.defaultAudioQuality,
                   underline: const SizedBox(),
                   alignment: Alignment.centerRight,
@@ -295,30 +296,28 @@ class PlaySettingsPage extends StatelessWidget {
                 value: playerProvider.recommendationAutoPlay,
                 onChanged: (bool value) async {
                   if (value) {
-                    final confirm = await showDialog<bool>(
+                    final confirm = await showAdaptiveConfirmDialog(
                       context: context,
-                      builder: (context) => AlertDialog(
-                        title: Text(
-                          S
-                              .of(context)
-                              .pages_settings_tag_player_auto_next_suggest,
-                        ),
-                        content: Text(
-                          S
-                              .of(context)
-                              .pages_settings_tag_player_auto_next_suggest_dialog_msg,
-                        ),
-                        actions: [
-                          TextButton(
-                            onPressed: () => Navigator.pop(context, false),
-                            child: Text(S.of(context).common_cancel),
-                          ),
-                          TextButton(
-                            onPressed: () => Navigator.pop(context, true),
-                            child: Text(S.of(context).common_confirm),
-                          ),
-                        ],
+                      title: Text(
+                        S
+                            .of(context)
+                            .pages_settings_tag_player_auto_next_suggest,
                       ),
+                      content: Text(
+                        S
+                            .of(context)
+                            .pages_settings_tag_player_auto_next_suggest_dialog_msg,
+                      ),
+                      actionsBuilder: (dialogContext) => [
+                        LiquidGlassActionButton.text(
+                          onPressed: () => Navigator.pop(dialogContext, false),
+                          label: Text(S.of(dialogContext).common_cancel),
+                        ),
+                        LiquidGlassActionButton.primary(
+                          onPressed: () => Navigator.pop(dialogContext, true),
+                          label: Text(S.of(dialogContext).common_confirm),
+                        ),
+                      ],
                     );
                     if (confirm == true) {
                       playerProvider.setRecommendationAutoPlay(true);
@@ -348,15 +347,15 @@ class PlaySettingsPage extends StatelessWidget {
             ],
           ),
           SettingsGroup(
-            title: '小电视空降助手',
+            title: S.of(context).sb_title,
             children: [
               Consumer<SponsorBlockProvider>(
                 builder: (context, sbProvider, child) {
                   return Column(
                     children: [
                       LiquidGlassSwitchListTile(
-                        title: const Text('启用小电视空降助手'),
-                        subtitle: const Text('自动跳过音频中的赞助广告、片头片尾等片段'),
+                        title: Text(S.of(context).sb_enable),
+                        subtitle: Text(S.of(context).sb_enable_desc),
                         value: sbProvider.enableSponsorBlock,
                         onChanged: (bool value) {
                           sbProvider.setEnableSponsorBlock(value);
@@ -364,8 +363,8 @@ class PlaySettingsPage extends StatelessWidget {
                       ),
                       const Divider(height: 1),
                       ListTile(
-                        title: const Text('空降助手详细设置'),
-                        subtitle: const Text('自定义跳过行为、片段类别、颜色及统计'),
+                        title: Text(S.of(context).sb_settings),
+                        subtitle: Text(S.of(context).sb_settings_desc),
                         trailing: const Icon(Icons.chevron_right),
                         onTap: () {
                           Navigator.push(

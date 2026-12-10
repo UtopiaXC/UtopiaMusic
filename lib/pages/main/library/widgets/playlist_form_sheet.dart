@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:utopia_music/generated/l10n.dart';
 import 'package:utopia_music/theme/fluent_theme.dart';
 import 'package:utopia_music/utils/platform_utils.dart';
+import 'package:utopia_music/widgets/common/liquid_glass_controls.dart';
 
 class PlaylistFormSheet extends StatefulWidget {
   final String? initialTitle;
@@ -79,14 +80,14 @@ class _PlaylistFormSheetState extends State<PlaylistFormSheet> {
             maxLines: 3,
           ),
           const SizedBox(height: 16),
-          FilledButton(
+          LiquidGlassActionButton.primary(
             onPressed: () {
               if (_titleController.text.isNotEmpty) {
                 widget.onSubmit(_titleController.text, _descController.text);
                 Navigator.pop(context);
               }
             },
-            child: Text(S.of(context).common_confirm),
+            label: Text(S.of(context).common_confirm),
           ),
           const SizedBox(height: 16),
         ],

@@ -105,6 +105,8 @@ class _UtopiaMusicAppState extends State<UtopiaMusicApp>
             brightness: Brightness.light,
             seedColor: settingsProvider.seedColor,
             enableLiquidGlass: settingsProvider.enableLiquidGlass,
+            enableLiquidGlassLowPower:
+                settingsProvider.enableLiquidGlassLowPower,
             dynamicScheme: useAndroidMonet ? _lightDynamic : null,
             fontFamily: _getMainFontFamily(),
             fontFamilyFallback: FontUtils.systemFontFamilyFallback,
@@ -121,6 +123,8 @@ class _UtopiaMusicAppState extends State<UtopiaMusicApp>
             brightness: Brightness.dark,
             seedColor: settingsProvider.seedColor,
             enableLiquidGlass: settingsProvider.enableLiquidGlass,
+            enableLiquidGlassLowPower:
+                settingsProvider.enableLiquidGlassLowPower,
             dynamicScheme: useAndroidMonet ? _darkDynamic : null,
             fontFamily: _getMainFontFamily(),
             fontFamilyFallback: FontUtils.systemFontFamilyFallback,

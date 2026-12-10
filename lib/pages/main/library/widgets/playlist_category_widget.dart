@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:liquid_glass_easy/liquid_glass_easy.dart' as lge;
 import 'package:provider/provider.dart';
 import 'package:utopia_music/models/song.dart';
 import 'package:utopia_music/pages/main/library/widgets/online_playlist_detail_sheet.dart';
@@ -16,6 +17,7 @@ import 'package:utopia_music/generated/l10n.dart';
 import 'package:utopia_music/utils/log.dart';
 import 'package:utopia_music/widgets/common/cached_cover_image.dart';
 import 'package:utopia_music/widgets/common/liquid_glass_container.dart';
+import 'package:utopia_music/widgets/common/liquid_glass_controls.dart';
 import 'package:utopia_music/widgets/fluent/fluent_widgets.dart';
 
 const String _tag = "PLAYLIST_CATEGORY_WIDGET";
@@ -459,9 +461,21 @@ class _PlaylistCategoryWidgetState extends State<PlaylistCategoryWidget>
         desktopTitle: playlist.title,
         maxWidth: 640,
         maxHeight: 680,
+        mobileMinChildSize: 0.72,
         builder: (context) => PlaylistDetailSheet(
           playlist: playlist.originalData as LocalPlaylist,
           isPartCollection: isPart,
+          onUpdate: () {
+            Provider.of<LibraryProvider>(
+              context,
+              listen: false,
+            ).refreshLibrary(localOnly: true);
+          },
+        ),
+        mobileScrollableBuilder: (context, sc) => PlaylistDetailSheet(
+          playlist: playlist.originalData as LocalPlaylist,
+          isPartCollection: isPart,
+          scrollController: sc,
           onUpdate: () {
             Provider.of<LibraryProvider>(
               context,
@@ -476,9 +490,15 @@ class _PlaylistCategoryWidgetState extends State<PlaylistCategoryWidget>
         desktopTitle: playlist.title,
         maxWidth: 680,
         maxHeight: 700,
+        mobileMinChildSize: 0.72,
         builder: (context) => OnlinePlaylistDetailSheet(
           playlistInfo: playlist,
           isCollection: widget.type == PlaylistCategoryType.collections,
+        ),
+        mobileScrollableBuilder: (context, sc) => OnlinePlaylistDetailSheet(
+          playlistInfo: playlist,
+          isCollection: widget.type == PlaylistCategoryType.collections,
+          scrollController: sc,
         ),
       );
     }
@@ -510,7 +530,8 @@ class _PlaylistCategoryWidgetState extends State<PlaylistCategoryWidget>
     if (isLiquidGlass) {
       return LiquidGlassSurface(
         margin: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(22),
+        useRealLens: true,
         child: body,
       );
     }
@@ -525,6 +546,62 @@ class _PlaylistCategoryWidgetState extends State<PlaylistCategoryWidget>
   }
 
   Widget _buildHeader(ColorScheme colorScheme) {
+    final bool isLiquidGlass = AppTheme.isLiquidGlass(context);
+    final headerContent = Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 12.0),
+      child: Row(
+        children: [
+          Text(
+            widget.title,
+            style: Theme.of(
+              context,
+            ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
+          ),
+          const Spacer(),
+          if (widget.showDragHandle && widget.dragIndex != null)
+            ReorderableDragStartListener(
+              index: widget.dragIndex!,
+              child: const Icon(Icons.drag_handle),
+            ),
+          const SizedBox(width: 8),
+          Icon(
+            _isExpanded ? Icons.expand_less : Icons.expand_more,
+            color: colorScheme.onSurfaceVariant,
+          ),
+        ],
+      ),
+    );
+
+    if (isLiquidGlass) {
+      return Padding(
+        padding: const EdgeInsets.all(12.0),
+        child: LiquidGlassContainer(
+          borderRadius: BorderRadius.circular(24),
+          blurSigma: 1.8,
+          refractionStrength: 18.0,
+          bezelWidth: 12.0,
+          chromaticAberration: 1.5,
+          touch: const lge.LiquidGlassTouch.flexing(
+            lge.LiquidGlassFlex(holdScale: 0.03, tapScale: 0.04, stretch: 6),
+          ),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(24),
+            onTap: () {
+              setState(() {
+                _isExpanded = !_isExpanded;
+                if (_isExpanded) {
+                  _expandController.forward();
+                } else {
+                  _expandController.reverse();
+                }
+              });
+            },
+            child: headerContent,
+          ),
+        ),
+      );
+    }
+
     return InkWell(
       onTap: () {
         setState(() {
@@ -538,32 +615,11 @@ class _PlaylistCategoryWidgetState extends State<PlaylistCategoryWidget>
       },
       child: Container(
         margin: const EdgeInsets.all(12.0),
-        padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 12.0),
         decoration: BoxDecoration(
           color: colorScheme.surfaceContainerHighest.withValues(alpha: 0.5),
           borderRadius: BorderRadius.circular(24),
         ),
-        child: Row(
-          children: [
-            Text(
-              widget.title,
-              style: Theme.of(
-                context,
-              ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
-            ),
-            const Spacer(),
-            if (widget.showDragHandle && widget.dragIndex != null)
-              ReorderableDragStartListener(
-                index: widget.dragIndex!,
-                child: const Icon(Icons.drag_handle),
-              ),
-            const SizedBox(width: 8),
-            Icon(
-              _isExpanded ? Icons.expand_less : Icons.expand_more,
-              color: colorScheme.onSurfaceVariant,
-            ),
-          ],
-        ),
+        child: headerContent,
       ),
     );
   }
@@ -740,7 +796,10 @@ class _PlaylistCategoryWidgetState extends State<PlaylistCategoryWidget>
             textAlign: TextAlign.center,
           ),
           const SizedBox(height: 12),
-          FilledButton.tonal(onPressed: onPressed, child: Text(buttonText)),
+          LiquidGlassActionButton.tonal(
+            onPressed: onPressed,
+            label: Text(buttonText),
+          ),
         ],
       ),
     );
@@ -764,7 +823,10 @@ class _PlaylistCategoryWidgetState extends State<PlaylistCategoryWidget>
             textAlign: TextAlign.center,
           ),
           const SizedBox(height: 12),
-          FilledButton.tonal(onPressed: onPressed, child: Text(buttonText)),
+          LiquidGlassActionButton.tonal(
+            onPressed: onPressed,
+            label: Text(buttonText),
+          ),
         ],
       ),
     );

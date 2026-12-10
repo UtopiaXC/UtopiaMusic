@@ -1,8 +1,13 @@
 import 'package:flutter/material.dart';
+import 'package:liquid_glass_easy/liquid_glass_easy.dart' as lge;
 import 'package:utopia_music/services/download_manager.dart';
 import 'package:utopia_music/models/song.dart';
 import 'package:utopia_music/generated/l10n.dart';
 import 'package:utopia_music/theme/app_theme.dart';
+import 'package:utopia_music/theme/fluent_theme.dart';
+import 'package:utopia_music/utils/scheme_launch.dart';
+import 'package:utopia_music/widgets/common/liquid_glass_container.dart';
+import 'package:utopia_music/widgets/common/liquid_glass_controls.dart';
 import 'package:utopia_music/widgets/fluent/fluent_widgets.dart';
 
 class VideoDetailInfo extends StatefulWidget {
@@ -10,6 +15,7 @@ class VideoDetailInfo extends StatefulWidget {
   final bool showPlayButton;
   final VoidCallback? onPlay;
   final VoidCallback? onFav;
+  final VoidCallback? onOpenBilibili;
   final Function(int)? onOpenSpace;
 
   const VideoDetailInfo({
@@ -18,6 +24,7 @@ class VideoDetailInfo extends StatefulWidget {
     this.showPlayButton = true,
     this.onPlay,
     this.onFav,
+    this.onOpenBilibili,
     this.onOpenSpace,
   });
 
@@ -101,24 +108,22 @@ class _VideoDetailInfoState extends State<VideoDetailInfo> {
       return;
     }
 
-    final confirm = await showDialog<bool>(
+    final confirm = await showAdaptiveConfirmDialog(
       context: context,
-      builder: (context) => AlertDialog(
-        title: Text(S.of(context).common_confirm_title),
-        content: Text(
-          S.of(context).weight_video_detail_download_confirm_message,
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: Text(S.of(context).common_cancel),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: Text(S.of(context).common_download),
-          ),
-        ],
+      title: Text(S.of(context).common_confirm_title),
+      content: Text(
+        S.of(context).weight_video_detail_download_confirm_message,
       ),
+      actionsBuilder: (dialogContext) => [
+        LiquidGlassActionButton.text(
+          onPressed: () => Navigator.pop(dialogContext, false),
+          label: Text(S.of(dialogContext).common_cancel),
+        ),
+        LiquidGlassActionButton.primary(
+          onPressed: () => Navigator.pop(dialogContext, true),
+          label: Text(S.of(dialogContext).common_download),
+        ),
+      ],
     );
 
     if (confirm == true) {
@@ -178,76 +183,86 @@ class _VideoDetailInfoState extends State<VideoDetailInfo> {
       selectedCids.addAll(pages.map((p) => p['cid'] as int? ?? 0));
     }
 
-    await showAdaptiveSheetOrDialog(
-      context: context,
-      desktopTitle: S.of(context).common_download,
-      maxWidth: 480,
-      maxHeight: 560,
-      builder: (sheetContext) {
-        return StatefulBuilder(
-          builder: (context, setSheetState) {
-            final allSelected = selectedCids.length == pages.length;
+    Widget buildDownloadPagesSheet(
+      BuildContext sheetContext,
+      ScrollController? scrollController,
+    ) {
+      return StatefulBuilder(
+        builder: (context, setSheetState) {
+          final allSelected = selectedCids.length == pages.length;
 
-            return Container(
-              constraints: BoxConstraints(
-                maxHeight: MediaQuery.of(context).size.height * 0.75,
-              ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 12.0),
-                    child: Row(
-                      children: [
-                        const Icon(Icons.download),
-                        const SizedBox(width: 8),
-                        Text(
-                          '下载分P (${selectedCids.length}/${pages.length})',
-                          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-                        ),
-                        const Spacer(),
-                        TextButton(
-                          onPressed: () {
-                            setSheetState(() {
-                              if (allSelected) {
-                                selectedCids.clear();
-                              } else {
-                                selectedCids.clear();
-                                selectedCids.addAll(pages.map((p) => p['cid'] as int? ?? 0));
-                              }
-                            });
-                          },
-                          child: Text(allSelected ? '取消全选' : '全选'),
-                        ),
-                      ],
+          return Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16.0,
+                  vertical: 12.0,
+                ),
+                child: Row(
+                  children: [
+                    const Icon(Icons.download),
+                    const SizedBox(width: 8),
+                    Text(
+                      S.of(context).video_detail_download_parts_title(
+                        selectedCids.length,
+                        pages.length,
+                      ),
+                      style: const TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.bold,
+                      ),
                     ),
-                  ),
-                  const Divider(height: 1),
-                  Expanded(
-                    child: ListView.builder(
-                      itemCount: pages.length,
-                      itemBuilder: (context, index) {
-                        final page = pages[index];
-                        final pageCid = page['cid'] as int? ?? 0;
-                        final pageNum = page['page'] ?? (index + 1);
-                        final partTitle = page['part'] ?? '';
-                        final isDownloaded = downloadedCids.contains(pageCid);
-                        final isSelected = selectedCids.contains(pageCid);
+                    const Spacer(),
+                    TextButton(
+                      onPressed: () {
+                        setSheetState(() {
+                          if (allSelected) {
+                            selectedCids.clear();
+                          } else {
+                            selectedCids.clear();
+                            selectedCids.addAll(
+                              pages.map((p) => p['cid'] as int? ?? 0),
+                            );
+                          }
+                        });
+                      },
+                      child: Text(
+                        allSelected
+                            ? S.of(context).common_deselect_all
+                            : S.of(context).common_select_all,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const Divider(height: 1),
+              Expanded(
+                child: ListView.builder(
+                  controller: scrollController,
+                  itemCount: pages.length,
+                  itemBuilder: (context, index) {
+                    final page = pages[index];
+                    final pageCid = page['cid'] as int? ?? 0;
+                    final pageNum = page['page'] ?? (index + 1);
+                    final partTitle = page['part'] ?? '';
+                    final isDownloaded = downloadedCids.contains(pageCid);
+                    final isSelected = selectedCids.contains(pageCid);
 
-                        return CheckboxListTile(
-                          value: isSelected,
-                          onChanged: (val) {
-                            setSheetState(() {
-                              if (val == true) {
-                                selectedCids.add(pageCid);
-                              } else {
-                                selectedCids.remove(pageCid);
-                              }
-                            });
-                          },
-                          title: Text(
-                            'P$pageNum $partTitle',
-                            maxLines: 2,
+                    return CheckboxListTile(
+                      value: isSelected,
+                      onChanged: (val) {
+                        setSheetState(() {
+                          if (val == true) {
+                            selectedCids.add(pageCid);
+                          } else {
+                            selectedCids.remove(pageCid);
+                          }
+                        });
+                      },
+                      title: Text(
+                        'P$pageNum $partTitle',
+                        maxLines: 2,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
                               fontSize: 14,
@@ -276,7 +291,7 @@ class _VideoDetailInfoState extends State<VideoDetailInfo> {
                     child: SizedBox(
                       width: double.infinity,
                       height: 44,
-                      child: ElevatedButton(
+                      child: LiquidGlassActionButton.primary(
                         onPressed: selectedCids.isEmpty
                             ? null
                             : () async {
@@ -305,27 +320,42 @@ class _VideoDetailInfoState extends State<VideoDetailInfo> {
                                   ScaffoldMessenger.of(context).showSnackBar(
                                     SnackBar(
                                       content: Text(
-                                        '已添加 $queuedCount 个分P到下载队列',
+                                        S.of(context).video_detail_added_to_queue_count(
+                                          queuedCount,
+                                        ),
                                       ),
                                     ),
                                   );
                                 }
                               },
-                        child: Text(
+                        label: Text(
                           selectedCids.isEmpty
-                              ? '请选择要下载的分P'
-                              : '下载选中 (${selectedCids.length})',
+                              ? S.of(context).video_detail_select_parts_hint
+                              : S.of(context).video_detail_download_selected_count(
+                                  selectedCids.length,
+                                ),
                           style: const TextStyle(fontWeight: FontWeight.bold),
                         ),
                       ),
                     ),
                   ),
                 ],
-              ),
-            );
-          },
-        );
-      },
+              );
+        },
+      );
+    }
+
+    await showAdaptiveSheetOrDialog(
+      context: context,
+      desktopTitle: S.of(context).common_download,
+      maxWidth: 480,
+      maxHeight: 560,
+      mobileMinChildSize: 0.6,
+      builder: (sheetContext) => SizedBox(
+        height: 480,
+        child: buildDownloadPagesSheet(sheetContext, null),
+      ),
+      mobileScrollableBuilder: buildDownloadPagesSheet,
     );
   }
 
@@ -349,10 +379,81 @@ class _VideoDetailInfoState extends State<VideoDetailInfo> {
       isFav = data['req_user']['favorite'] == 1;
     }
 
+    final bool isFluent = FluentTheme.isFluent(context);
+    final bool isLiquidGlass = !isFluent && AppTheme.isLiquidGlass(context);
+    final bool isDark = Theme.of(context).brightness == Brightness.dark;
+    final ColorScheme colorScheme = Theme.of(context).colorScheme;
+
+    Widget buildActionCluster() {
+      const double btnSize = 36.0;
+      final Widget clusterRow = Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (bvid.isNotEmpty) ...[
+            LiquidGlassIconButton(
+              size: btnSize,
+              tooltip: S.of(context).common_open_in_bilibili,
+              onPressed: () {
+                if (widget.onOpenBilibili != null) {
+                  widget.onOpenBilibili!();
+                } else {
+                  SchemeLauncher.launchVideo(context, bvid);
+                }
+              },
+              icon: const Icon(Icons.open_in_new, size: 19),
+            ),
+            const SizedBox(width: 6),
+          ],
+          LiquidGlassIconButton(
+            size: btnSize,
+            tooltip: S.of(context).common_favourite,
+            onPressed: widget.onFav,
+            iconColor: isFav ? Colors.amber : null,
+            icon: Icon(
+              isFav ? Icons.star : Icons.star_border,
+              size: 20,
+              color: isFav ? Colors.amber : null,
+            ),
+          ),
+          const SizedBox(width: 6),
+          LiquidGlassIconButton(
+            size: btnSize,
+            tooltip: S.of(context).common_download,
+            onPressed: _handleDownload,
+            iconColor: _isDownloaded ? Colors.green : null,
+            icon: Icon(
+              Icons.download,
+              size: 20,
+              color: _isDownloaded ? Colors.green : null,
+            ),
+          ),
+          if (widget.showPlayButton) ...[
+            const SizedBox(width: 6),
+            LiquidGlassIconButton(
+              size: btnSize + 2,
+              tooltip: S.of(context).common_play,
+              onPressed: widget.onPlay,
+              tintColor: isLiquidGlass
+                  ? colorScheme.primary.withValues(alpha: isDark ? 0.34 : 0.22)
+                  : null,
+              iconColor: colorScheme.primary,
+              icon: Icon(
+                isLiquidGlass ? Icons.play_arrow_rounded : Icons.play_circle_fill,
+                size: isLiquidGlass ? 22 : 30,
+                color: colorScheme.primary,
+              ),
+            ),
+          ],
+        ],
+      );
+      return isLiquidGlass ? lge.LiquidGlassBatch(child: clusterRow) : clusterRow;
+    }
+
     return Column(
+      mainAxisSize: MainAxisSize.min,
       children: [
         Padding(
-          padding: const EdgeInsets.all(16.0),
+          padding: const EdgeInsets.fromLTRB(16.0, 8.0, 16.0, 10.0),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -418,8 +519,10 @@ class _VideoDetailInfoState extends State<VideoDetailInfo> {
                         padding: const EdgeInsets.symmetric(vertical: 4.0),
                         child: Text(
                           ownerName,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                           style: TextStyle(
-                            color: Theme.of(context).colorScheme.primary,
+                            color: colorScheme.primary,
                             fontSize: 14,
                           ),
                         ),
@@ -461,77 +564,113 @@ class _VideoDetailInfoState extends State<VideoDetailInfo> {
                   ],
                 ),
               ),
-              Column(
-                children: [
-                  IconButton(
-                    onPressed: widget.onFav,
-                    icon: Icon(
-                      isFav ? Icons.star : Icons.star_border,
-                      color: isFav ? Colors.amber : null,
-                    ),
-                  ),
-                  IconButton(
-                    onPressed: _handleDownload,
-                    icon: Icon(
-                      Icons.download,
-                      color: _isDownloaded ? Colors.green : null,
-                    ),
-                  ),
-                ],
-              ),
             ],
           ),
         ),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16.0),
-          child: Row(
-            children: [
-              Expanded(
-                child: Column(
-                  children: [
-                    Row(
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final bool isVeryNarrow = constraints.maxWidth < 290;
+              final TextStyle? statsStyle = Theme.of(
+                context,
+              ).textTheme.bodySmall?.copyWith(
+                color: colorScheme.onSurfaceVariant,
+              );
+              final Widget statsBlock = isVeryNarrow
+                  ? Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Expanded(
-                          child: Text(
-                            '${S.of(context).common_play}: ${_formatNumber(view)}',
-                            style: Theme.of(context).textTheme.bodySmall,
-                          ),
+                        Text(
+                          '${S.of(context).common_play}: ${_formatNumber(view)}  ·  ${S.of(context).common_danmuku}: ${_formatNumber(danmaku)}',
+                          style: statsStyle,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                         ),
-                        Expanded(
-                          child: Text(
-                            '${S.of(context).common_time}: ${_formatDate(pubdate)}',
-                            style: Theme.of(context).textTheme.bodySmall,
-                          ),
+                        const SizedBox(height: 3),
+                        Text(
+                          '${S.of(context).common_time}: ${_formatDate(pubdate)}',
+                          style: statsStyle,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                         ),
-                      ],
-                    ),
-                    const SizedBox(height: 4),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            '${S.of(context).common_danmuku}: ${_formatNumber(danmaku)}',
-                            style: Theme.of(context).textTheme.bodySmall,
-                          ),
-                        ),
-                        Expanded(
-                          child: Text(
+                        if (bvid.isNotEmpty) ...[
+                          const SizedBox(height: 2),
+                          Text(
                             bvid,
-                            style: Theme.of(context).textTheme.bodySmall,
+                            style: statsStyle,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
                           ),
+                        ],
+                      ],
+                    )
+                  : Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Row(
+                          children: [
+                            Expanded(
+                              flex: 9,
+                              child: Text(
+                                '${S.of(context).common_play}: ${_formatNumber(view)}',
+                                style: statsStyle,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              flex: 11,
+                              child: Text(
+                                '${S.of(context).common_time}: ${_formatDate(pubdate)}',
+                                style: statsStyle,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 4),
+                        Row(
+                          children: [
+                            Expanded(
+                              flex: 9,
+                              child: Text(
+                                '${S.of(context).common_danmuku}: ${_formatNumber(danmaku)}',
+                                style: statsStyle,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              flex: 11,
+                              child: Text(
+                                bvid,
+                                style: statsStyle,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                          ],
                         ),
                       ],
-                    ),
-                  ],
-                ),
-              ),
-              if (widget.showPlayButton)
-                IconButton(
-                  onPressed: widget.onPlay,
-                  icon: const Icon(Icons.play_circle_fill, size: 40),
-                  color: Theme.of(context).colorScheme.primary,
-                ),
-            ],
+                    );
+
+              return Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  statsBlock,
+                  const SizedBox(height: 10),
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: buildActionCluster(),
+                  ),
+                ],
+              );
+            },
           ),
         ),
         const SizedBox(height: 8),

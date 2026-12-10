@@ -164,7 +164,12 @@ class _SubscribeFragmentState extends State<SubscribeFragment>
                         desktopTitle: user['uname']?.toString(),
                         maxWidth: 680,
                         maxHeight: 680,
+                        mobileMinChildSize: 0.72,
                         builder: (context) => SpaceSheet(mid: user['mid']),
+                        mobileScrollableBuilder: (context, sc) => SpaceSheet(
+                          mid: user['mid'],
+                          scrollController: sc,
+                        ),
                       );
                     },
                   );

@@ -363,12 +363,8 @@ class DiscoverPageState extends State<DiscoverPage>
                   child: GestureDetector(
                     onTap: _openSearchPage,
                     child: isLiquidGlass
-                        ? LiquidGlassContainer(
+                        ? LiquidGlassInput(
                             height: 42,
-                            borderRadius: BorderRadius.circular(21),
-                            refractionStrength: 20.0,
-                            bezelWidth: 16.0,
-                            blurSigma: 12.0,
                             padding: const EdgeInsets.symmetric(horizontal: 16),
                             child: Row(
                               children: [

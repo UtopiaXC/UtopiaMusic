@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:utopia_music/generated/l10n.dart';
+import 'package:utopia_music/theme/app_theme.dart';
+import 'package:utopia_music/theme/fluent_theme.dart';
 
 class SearchHistory extends StatelessWidget {
   final List<String> history;
@@ -87,6 +89,11 @@ class SearchHistory extends StatelessWidget {
                 spacing: 8.0,
                 runSpacing: 8.0,
                 children: history.map<Widget>((keyword) {
+                  final bool isGlass =
+                      !FluentTheme.isFluent(context) &&
+                      AppTheme.isLiquidGlass(context);
+                  final bool isDark =
+                      Theme.of(context).brightness == Brightness.dark;
                   return InputChip(
                     label: Text(keyword),
                     avatar: const Icon(Icons.history, size: 16),
@@ -96,16 +103,31 @@ class SearchHistory extends StatelessWidget {
                     materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
                     labelStyle: TextStyle(
                       fontSize: 13,
-                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      color: isGlass
+                          ? Theme.of(context).colorScheme.onSurface
+                          : Theme.of(context).colorScheme.onSurfaceVariant,
                     ),
-                    backgroundColor: Theme.of(context)
-                        .colorScheme
-                        .surfaceContainerHighest
-                        .withValues(alpha: 0.5),
-                    side: BorderSide.none,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(8),
-                    ),
+                    backgroundColor: isGlass
+                        ? (isDark
+                              ? Colors.white.withValues(alpha: 0.12)
+                              : Colors.white.withValues(alpha: 0.52))
+                        : Theme.of(context)
+                              .colorScheme
+                              .surfaceContainerHighest
+                              .withValues(alpha: 0.5),
+                    side: isGlass
+                        ? BorderSide(
+                            color: Colors.white.withValues(
+                              alpha: isDark ? 0.22 : 0.78,
+                            ),
+                            width: 0.85,
+                          )
+                        : BorderSide.none,
+                    shape: isGlass
+                        ? const StadiumBorder()
+                        : RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(8),
+                          ),
                   );
                 }).toList(),
               ),

@@ -8,7 +8,11 @@ import 'package:utopia_music/models/song.dart';
 import 'package:utopia_music/providers/player_provider.dart';
 import 'package:utopia_music/providers/settings_provider.dart';
 import 'package:utopia_music/theme/app_theme.dart';
+import 'package:utopia_music/theme/fluent_theme.dart';
+import 'package:utopia_music/utils/platform_utils.dart';
 import 'package:utopia_music/widgets/common/liquid_glass_container.dart';
+import 'package:utopia_music/widgets/common/liquid_glass_controls.dart';
+import 'package:utopia_music/widgets/common/mobile_bottom_sheet.dart';
 import 'package:utopia_music/widgets/player/components/lyrics_card.dart';
 import 'package:utopia_music/widgets/player/components/player_content.dart';
 import 'package:utopia_music/widgets/player/components/player_controls.dart';
@@ -173,14 +177,14 @@ class _FullPlayerPageState extends State<FullPlayerPage> {
 
   void _showPlaylist() {
     final playerProvider = Provider.of<PlayerProvider>(context, listen: false);
-    showModalBottomSheet(
+    showMobileBottomSheet(
       context: context,
-      backgroundColor: Colors.transparent,
-      isScrollControlled: true,
-      builder: (context) => PlaylistSheet(
+      minChildSize: 0.65,
+      builder: (context, scrollController) => PlaylistSheet(
         playlist: playerProvider.playlist,
         currentSong: widget.song,
         onSongSelected: widget.onSongSelected,
+        scrollController: scrollController,
       ),
     );
   }
@@ -198,7 +202,7 @@ class _FullPlayerPageState extends State<FullPlayerPage> {
         builder: (context) => AlertDialog(
           title: Text(S.of(context).weight_player_stop_timer),
           content: Text(
-            '${S.of(context).weight_player_timer_stop_at}: ${playerProvider.stopTime?.toString().split('.')[0]}\n是否关闭定时器？',
+            '${S.of(context).weight_player_timer_stop_at}: ${playerProvider.stopTime?.toString().split('.')[0]}\n${S.of(context).player_confirm_cancel_timer}',
           ),
           actions: [
             TextButton(
@@ -216,10 +220,11 @@ class _FullPlayerPageState extends State<FullPlayerPage> {
         ),
       );
     } else {
-      showModalBottomSheet(
+      showMobileBottomSheet(
         context: context,
-        isScrollControlled: true,
-        builder: (context) => const TimerDialog(),
+        minChildSize: 0.55,
+        builder: (context, scrollController) =>
+            TimerDialog(scrollController: scrollController),
       );
     }
   }
@@ -228,33 +233,34 @@ class _FullPlayerPageState extends State<FullPlayerPage> {
     final playerProvider = Provider.of<PlayerProvider>(context, listen: false);
     final currentSpeed = playerProvider.player.speed;
 
-    showModalBottomSheet(
+    showMobileBottomSheet(
       context: context,
-      builder: (context) => SafeArea(
-        child: Padding(
+      minChildSize: 0.45,
+      builder: (context, scrollController) => SafeArea(
+        top: false,
+        child: ListView(
+          controller: scrollController,
           padding: const EdgeInsets.symmetric(horizontal: 16.0),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Padding(
-                padding: const EdgeInsets.all(16.0),
-                child: Text(
-                  S.of(context).weight_player_select_speed,
-                  style: const TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.bold,
-                  ),
+          children: [
+            Padding(
+              padding: const EdgeInsets.all(16.0),
+              child: Text(
+                S.of(context).weight_player_select_speed,
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.bold,
                 ),
               ),
-              _buildSpeedOption(0.5, currentSpeed),
-              _buildSpeedOption(0.75, currentSpeed),
-              _buildSpeedOption(1.0, currentSpeed),
-              _buildSpeedOption(1.25, currentSpeed),
-              _buildSpeedOption(1.5, currentSpeed),
-              _buildSpeedOption(2.0, currentSpeed),
-              const SizedBox(height: 16),
-            ],
-          ),
+            ),
+            _buildSpeedOption(0.5, currentSpeed),
+            _buildSpeedOption(0.75, currentSpeed),
+            _buildSpeedOption(1.0, currentSpeed),
+            _buildSpeedOption(1.25, currentSpeed),
+            _buildSpeedOption(1.5, currentSpeed),
+            _buildSpeedOption(2.0, currentSpeed),
+            const SizedBox(height: 16),
+          ],
         ),
       ),
     );
@@ -319,60 +325,37 @@ class _FullPlayerPageState extends State<FullPlayerPage> {
 
   void _showCollectionPartsSheet() {
     if (!_hasCollectionOrParts) return;
-    showModalBottomSheet(
+    showMobileBottomSheet(
       context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (context) => FractionallySizedBox(
-        heightFactor: 0.72,
-        child: CollectionPartsSheet(
-          currentSong: widget.song,
-          collectionTitle: _collectionTitle,
-          parts: _partsList,
-          collection: _collectionList,
-        ),
+      minChildSize: 0.65,
+      builder: (context, scrollController) => CollectionPartsSheet(
+        currentSong: widget.song,
+        collectionTitle: _collectionTitle,
+        parts: _partsList,
+        collection: _collectionList,
+        scrollController: scrollController,
       ),
     );
   }
 
   void _showQualityDialog() {
-    showModalBottomSheet(
+    showMobileBottomSheet(
       context: context,
-      isScrollControlled: true,
-      builder: (context) => QualityDialog(song: widget.song),
+      minChildSize: 0.52,
+      builder: (context, scrollController) => QualityDialog(
+        song: widget.song,
+        scrollController: scrollController,
+      ),
     );
   }
 
   void _showVideoDetail() {
-    showModalBottomSheet(
+    showMobileBottomSheet(
       context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (context) => Stack(
-        children: [
-          Positioned.fill(
-            child: GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTap: () => Navigator.pop(context),
-            ),
-          ),
-          DraggableScrollableSheet(
-            initialChildSize: 0.9,
-            minChildSize: 0.5,
-            maxChildSize: 0.95,
-            builder: (context, scrollController) {
-              return ClipRRect(
-                borderRadius: const BorderRadius.vertical(
-                  top: Radius.circular(16),
-                ),
-                child: VideoDetailPage(
-                  bvid: widget.song.bvid,
-                  scrollController: scrollController,
-                ),
-              );
-            },
-          ),
-        ],
+      minChildSize: 0.72,
+      builder: (context, scrollController) => VideoDetailPage(
+        bvid: widget.song.bvid,
+        scrollController: scrollController,
       ),
     );
   }
@@ -384,24 +367,22 @@ class _FullPlayerPageState extends State<FullPlayerPage> {
       ).showSnackBar(SnackBar(content: Text(S.of(context).common_downloaded)));
       return;
     }
-    final confirm = await showDialog<bool>(
+    final confirm = await showAdaptiveConfirmDialog(
       context: context,
-      builder: (context) => AlertDialog(
-        title: Text(S.of(context).common_confirm_title),
-        content: Text(
-          S.of(context).weight_video_detail_download_confirm_message,
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: Text(S.of(context).common_cancel),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: Text(S.of(context).common_download),
-          ),
-        ],
+      title: Text(S.of(context).common_confirm_title),
+      content: Text(
+        S.of(context).weight_video_detail_download_confirm_message,
       ),
+      actionsBuilder: (dialogContext) => [
+        LiquidGlassActionButton.text(
+          onPressed: () => Navigator.pop(dialogContext, false),
+          label: Text(S.of(dialogContext).common_cancel),
+        ),
+        LiquidGlassActionButton.primary(
+          onPressed: () => Navigator.pop(dialogContext, true),
+          label: Text(S.of(dialogContext).common_download),
+        ),
+      ],
     );
     if (confirm == true) {
       await DownloadManager().startDownload(widget.song);
@@ -441,11 +422,14 @@ class _FullPlayerPageState extends State<FullPlayerPage> {
       if (detail != null && detail['aid'] != null) {
         final int aid = detail['aid'];
         if (mounted) {
-          showModalBottomSheet(
+          showMobileBottomSheet(
             context: context,
-            isScrollControlled: true,
-            backgroundColor: Colors.transparent,
-            builder: (context) => FavoriteSheet(aid: aid, mid: myMid),
+            minChildSize: 0.55,
+            builder: (context, scrollController) => FavoriteSheet(
+              aid: aid,
+              mid: myMid,
+              scrollController: scrollController,
+            ),
           );
         }
       } else {
@@ -467,10 +451,13 @@ class _FullPlayerPageState extends State<FullPlayerPage> {
   }
 
   void _handleAddToLocalPlaylist() {
-    showModalBottomSheet(
+    showMobileBottomSheet(
       context: context,
-      isScrollControlled: true,
-      builder: (context) => AddToPlaylistSheet(song: widget.song),
+      minChildSize: 0.55,
+      builder: (context, scrollController) => AddToPlaylistSheet(
+        song: widget.song,
+        scrollController: scrollController,
+      ),
     );
   }
 
@@ -479,11 +466,13 @@ class _FullPlayerPageState extends State<FullPlayerPage> {
     final bool isLiveMode = playerProvider.isLiveMode;
     final LiveRoom? liveRoom = playerProvider.currentLiveRoom;
 
-    showModalBottomSheet(
+    showMobileBottomSheet(
       context: context,
-      builder: (context) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
+      minChildSize: 0.35,
+      builder: (context, scrollController) => SafeArea(
+        top: false,
+        child: ListView(
+          controller: scrollController,
           children: [
             ListTile(
               leading: const Icon(Icons.open_in_new),
@@ -562,11 +551,13 @@ class _FullPlayerPageState extends State<FullPlayerPage> {
     if (playerProvider.isLiveMode) {
       final uid = playerProvider.currentLiveRoom?.uid ?? 0;
       if (uid > 0) {
-        showModalBottomSheet(
+        showMobileBottomSheet(
           context: context,
-          isScrollControlled: true,
-          backgroundColor: Colors.transparent,
-          builder: (context) => SpaceSheet(mid: uid),
+          minChildSize: 0.72,
+          builder: (context, scrollController) => SpaceSheet(
+            mid: uid,
+            scrollController: scrollController,
+          ),
         );
       } else {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -590,11 +581,13 @@ class _FullPlayerPageState extends State<FullPlayerPage> {
         if (detail != null && detail['owner'] != null) {
           final mid = detail['owner']['mid'];
           if (mid != null) {
-            showModalBottomSheet(
+            showMobileBottomSheet(
               context: context,
-              isScrollControlled: true,
-              backgroundColor: Colors.transparent,
-              builder: (context) => SpaceSheet(mid: mid),
+              minChildSize: 0.72,
+              builder: (context, scrollController) => SpaceSheet(
+                mid: mid,
+                scrollController: scrollController,
+              ),
             );
             return;
           }
@@ -644,8 +637,10 @@ class _FullPlayerPageState extends State<FullPlayerPage> {
             enableLiquidGlass: settingsProvider.enableLiquidGlass,
           )
         : Theme.of(context);
-    final bool isLiquidGlass = AppTheme.isLiquidGlass(context) ||
-        settingsProvider.enableLiquidGlass;
+    final bool isLiquidGlass =
+        !PlatformUtils.isDesktop &&
+        !FluentTheme.isFluent(context) &&
+        (AppTheme.isLiquidGlass(context) || settingsProvider.enableLiquidGlass);
 
     Song? previousSong;
     Song? nextSong;
@@ -702,31 +697,14 @@ class _FullPlayerPageState extends State<FullPlayerPage> {
                       padding: const EdgeInsets.symmetric(horizontal: 8.0),
                       child: Row(
                         children: [
-                          isLiquidGlass
-                              ? LiquidGlassContainer(
-                                  width: 40,
-                                  height: 40,
-                                  borderRadius: BorderRadius.circular(20),
-                                  blurSigma: 8.0,
-                                  refractionStrength: 20.0,
-                                  child: IconButton(
-                                    padding: EdgeInsets.zero,
-                                    icon: const Icon(Icons.keyboard_arrow_down),
-                                    onPressed: () {
-                                      if (showLyrics) _toggleLyrics();
-                                      widget.onCollapse();
-                                    },
-                                    tooltip: S.of(context).common_retract,
-                                  ),
-                                )
-                              : IconButton(
-                                  icon: const Icon(Icons.keyboard_arrow_down),
-                                  onPressed: () {
-                                    if (showLyrics) _toggleLyrics();
-                                    widget.onCollapse();
-                                  },
-                                  tooltip: S.of(context).common_retract,
-                                ),
+                          LiquidGlassIconButton(
+                            icon: const Icon(Icons.keyboard_arrow_down),
+                            onPressed: () {
+                              if (showLyrics) _toggleLyrics();
+                              widget.onCollapse();
+                            },
+                            tooltip: S.of(context).common_retract,
+                          ),
                           Expanded(
                             child: Column(
                               mainAxisAlignment: MainAxisAlignment.center,
@@ -775,85 +753,37 @@ class _FullPlayerPageState extends State<FullPlayerPage> {
                                 return Row(
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
-                                      if (!isLiveMode &&
-                                          sbProvider.enableSponsorBlock &&
-                                          sbProvider.currentSegments.isNotEmpty)
-                                        isLiquidGlass
-                                            ? Padding(
-                                                padding: const EdgeInsets.only(
-                                                  right: 8,
-                                                ),
-                                                child: LiquidGlassContainer(
-                                                  width: 40,
-                                                  height: 40,
-                                                  borderRadius:
-                                                      BorderRadius.circular(20),
-                                                  blurSigma: 8.0,
-                                                  child: IconButton(
-                                                    padding: EdgeInsets.zero,
-                                                    icon: const Icon(
-                                                      Icons.shield_outlined,
-                                                    ),
-                                                    tooltip: '片段信息',
-                                                    onPressed: () {
-                                                      showDialog(
-                                                        context: context,
-                                                        builder: (ctx) =>
-                                                            SBDetailDialog(
-                                                          onSeek: (target) {
-                                                            playerProvider
-                                                                .player
-                                                                .seek(target);
-                                                          },
-                                                        ),
-                                                      );
-                                                    },
-                                                  ),
-                                                ),
-                                              )
-                                            : IconButton(
-                                                icon: const Icon(
-                                                  Icons.shield_outlined,
-                                                ),
-                                                tooltip: '片段信息',
-                                                onPressed: () {
-                                                  showDialog(
-                                                    context: context,
-                                                    builder: (ctx) =>
-                                                        SBDetailDialog(
-                                                      onSeek: (target) {
-                                                        playerProvider.player
-                                                            .seek(target);
-                                                      },
-                                                    ),
+                                    if (!isLiveMode &&
+                                        sbProvider.enableSponsorBlock &&
+                                        sbProvider.currentSegments.isNotEmpty)
+                                      Padding(
+                                        padding: EdgeInsets.only(
+                                          right: isLiquidGlass ? 8 : 0,
+                                        ),
+                                        child: LiquidGlassIconButton(
+                                          icon: const Icon(
+                                            Icons.shield_outlined,
+                                          ),
+                                          tooltip: S.of(context).sb_segment_info,
+                                          onPressed: () {
+                                            showDialog(
+                                              context: context,
+                                              builder: (ctx) => SBDetailDialog(
+                                                onSeek: (target) {
+                                                  playerProvider.player.seek(
+                                                    target,
                                                   );
                                                 },
                                               ),
-                                      isLiquidGlass
-                                          ? LiquidGlassContainer(
-                                              width: 40,
-                                              height: 40,
-                                              borderRadius:
-                                                  BorderRadius.circular(20),
-                                              blurSigma: 8.0,
-                                              child: IconButton(
-                                                padding: EdgeInsets.zero,
-                                                icon: const Icon(
-                                                  Icons.more_vert,
-                                                ),
-                                                onPressed: _showMoreMenu,
-                                                tooltip: S
-                                                    .of(context)
-                                                    .common_more,
-                                              ),
-                                            )
-                                          : IconButton(
-                                              icon: const Icon(Icons.more_vert),
-                                              onPressed: _showMoreMenu,
-                                              tooltip: S
-                                                  .of(context)
-                                                  .common_more,
-                                            ),
+                                            );
+                                          },
+                                        ),
+                                      ),
+                                    LiquidGlassIconButton(
+                                      icon: const Icon(Icons.more_vert),
+                                      onPressed: _showMoreMenu,
+                                      tooltip: S.of(context).common_more,
+                                    ),
                                   ],
                                 );
                               },
@@ -1013,7 +943,9 @@ class _FullPlayerPageState extends State<FullPlayerPage> {
                                                       ),
                                                       const SizedBox(width: 8),
                                                       Text(
-                                                        '跳过: ${prompt.segmentType.shortTitle}',
+                                                        S.of(context).sb_skip_prompt(
+                                                          prompt.segmentType.shortTitle,
+                                                        ),
                                                         style: const TextStyle(
                                                           fontWeight:
                                                               FontWeight.bold,
@@ -1090,7 +1022,9 @@ class _FullPlayerPageState extends State<FullPlayerPage> {
                                                       ),
                                                       const SizedBox(width: 8),
                                                       Text(
-                                                        '跳过: ${prompt.segmentType.shortTitle}',
+                                                        S.of(context).sb_skip_prompt(
+                                                          prompt.segmentType.shortTitle,
+                                                        ),
                                                         style: const TextStyle(
                                                           fontWeight:
                                                               FontWeight.bold,
@@ -1117,18 +1051,46 @@ class _FullPlayerPageState extends State<FullPlayerPage> {
                               if (isLiveMode && hasLiveError)
                                 Padding(
                                   padding: const EdgeInsets.only(bottom: 8.0),
-                                  child: ActionChip(
-                                    avatar: Icon(
-                                      Icons.error_outline,
-                                      size: 16,
-                                      color: Theme.of(context).colorScheme.error,
-                                    ),
-                                    label: Text(
-                                      '${S.of(context).live_stream_load_failed} · ${S.of(context).common_retry}',
-                                      style: const TextStyle(fontSize: 12),
-                                    ),
-                                    onPressed: playerProvider.retryLiveRoom,
-                                  ),
+                                  child: isLiquidGlass
+                                      ? LiquidGlassPill(
+                                          onTap: playerProvider.retryLiveRoom,
+                                          child: Row(
+                                            mainAxisSize: MainAxisSize.min,
+                                            children: [
+                                              Icon(
+                                                Icons.error_outline,
+                                                size: 16,
+                                                color: Theme.of(
+                                                  context,
+                                                ).colorScheme.error,
+                                              ),
+                                              const SizedBox(width: 6),
+                                              Text(
+                                                '${S.of(context).live_stream_load_failed} · ${S.of(context).common_retry}',
+                                                style: const TextStyle(
+                                                  fontSize: 12,
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        )
+                                      : ActionChip(
+                                          avatar: Icon(
+                                            Icons.error_outline,
+                                            size: 16,
+                                            color: Theme.of(
+                                              context,
+                                            ).colorScheme.error,
+                                          ),
+                                          label: Text(
+                                            '${S.of(context).live_stream_load_failed} · ${S.of(context).common_retry}',
+                                            style: const TextStyle(
+                                              fontSize: 12,
+                                            ),
+                                          ),
+                                          onPressed:
+                                              playerProvider.retryLiveRoom,
+                                        ),
                                 ),
                               RepaintBoundary(
                                 child: StreamBuilder<Duration?>(

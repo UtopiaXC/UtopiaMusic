@@ -103,8 +103,7 @@ class _DesktopLayoutState extends State<DesktopLayout> {
 
   String _resolveTopBarTitle(BuildContext context, int desktopTab) {
     if (_isSearchOpen) {
-      final isZh = Localizations.localeOf(context).languageCode == 'zh';
-      return isZh ? '搜索' : 'Search';
+      return S.of(context).common_search;
     }
     if (desktopTab == 0) {
       final isMusicMode = Provider.of<SettingsProvider>(
@@ -129,16 +128,16 @@ class _DesktopLayoutState extends State<DesktopLayout> {
     BuildContext context,
     MusicDiscoverSection? section,
   ) {
-    final isZh = Localizations.localeOf(context).languageCode == 'zh';
+    final s = S.of(context);
     switch (section ?? MusicDiscoverSection.curated) {
       case MusicDiscoverSection.curated:
-        return isZh ? '精选音乐' : 'For You';
+        return s.discover_tab_for_you;
       case MusicDiscoverSection.hot:
-        return isZh ? '热歌精选' : 'Hot Hits';
+        return s.discover_section_hot_title;
       case MusicDiscoverSection.newMusic:
-        return isZh ? '新歌分区' : 'New Releases';
+        return s.discover_new_tab_music_zone;
       case MusicDiscoverSection.podcasts:
-        return isZh ? '播客电台' : 'Podcasts';
+        return s.discover_tab_podcasts;
       case MusicDiscoverSection.biliRecommend:
         return S.of(context).pages_discover_category_recommend;
       case MusicDiscoverSection.biliFeed:

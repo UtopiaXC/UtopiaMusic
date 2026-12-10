@@ -11,6 +11,8 @@ import 'package:utopia_music/providers/discover_provider.dart';
 import 'package:utopia_music/pages/main/library/widgets/playlist_category_widget.dart';
 import 'package:utopia_music/pages/main/settings/widgets/settings_widgets.dart';
 import 'package:utopia_music/theme/fluent_theme.dart';
+import 'package:utopia_music/widgets/common/liquid_glass_container.dart';
+import 'package:utopia_music/widgets/common/liquid_glass_controls.dart';
 import 'package:utopia_music/widgets/common/liquid_glass_switch.dart';
 import 'package:utopia_music/widgets/fluent/fluent_widgets.dart';
 import 'package:utopia_music/generated/l10n.dart';
@@ -31,7 +33,6 @@ class AppearanceSettingsPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final settingsProvider = Provider.of<SettingsProvider>(context);
     final bool isDesktopUi = FluentTheme.isFluent(context);
-    final bool isZh = Localizations.localeOf(context).languageCode == 'zh';
 
     final listView = ListView(
       padding: const EdgeInsets.symmetric(vertical: 16.0),
@@ -48,11 +49,9 @@ class AppearanceSettingsPage extends StatelessWidget {
               secondary: isDesktopUi
                   ? const Icon(Icons.layers_outlined, size: 20)
                   : null,
-              title: Text(isZh ? '旧版 UI' : 'Classic UI'),
+              title: Text(S.of(context).pages_settings_appearance_legacy_ui),
               subtitle: Text(
-                isZh
-                    ? '使用旧版 B 站频道发现页，关闭则使用默认音乐播放器布局'
-                    : 'Use classic Bilibili-style Discover layout instead of the default Music Player layout',
+                S.of(context).pages_settings_appearance_legacy_ui_desc,
               ),
               value: !settingsProvider.enableMusicPlayerMode,
               onChanged: (bool value) {
@@ -69,7 +68,8 @@ class AppearanceSettingsPage extends StatelessWidget {
           children: [
             _buildStartPageItem(context, settingsProvider),
             _buildLibraryOrderItem(context),
-            _buildDiscoverOrderItem(context),
+            if (!settingsProvider.enableMusicPlayerMode)
+              _buildDiscoverOrderItem(context),
           ],
         ),
         SettingsGroup(
@@ -106,6 +106,21 @@ class AppearanceSettingsPage extends StatelessWidget {
                 value: settingsProvider.enableLiquidGlass,
                 onChanged: settingsProvider.setEnableLiquidGlass,
               ),
+              if (settingsProvider.enableLiquidGlass)
+                LiquidGlassSwitchListTile(
+                  title: Text(
+                    S
+                        .of(context)
+                        .pages_settings_appearance_liquid_glass_low_power,
+                  ),
+                  subtitle: Text(
+                    S
+                        .of(context)
+                        .pages_settings_appearance_liquid_glass_low_power_desc,
+                  ),
+                  value: settingsProvider.enableLiquidGlassLowPower,
+                  onChanged: settingsProvider.setEnableLiquidGlassLowPower,
+                ),
             ],
           ),
       ],
@@ -149,7 +164,7 @@ class AppearanceSettingsPage extends StatelessWidget {
     }
     return ListTile(
       title: Text(S.of(context).pages_settings_appearance_dark_mode),
-      trailing: DropdownButton<ThemeMode>(
+      trailing: LiquidGlassDropdown<ThemeMode>(
         value: provider.themeMode,
         underline: const SizedBox(),
         alignment: Alignment.centerRight,
@@ -256,7 +271,7 @@ class AppearanceSettingsPage extends StatelessWidget {
   ) {
     return ListTile(
       title: Text(S.of(context).pages_settings_appearance_track_list_style),
-      trailing: DropdownButton<SongListStyle>(
+      trailing: LiquidGlassDropdown<SongListStyle>(
         value: provider.songListStyle,
         underline: const SizedBox(),
         alignment: Alignment.centerRight,
@@ -288,24 +303,18 @@ class AppearanceSettingsPage extends StatelessWidget {
   }
 
   Widget _buildMonetColorItem(BuildContext context, SettingsProvider provider) {
-    final bool isDisabled = provider.enableLiquidGlass;
     return LiquidGlassSwitchListTile(
       title: Text(S.of(context).pages_settings_appearance_monet_color),
-      subtitle: Text(
-        isDisabled
-            ? S.of(context).pages_settings_appearance_monet_disabled_by_glass
-            : S.of(context).pages_settings_appearance_monet_color_desc,
-      ),
+      subtitle: Text(S.of(context).pages_settings_appearance_monet_color_desc),
       value: provider.enableMonetColor,
-      onChanged: isDisabled ? null : provider.setEnableMonetColor,
+      onChanged: provider.setEnableMonetColor,
     );
   }
 
   Widget _buildColorItem(BuildContext context, SettingsProvider provider) {
     final bool monetActive =
         _isAndroid && provider.isMonetColorActive && MonetColorService.isAvailable;
-    final bool overriddenByGlass = provider.enableLiquidGlass;
-    final bool disabled = monetActive || overriddenByGlass;
+    final bool disabled = monetActive;
     final Color previewColor = monetActive
         ? Theme.of(context).colorScheme.primary
         : provider.seedColor;
@@ -315,9 +324,7 @@ class AppearanceSettingsPage extends StatelessWidget {
       title: Text(S.of(context).pages_settings_appearance_theme_color),
       subtitle: monetActive
           ? Text(S.of(context).pages_settings_appearance_monet_active)
-          : (overriddenByGlass
-                ? Text(S.of(context).pages_settings_appearance_liquid_glass)
-                : null),
+          : null,
       trailing: GestureDetector(
         onTap: disabled ? null : () => _showColorPicker(context, provider),
         child: Opacity(
@@ -355,7 +362,7 @@ class AppearanceSettingsPage extends StatelessWidget {
       subtitle: Text(
         S.of(context).pages_settings_appearance_player_background_description,
       ),
-      trailing: DropdownButton<String>(
+      trailing: LiquidGlassDropdown<String>(
         value: provider.playerBackgroundMode,
         underline: const SizedBox(),
         alignment: Alignment.centerRight,
@@ -399,7 +406,7 @@ class AppearanceSettingsPage extends StatelessWidget {
   Widget _buildStartPageItem(BuildContext context, SettingsProvider provider) {
     return ListTile(
       title: Text(S.of(context).pages_settings_appearance_startup_page),
-      trailing: DropdownButton<int>(
+      trailing: LiquidGlassDropdown<int>(
         value: provider.startPageIndex,
         underline: const SizedBox(),
         alignment: Alignment.centerRight,
@@ -446,54 +453,73 @@ class AppearanceSettingsPage extends StatelessWidget {
 
   void _showColorPicker(BuildContext context, SettingsProvider provider) {
     Color pickerColor = provider.seedColor;
-    showDialog(
+    showAdaptiveAppDialog(
       context: context,
-      builder: (context) => AlertDialog(
-        title: Text(S.of(context).pages_settings_appearance_pickup_color),
-        content: SingleChildScrollView(
-          child: ColorPicker(
-            pickerColor: pickerColor,
-            onColorChanged: (color) {
-              pickerColor = color;
-            },
-            pickerAreaHeightPercent: 0.8,
-            enableAlpha: false,
-            displayThumbColor: true,
-            paletteType: PaletteType.hsvWithHue,
-            labelTypes: const [],
-            pickerAreaBorderRadius: const BorderRadius.only(
-              topLeft: Radius.circular(2.0),
-              topRight: Radius.circular(2.0),
+      builder: (dialogContext) => LiquidGlassDialogCard(
+        maxWidth: 360,
+        padding: const EdgeInsets.fromLTRB(20, 20, 20, 14),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              S.of(dialogContext).pages_settings_appearance_pickup_color,
+              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
             ),
-            hexInputBar: true,
-          ),
+            const SizedBox(height: 12),
+            Flexible(
+              child: SingleChildScrollView(
+                child: ColorPicker(
+                  pickerColor: pickerColor,
+                  onColorChanged: (color) {
+                    pickerColor = color;
+                  },
+                  pickerAreaHeightPercent: 0.8,
+                  enableAlpha: false,
+                  displayThumbColor: true,
+                  paletteType: PaletteType.hsvWithHue,
+                  labelTypes: const [],
+                  pickerAreaBorderRadius: const BorderRadius.only(
+                    topLeft: Radius.circular(2.0),
+                    topRight: Radius.circular(2.0),
+                  ),
+                  hexInputBar: true,
+                ),
+              ),
+            ),
+            const SizedBox(height: 12),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.end,
+              children: [
+                LiquidGlassActionButton.text(
+                  onPressed: () => Navigator.pop(dialogContext),
+                  label: Text(S.of(dialogContext).common_cancel),
+                ),
+                const SizedBox(width: 8),
+                LiquidGlassActionButton.primary(
+                  onPressed: () {
+                    provider.setSeedColor(pickerColor);
+                    Navigator.pop(dialogContext);
+                  },
+                  label: Text(S.of(dialogContext).common_confirm),
+                ),
+              ],
+            ),
+          ],
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: Text(S.of(context).common_cancel),
-          ),
-          TextButton(
-            onPressed: () {
-              provider.setSeedColor(pickerColor);
-              Navigator.pop(context);
-            },
-            child: Text(S.of(context).common_confirm),
-          ),
-        ],
       ),
     );
   }
 
   void _showLibraryOrderDialog(BuildContext context) {
-    showDialog(
+    showAdaptiveAppDialog(
       context: context,
       builder: (context) => const _LibraryOrderDialog(),
     );
   }
 
   void _showDiscoverOrderDialog(BuildContext context) {
-    showDialog(
+    showAdaptiveAppDialog(
       context: context,
       builder: (context) => const _DiscoverOrderDialog(),
     );
@@ -507,125 +533,116 @@ class _LibraryOrderDialog extends StatelessWidget {
   Widget build(BuildContext context) {
     final scrollController = ScrollController();
 
-    return Dialog(
-      child: ConstrainedBox(
-        constraints: BoxConstraints(
-          maxWidth: 400,
-          maxHeight: MediaQuery.of(context).size.height * 0.7,
-        ),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 20),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Padding(
-                padding: EdgeInsets.symmetric(horizontal: 24, vertical: 0),
-                child: Text(
-                  S
-                      .of(context)
-                      .pages_settings_appearance_startup_page_library_order,
-                  style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
-                ),
-              ),
-              const SizedBox(height: 16),
-
-              Expanded(
-                child: Consumer<LibraryProvider>(
-                  builder: (context, libraryProvider, child) {
-                    return Scrollbar(
-                      controller: scrollController,
-                      thumbVisibility: false,
-                      interactive: true,
-                      thickness: 6,
-                      radius: const Radius.circular(3),
-                      child: ReorderableListView.builder(
-                        scrollController: scrollController,
-                        padding: const EdgeInsets.symmetric(horizontal: 8),
-                        itemCount: libraryProvider.categoryOrder.length,
-                        onReorder: libraryProvider.updateOrder,
-                        itemBuilder: (context, index) {
-                          final type = libraryProvider.categoryOrder[index];
-                          final isHidden = libraryProvider.hiddenCategories
-                              .contains(type);
-                          String title = '';
-                          switch (type) {
-                            case PlaylistCategoryType.favorites:
-                              title = S
-                                  .of(context)
-                                  .pages_settings_appearance_startup_page_library_order_folder;
-                              break;
-                            case PlaylistCategoryType.collections:
-                              title = S
-                                  .of(context)
-                                  .pages_settings_appearance_startup_page_library_order_collection;
-                              break;
-                            case PlaylistCategoryType.parts:
-                              title = S.of(context).common_parts;
-                              break;
-                            case PlaylistCategoryType.local:
-                              title = S
-                                  .of(context)
-                                  .pages_settings_appearance_startup_page_library_order_songlist;
-                              break;
-                          }
-                          return ListTile(
-                            key: ValueKey(type),
-                            title: Text(
-                              title,
-                              style: TextStyle(
-                                color: isHidden
-                                    ? Theme.of(context).disabledColor
-                                    : null,
-                                decoration: isHidden
-                                    ? TextDecoration.lineThrough
-                                    : null,
+    return LiquidGlassDialogCard(
+      maxWidth: 400,
+      maxHeight: MediaQuery.of(context).size.height * 0.7,
+      padding: const EdgeInsets.symmetric(vertical: 20),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 24),
+            child: Text(
+              S.of(context).pages_settings_appearance_startup_page_library_order,
+              style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+            ),
+          ),
+          const SizedBox(height: 16),
+          Expanded(
+            child: Consumer<LibraryProvider>(
+              builder: (context, libraryProvider, child) {
+                return Scrollbar(
+                  controller: scrollController,
+                  thumbVisibility: false,
+                  interactive: true,
+                  thickness: 6,
+                  radius: const Radius.circular(3),
+                  child: ReorderableListView.builder(
+                    scrollController: scrollController,
+                    padding: const EdgeInsets.symmetric(horizontal: 8),
+                    itemCount: libraryProvider.categoryOrder.length,
+                    onReorder: libraryProvider.updateOrder,
+                    itemBuilder: (context, index) {
+                      final type = libraryProvider.categoryOrder[index];
+                      final isHidden =
+                          libraryProvider.hiddenCategories.contains(type);
+                      String title = '';
+                      switch (type) {
+                        case PlaylistCategoryType.favorites:
+                          title = S
+                              .of(context)
+                              .pages_settings_appearance_startup_page_library_order_folder;
+                          break;
+                        case PlaylistCategoryType.collections:
+                          title = S
+                              .of(context)
+                              .pages_settings_appearance_startup_page_library_order_collection;
+                          break;
+                        case PlaylistCategoryType.parts:
+                          title = S.of(context).common_parts;
+                          break;
+                        case PlaylistCategoryType.local:
+                          title = S
+                              .of(context)
+                              .pages_settings_appearance_startup_page_library_order_songlist;
+                          break;
+                      }
+                      return ListTile(
+                        key: ValueKey(type),
+                        title: Text(
+                          title,
+                          style: TextStyle(
+                            color: isHidden
+                                ? Theme.of(context).disabledColor
+                                : null,
+                            decoration:
+                                isHidden ? TextDecoration.lineThrough : null,
+                          ),
+                        ),
+                        trailing: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            LiquidGlassIconButton(
+                              size: 36,
+                              icon: Icon(
+                                isHidden
+                                    ? Icons.visibility_off
+                                    : Icons.visibility,
+                                size: 20,
+                              ),
+                              onPressed: () => _showVisibilityDialog(
+                                context,
+                                libraryProvider,
+                                type,
+                                isHidden,
                               ),
                             ),
-                            trailing: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                IconButton(
-                                  icon: Icon(
-                                    isHidden
-                                        ? Icons.visibility_off
-                                        : Icons.visibility,
-                                  ),
-                                  onPressed: () => _showVisibilityDialog(
-                                    context,
-                                    libraryProvider,
-                                    type,
-                                    isHidden,
-                                  ),
-                                ),
-                                const SizedBox(width: 8),
-                                const Icon(Icons.drag_handle),
-                              ],
-                            ),
-                          );
-                        },
-                      ),
-                    );
-                  },
-                ),
-              ),
-
-              const SizedBox(height: 8),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 24),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.end,
-                  children: [
-                    TextButton(
-                      onPressed: () => Navigator.pop(context),
-                      child: Text(S.of(context).common_close),
-                    ),
-                  ],
-                ),
-              ),
-            ],
+                            const SizedBox(width: 8),
+                            const Icon(Icons.drag_handle),
+                          ],
+                        ),
+                      );
+                    },
+                  ),
+                );
+              },
+            ),
           ),
-        ),
+          const SizedBox(height: 8),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 24),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.end,
+              children: [
+                LiquidGlassActionButton.text(
+                  onPressed: () => Navigator.pop(context),
+                  label: Text(S.of(context).common_close),
+                ),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -636,41 +653,39 @@ class _LibraryOrderDialog extends StatelessWidget {
     PlaylistCategoryType type,
     bool isHidden,
   ) {
-    showDialog(
+    showAdaptiveConfirmDialog(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(
-          isHidden
-              ? S
-                    .of(context)
-                    .pages_settings_appearance_startup_page_library_order_show
-              : S
-                    .of(context)
-                    .pages_settings_appearance_startup_page_library_order_hide,
-        ),
-        content: Text(
-          isHidden
-              ? S
-                    .of(context)
-                    .pages_settings_appearance_startup_page_library_order_show_ask
-              : S
-                    .of(context)
-                    .pages_settings_appearance_startup_page_library_order_hide_ask,
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext),
-            child: Text(S.of(context).common_cancel),
-          ),
-          TextButton(
-            onPressed: () {
-              provider.toggleCategoryVisibility(type);
-              Navigator.pop(dialogContext);
-            },
-            child: Text(S.of(context).common_confirm),
-          ),
-        ],
+      title: Text(
+        isHidden
+            ? S
+                .of(context)
+                .pages_settings_appearance_startup_page_library_order_show
+            : S
+                .of(context)
+                .pages_settings_appearance_startup_page_library_order_hide,
       ),
+      content: Text(
+        isHidden
+            ? S
+                .of(context)
+                .pages_settings_appearance_startup_page_library_order_show_ask
+            : S
+                .of(context)
+                .pages_settings_appearance_startup_page_library_order_hide_ask,
+      ),
+      actionsBuilder: (dialogContext) => [
+        LiquidGlassActionButton.text(
+          onPressed: () => Navigator.pop(dialogContext),
+          label: Text(S.of(dialogContext).common_cancel),
+        ),
+        LiquidGlassActionButton.primary(
+          onPressed: () {
+            provider.toggleCategoryVisibility(type);
+            Navigator.pop(dialogContext);
+          },
+          label: Text(S.of(dialogContext).common_confirm),
+        ),
+      ],
     );
   }
 }
@@ -682,106 +697,97 @@ class _DiscoverOrderDialog extends StatelessWidget {
   Widget build(BuildContext context) {
     final scrollController = ScrollController();
 
-    return Dialog(
-      child: ConstrainedBox(
-        constraints: BoxConstraints(
-          maxWidth: 400,
-          maxHeight: MediaQuery.of(context).size.height * 0.7,
-        ),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 20),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Padding(
-                padding: EdgeInsets.symmetric(horizontal: 24),
-                child: Text(
-                  S
-                      .of(context)
-                      .pages_settings_appearance_startup_page_discover_order,
-                  style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
-                ),
-              ),
-              const SizedBox(height: 16),
+    return LiquidGlassDialogCard(
+      maxWidth: 400,
+      maxHeight: MediaQuery.of(context).size.height * 0.7,
+      padding: const EdgeInsets.symmetric(vertical: 20),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 24),
+            child: Text(
+              S.of(context).pages_settings_appearance_startup_page_discover_order,
+              style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+            ),
+          ),
+          const SizedBox(height: 16),
+          Expanded(
+            child: Consumer<DiscoverProvider>(
+              builder: (context, discoverProvider, child) {
+                return Scrollbar(
+                  controller: scrollController,
+                  thumbVisibility: false,
+                  interactive: true,
+                  thickness: 6,
+                  radius: const Radius.circular(3),
+                  child: ReorderableListView.builder(
+                    scrollController: scrollController,
+                    padding: const EdgeInsets.symmetric(horizontal: 8),
+                    itemCount: discoverProvider.categoryOrder.length,
+                    onReorder: discoverProvider.updateOrder,
+                    itemBuilder: (context, index) {
+                      final type = discoverProvider.categoryOrder[index];
+                      final isHidden =
+                          discoverProvider.hiddenCategories.contains(type);
+                      final String title = _getCategoryTitle(context, type);
 
-              Expanded(
-                child: Consumer<DiscoverProvider>(
-                  builder: (context, discoverProvider, child) {
-                    return Scrollbar(
-                      controller: scrollController,
-                      thumbVisibility: false,
-                      interactive: true,
-                      thickness: 6,
-                      radius: const Radius.circular(3),
-                      child: ReorderableListView.builder(
-                        scrollController: scrollController,
-                        padding: const EdgeInsets.symmetric(horizontal: 8),
-                        itemCount: discoverProvider.categoryOrder.length,
-                        onReorder: discoverProvider.updateOrder,
-                        itemBuilder: (context, index) {
-                          final type = discoverProvider.categoryOrder[index];
-                          final isHidden = discoverProvider.hiddenCategories
-                              .contains(type);
-                          String title = _getCategoryTitle(context, type);
-
-                          return ListTile(
-                            key: ValueKey(type),
-                            title: Text(
-                              title,
-                              style: TextStyle(
-                                color: isHidden
-                                    ? Theme.of(context).disabledColor
-                                    : null,
-                                decoration: isHidden
-                                    ? TextDecoration.lineThrough
-                                    : null,
+                      return ListTile(
+                        key: ValueKey(type),
+                        title: Text(
+                          title,
+                          style: TextStyle(
+                            color: isHidden
+                                ? Theme.of(context).disabledColor
+                                : null,
+                            decoration:
+                                isHidden ? TextDecoration.lineThrough : null,
+                          ),
+                        ),
+                        trailing: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            LiquidGlassIconButton(
+                              size: 36,
+                              icon: Icon(
+                                isHidden
+                                    ? Icons.visibility_off
+                                    : Icons.visibility,
+                                size: 20,
+                              ),
+                              onPressed: () => _showVisibilityDialog(
+                                context,
+                                discoverProvider,
+                                type,
+                                isHidden,
                               ),
                             ),
-                            trailing: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                IconButton(
-                                  icon: Icon(
-                                    isHidden
-                                        ? Icons.visibility_off
-                                        : Icons.visibility,
-                                  ),
-                                  onPressed: () => _showVisibilityDialog(
-                                    context,
-                                    discoverProvider,
-                                    type,
-                                    isHidden,
-                                  ),
-                                ),
-                                const SizedBox(width: 8),
-                                const Icon(Icons.drag_handle),
-                              ],
-                            ),
-                          );
-                        },
-                      ),
-                    );
-                  },
-                ),
-              ),
-
-              const SizedBox(height: 8),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 24),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.end,
-                  children: [
-                    TextButton(
-                      onPressed: () => Navigator.pop(context),
-                      child: Text(S.of(context).common_close),
-                    ),
-                  ],
-                ),
-              ),
-            ],
+                            const SizedBox(width: 8),
+                            const Icon(Icons.drag_handle),
+                          ],
+                        ),
+                      );
+                    },
+                  ),
+                );
+              },
+            ),
           ),
-        ),
+          const SizedBox(height: 8),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 24),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.end,
+              children: [
+                LiquidGlassActionButton.text(
+                  onPressed: () => Navigator.pop(context),
+                  label: Text(S.of(context).common_close),
+                ),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -813,41 +819,39 @@ class _DiscoverOrderDialog extends StatelessWidget {
     DiscoverCategoryType type,
     bool isHidden,
   ) {
-    showDialog(
+    showAdaptiveConfirmDialog(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(
-          isHidden
-              ? S
-                    .of(context)
-                    .pages_settings_appearance_startup_page_library_order_show
-              : S
-                    .of(context)
-                    .pages_settings_appearance_startup_page_library_order_hide,
-        ),
-        content: Text(
-          isHidden
-              ? S
-                    .of(context)
-                    .pages_settings_appearance_startup_page_discover_order_show_ask
-              : S
-                    .of(context)
-                    .pages_settings_appearance_startup_page_discover_order_hide_ask,
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext),
-            child: Text(S.of(context).common_cancel),
-          ),
-          TextButton(
-            onPressed: () {
-              provider.toggleCategoryVisibility(type);
-              Navigator.pop(dialogContext);
-            },
-            child: Text(S.of(context).common_confirm),
-          ),
-        ],
+      title: Text(
+        isHidden
+            ? S
+                .of(context)
+                .pages_settings_appearance_startup_page_library_order_show
+            : S
+                .of(context)
+                .pages_settings_appearance_startup_page_library_order_hide,
       ),
+      content: Text(
+        isHidden
+            ? S
+                .of(context)
+                .pages_settings_appearance_startup_page_discover_order_show_ask
+            : S
+                .of(context)
+                .pages_settings_appearance_startup_page_discover_order_hide_ask,
+      ),
+      actionsBuilder: (dialogContext) => [
+        LiquidGlassActionButton.text(
+          onPressed: () => Navigator.pop(dialogContext),
+          label: Text(S.of(dialogContext).common_cancel),
+        ),
+        LiquidGlassActionButton.primary(
+          onPressed: () {
+            provider.toggleCategoryVisibility(type);
+            Navigator.pop(dialogContext);
+          },
+          label: Text(S.of(dialogContext).common_confirm),
+        ),
+      ],
     );
   }
 }

@@ -9,6 +9,8 @@ import 'package:utopia_music/services/database_service.dart';
 import 'package:utopia_music/theme/app_theme.dart';
 import 'package:utopia_music/theme/fluent_theme.dart';
 import 'package:utopia_music/utils/platform_utils.dart';
+import 'package:utopia_music/widgets/common/liquid_glass_container.dart';
+import 'package:utopia_music/widgets/common/liquid_glass_controls.dart';
 import 'package:utopia_music/widgets/common/liquid_glass_switch.dart';
 import 'package:utopia_music/widgets/fluent/fluent_widgets.dart';
 import 'package:utopia_music/widgets/login/login_dialog.dart';
@@ -80,7 +82,33 @@ class _MusicPageState extends State<MusicPage> {
       desktopTitle: S.of(context).pages_library_playlist_create,
       maxWidth: 460,
       maxHeight: 400,
+      mobileMinChildSize: 0.55,
       builder: (context) => _BilibiliPlaylistCreateSheet(
+        onSubmit: (title, description, isPublic) async {
+          final success = await _userApi.createFavFolder(
+            title,
+            description,
+            isPublic,
+          );
+          if (mounted) {
+            if (success) {
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(content: Text(S.of(context).common_succeed)),
+              );
+              Provider.of<LibraryProvider>(
+                context,
+                listen: false,
+              ).refreshLibrary();
+            } else {
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(content: Text(S.of(context).common_failed)),
+              );
+            }
+          }
+        },
+      ),
+      mobileScrollableBuilder: (context, sc) => _BilibiliPlaylistCreateSheet(
+        scrollController: sc,
         onSubmit: (title, description, isPublic) async {
           final success = await _userApi.createFavFolder(
             title,
@@ -113,7 +141,10 @@ class _MusicPageState extends State<MusicPage> {
       desktopTitle: S.of(context).pages_library_download_manager,
       maxWidth: 680,
       maxHeight: 680,
+      mobileMinChildSize: 0.7,
       builder: (context) => const DownloadedSheet(),
+      mobileScrollableBuilder: (context, scrollController) =>
+          DownloadedSheet(scrollController: scrollController),
     );
   }
 
@@ -269,11 +300,12 @@ class _MusicPageState extends State<MusicPage> {
         centerTitle: true,
         title: Text(S.of(context).pages_tag_library),
         actions: [
-          IconButton(
+          LiquidGlassIconButton(
             icon: const Icon(Icons.download),
             onPressed: _showDownloads,
           ),
-          PopupMenuButton<String>(
+          const SizedBox(width: 6),
+          LiquidGlassPopupMenuButton<String>(
             icon: const Icon(Icons.more_vert),
             onSelected: (value) {
               if (value == 'create_local') {
@@ -288,8 +320,8 @@ class _MusicPageState extends State<MusicPage> {
                   value: 'create_bilibili',
                   child: Row(
                     children: [
-                      Icon(Icons.folder_special_outlined, size: 20),
-                      SizedBox(width: 12),
+                      const Icon(Icons.folder_special_outlined, size: 20),
+                      const SizedBox(width: 12),
                       Text(
                         S.of(context).common_save_in_bilibili_favourite_folder,
                       ),
@@ -300,8 +332,8 @@ class _MusicPageState extends State<MusicPage> {
                   value: 'create_local',
                   child: Row(
                     children: [
-                      Icon(Icons.add_circle_outline, size: 20),
-                      SizedBox(width: 12),
+                      const Icon(Icons.add_circle_outline, size: 20),
+                      const SizedBox(width: 12),
                       Text(S.of(context).pages_libiray_create_local_song_list),
                     ],
                   ),
@@ -312,15 +344,21 @@ class _MusicPageState extends State<MusicPage> {
           const SizedBox(width: 8),
         ],
       ),
-      body: RefreshIndicator(onRefresh: _handleRefresh, child: listContent),
+      body: LiquidGlassScrollWrapper(
+        child: RefreshIndicator(onRefresh: _handleRefresh, child: listContent),
+      ),
     );
   }
 }
 
 class _BilibiliPlaylistCreateSheet extends StatefulWidget {
   final Function(String title, String description, bool isPublic) onSubmit;
+  final ScrollController? scrollController;
 
-  const _BilibiliPlaylistCreateSheet({required this.onSubmit});
+  const _BilibiliPlaylistCreateSheet({
+    required this.onSubmit,
+    this.scrollController,
+  });
 
   @override
   State<_BilibiliPlaylistCreateSheet> createState() =>
@@ -359,79 +397,64 @@ class _BilibiliPlaylistCreateSheetState
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: EdgeInsets.only(
-        bottom: MediaQuery.of(context).viewInsets.bottom,
-      ),
-      child: DraggableScrollableSheet(
-        initialChildSize: 0.6,
-        minChildSize: 0.4,
-        maxChildSize: 0.9,
-        expand: false,
-        builder: (context, scrollController) {
-          return _isLoading
-              ? const Center(child: CircularProgressIndicator())
-              : SingleChildScrollView(
-                  controller: scrollController,
-                  padding: const EdgeInsets.all(16),
-                  child: Form(
-                    key: _formKey,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          S
-                              .of(context)
-                              .pages_libiray_create_online_bilibili_folder,
-                          style: Theme.of(context).textTheme.titleLarge,
-                        ),
-                        const SizedBox(height: 24),
-                        TextFormField(
-                          controller: _titleController,
-                          decoration: InputDecoration(
-                            labelText: S.of(context).common_new_title,
-                            border: OutlineInputBorder(),
-                          ),
-                          validator: (value) {
-                            if (value == null || value.isEmpty) {
-                              return S.of(context).common_new_title_input;
-                            }
-                            return null;
-                          },
-                        ),
-                        const SizedBox(height: 16),
-                        TextFormField(
-                          controller: _descController,
-                          decoration: InputDecoration(
-                            labelText: S.of(context).common_intro,
-                            border: OutlineInputBorder(),
-                          ),
-                          maxLines: 3,
-                        ),
-                        const SizedBox(height: 16),
-                        LiquidGlassSwitchListTile(
-                          title: Text(S.of(context).common_public),
-                          value: _isPublic,
-                          onChanged: (value) {
-                            setState(() {
-                              _isPublic = value;
-                            });
-                          },
-                        ),
-                        const SizedBox(height: 24),
-                        SizedBox(
-                          width: double.infinity,
-                          child: FilledButton(
-                            onPressed: _handleSubmit,
-                            child: Text(S.of(context).common_create),
-                          ),
-                        ),
-                      ],
+    return _isLoading
+        ? const Center(child: CircularProgressIndicator())
+        : SingleChildScrollView(
+            controller: widget.scrollController,
+            padding: const EdgeInsets.all(16),
+            child: Form(
+              key: _formKey,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    S.of(context).pages_libiray_create_online_bilibili_folder,
+                    style: Theme.of(context).textTheme.titleLarge,
+                  ),
+                  const SizedBox(height: 24),
+                  TextFormField(
+                    controller: _titleController,
+                    decoration: InputDecoration(
+                      labelText: S.of(context).common_new_title,
+                      border: const OutlineInputBorder(),
+                    ),
+                    validator: (value) {
+                      if (value == null || value.isEmpty) {
+                        return S.of(context).common_new_title_input;
+                      }
+                      return null;
+                    },
+                  ),
+                  const SizedBox(height: 16),
+                  TextFormField(
+                    controller: _descController,
+                    decoration: InputDecoration(
+                      labelText: S.of(context).common_intro,
+                      border: const OutlineInputBorder(),
+                    ),
+                    maxLines: 3,
+                  ),
+                  const SizedBox(height: 16),
+                  LiquidGlassSwitchListTile(
+                    title: Text(S.of(context).common_public),
+                    value: _isPublic,
+                    onChanged: (value) {
+                      setState(() {
+                        _isPublic = value;
+                      });
+                    },
+                  ),
+                  const SizedBox(height: 24),
+                  SizedBox(
+                    width: double.infinity,
+                    child: LiquidGlassActionButton.primary(
+                      onPressed: _handleSubmit,
+                      label: Text(S.of(context).common_create),
                     ),
                   ),
-                );
-        },
-      ),
-    );
+                ],
+              ),
+            ),
+          );
   }
 }

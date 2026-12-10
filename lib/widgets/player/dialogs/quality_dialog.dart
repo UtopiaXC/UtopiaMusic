@@ -15,8 +15,9 @@ const String _tag = "QUALITY_DIALOG";
 
 class QualityDialog extends StatefulWidget {
   final Song song;
+  final ScrollController? scrollController;
 
-  const QualityDialog({super.key, required this.song});
+  const QualityDialog({super.key, required this.song, this.scrollController});
 
   @override
   State<QualityDialog> createState() => _QualityDialogState();
@@ -87,35 +88,34 @@ class _QualityDialogState extends State<QualityDialog>
         PlatformUtils.isDesktop || FluentTheme.isFluent(context);
     final body = Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16.0),
-      child: SizedBox(
-        height: isDesktop ? 420 : 400,
-        child: Column(
-          children: [
-            if (!isDesktop) const SizedBox(height: 16),
-            TabBar(
+      child: Column(
+        children: [
+          TabBar(
+            controller: _tabController,
+            tabs: [
+              Tab(text: S.of(context).weight_player_audio_quilty_default),
+              Tab(text: S.of(context).weight_player_audio_quilty_for_this),
+            ],
+          ),
+          Expanded(
+            child: TabBarView(
               controller: _tabController,
-              tabs: [
-                Tab(text: S.of(context).weight_player_audio_quilty_default),
-                Tab(text: S.of(context).weight_player_audio_quilty_for_this),
+              children: [
+                _buildDefaultQualityTab(),
+                _buildAvailableQualityTab(),
               ],
             ),
-            Expanded(
-              child: TabBarView(
-                controller: _tabController,
-                children: [
-                  _buildDefaultQualityTab(),
-                  _buildAvailableQualityTab(),
-                ],
-              ),
-            ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
     if (isDesktop) {
-      return Material(type: MaterialType.transparency, child: body);
+      return Material(
+        type: MaterialType.transparency,
+        child: SizedBox(height: 420, child: body),
+      );
     }
-    return SafeArea(child: body);
+    return SafeArea(top: false, child: body);
   }
 
   Widget _buildDefaultQualityTab() {
@@ -124,6 +124,7 @@ class _QualityDialogState extends State<QualityDialog>
     final qualities = QualityUtils.supportQualities;
 
     return ListView.builder(
+      controller: widget.scrollController,
       itemCount: qualities.length,
       itemBuilder: (context, index) {
         final quality = qualities[index];
@@ -188,6 +189,7 @@ class _QualityDialogState extends State<QualityDialog>
         ),
         Expanded(
           child: ListView.builder(
+            controller: widget.scrollController,
             itemCount: available.length,
             itemBuilder: (context, index) {
               final quality = available[index];

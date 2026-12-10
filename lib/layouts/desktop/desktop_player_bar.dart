@@ -319,13 +319,13 @@ class _DesktopPlayerBarState extends State<DesktopPlayerBar> {
                       sbProvider.currentSegments.isNotEmpty)
                     FluentIconButton(
                       icon: Icons.shield_outlined,
-                      tooltip: '片段信息',
+                      tooltip: S.of(context).sb_segment_info,
                       size: 28,
                       iconSize: 16,
                       onPressed: () {
                         showAdaptiveSheetOrDialog(
                           context: context,
-                          desktopTitle: '片段信息',
+                          desktopTitle: S.of(context).sb_segment_info,
                           maxWidth: 520,
                           maxHeight: 540,
                           builder: (ctx) => SBDetailDialog(
@@ -419,7 +419,9 @@ class _DesktopPlayerBarState extends State<DesktopPlayerBar> {
                             ActionChip(
                               visualDensity: VisualDensity.compact,
                               label: Text(
-                                '跳过: ${sbProvider.manualPromptSegment!.segmentType.shortTitle}',
+                                S.of(context).sb_skip_prompt(
+                                  sbProvider.manualPromptSegment!.segmentType.shortTitle,
+                                ),
                                 style: const TextStyle(fontSize: 11),
                               ),
                               onPressed: () {

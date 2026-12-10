@@ -5,11 +5,10 @@ import 'package:utopia_music/models/song.dart';
 import 'package:utopia_music/generated/l10n.dart';
 import 'package:utopia_music/providers/player_provider.dart';
 import 'package:utopia_music/providers/settings_provider.dart';
-import 'package:utopia_music/theme/fluent_theme.dart';
-import 'package:utopia_music/utils/platform_utils.dart';
 import 'package:utopia_music/widgets/common/auto_scroll_text.dart';
 import 'package:utopia_music/widgets/common/cached_cover_image.dart';
 import 'package:utopia_music/widgets/common/liquid_glass_container.dart';
+import 'package:utopia_music/widgets/common/liquid_glass_controls.dart';
 import 'package:utopia_music/widgets/fluent/fluent_context_menu.dart';
 import 'package:utopia_music/widgets/fluent/fluent_widgets.dart';
 import 'package:utopia_music/widgets/song_list/add_to_playlist_sheet.dart';
@@ -70,57 +69,20 @@ class SongListItem extends StatelessWidget {
       desktopTitle: S.of(context).weight_song_list_add_to_local,
       maxWidth: 460,
       maxHeight: 520,
+      mobileMinChildSize: 0.55,
       builder: (context) => AddToPlaylistSheet(song: song),
+      mobileScrollableBuilder: (context, scrollController) =>
+          AddToPlaylistSheet(song: song, scrollController: scrollController),
     );
   }
 
   void _openVideoDetail(BuildContext context) {
-    if (PlatformUtils.isDesktop || FluentTheme.isFluent(context)) {
-      showAdaptiveSheetOrDialog(
-        context: context,
-        desktopTitle: song.title,
-        maxWidth: 760,
-        maxHeight: 680,
-        builder: (context) => VideoDetailPage(
-          bvid: song.bvid,
-          simplified: false,
-          contextList: contextList,
-        ),
-      );
-      return;
-    }
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (context) => Stack(
-        children: [
-          Positioned.fill(
-            child: GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTap: () => Navigator.pop(context),
-            ),
-          ),
-          DraggableScrollableSheet(
-            initialChildSize: 0.5,
-            minChildSize: 0.3,
-            maxChildSize: 0.95,
-            builder: (context, scrollController) {
-              return ClipRRect(
-                borderRadius: const BorderRadius.vertical(
-                  top: Radius.circular(16),
-                ),
-                child: VideoDetailPage(
-                  bvid: song.bvid,
-                  simplified: true,
-                  contextList: contextList,
-                  scrollController: scrollController,
-                ),
-              );
-            },
-          ),
-        ],
-      ),
+    showVideoDetailSheet(
+      context,
+      bvid: song.bvid,
+      title: song.title,
+      contextList: contextList,
+      mobileSimplified: true,
     );
   }
 
@@ -253,7 +215,7 @@ class SongListItem extends StatelessWidget {
   }
 
   Widget _buildPopupMenu(BuildContext context, {bool compact = false}) {
-    return PopupMenuButton<String>(
+    return LiquidGlassPopupMenuButton<String>(
       icon: Icon(
         Icons.more_vert,
         color: Theme.of(context).colorScheme.onSurfaceVariant,
@@ -263,6 +225,7 @@ class SongListItem extends StatelessWidget {
       constraints: compact
           ? const BoxConstraints(minWidth: 28, minHeight: 28)
           : null,
+      compact: compact,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(16),
       ),

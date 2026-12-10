@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:utopia_music/generated/l10n.dart';
 import 'package:utopia_music/models/sponsor_block/segment_type.dart';
 import 'package:utopia_music/models/sponsor_block/skip_type.dart';
 import 'package:utopia_music/pages/sponsor_block/slide_color_picker.dart';
@@ -9,6 +10,7 @@ import 'package:utopia_music/providers/sponsor_block_provider.dart';
 import 'package:utopia_music/services/sponsor_block/sponsor_block_service.dart';
 import 'package:utopia_music/theme/app_theme.dart';
 import 'package:utopia_music/widgets/common/liquid_glass_container.dart';
+import 'package:utopia_music/widgets/common/liquid_glass_controls.dart';
 import 'package:utopia_music/widgets/common/liquid_glass_switch.dart';
 
 class SponsorBlockPage extends StatefulWidget {
@@ -36,130 +38,127 @@ class _SponsorBlockPageState extends State<SponsorBlockPage> {
   }
 
   void _showLimitDialog(BuildContext context, SponsorBlockProvider provider) {
-    final textController = TextEditingController(text: provider.blockLimit.toString());
-    showDialog(
+    final l10n = S.of(context);
+    final textController = TextEditingController(
+      text: provider.blockLimit.toString(),
+    );
+    showAdaptiveConfirmDialog(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('最短片段时长'),
-        content: TextField(
-          controller: textController,
-          autofocus: true,
-          keyboardType: const TextInputType.numberWithOptions(decimal: true),
-          decoration: const InputDecoration(
-            suffixText: 's',
-            hintText: '输入秒数',
-          ),
-          inputFormatters: [
-            FilteringTextInputFormatter.allow(RegExp(r'^\d*\.?\d*')),
-          ],
+      title: Text(l10n.sb_min_duration),
+      content: TextField(
+        controller: textController,
+        autofocus: true,
+        keyboardType: const TextInputType.numberWithOptions(decimal: true),
+        decoration: InputDecoration(
+          suffixText: 's',
+          hintText: l10n.sb_input_seconds,
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(),
-            child: const Text('取消'),
-          ),
-          TextButton(
-            onPressed: () {
-              final val = double.tryParse(textController.text);
-              if (val != null && val >= 0) {
-                provider.setBlockLimit(val);
-              }
-              Navigator.of(ctx).pop();
-            },
-            child: const Text('确定'),
-          ),
+        inputFormatters: [
+          FilteringTextInputFormatter.allow(RegExp(r'^\d*\.?\d*')),
         ],
       ),
+      actionsBuilder: (ctx) => [
+        LiquidGlassActionButton.text(
+          onPressed: () => Navigator.of(ctx).pop(false),
+          label: Text(l10n.common_cancel),
+        ),
+        LiquidGlassActionButton.primary(
+          onPressed: () {
+            final val = double.tryParse(textController.text);
+            if (val != null && val >= 0) {
+              provider.setBlockLimit(val);
+            }
+            Navigator.of(ctx).pop(true);
+          },
+          label: Text(l10n.common_confirm),
+        ),
+      ],
     );
   }
 
   void _showUserIdDialog(BuildContext context, SponsorBlockProvider provider) {
+    final l10n = S.of(context);
     final textController = TextEditingController(text: provider.blockUserID);
-    showDialog(
+    showAdaptiveConfirmDialog(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('用户ID'),
-        content: TextField(
-          controller: textController,
-          autofocus: true,
-          minLines: 1,
-          maxLines: 3,
-          decoration: const InputDecoration(
-            hintText: '至少30字符长度',
-          ),
-          inputFormatters: [
-            FilteringTextInputFormatter.allow(RegExp(r'[a-zA-Z0-9]+')),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () async {
-              await provider.generateAndSetRandomUserId();
-              if (ctx.mounted) Navigator.of(ctx).pop();
-            },
-            child: const Text('随机'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(),
-            child: const Text('取消'),
-          ),
-          TextButton(
-            onPressed: () {
-              final text = textController.text.trim();
-              if (text.length >= 30) {
-                provider.setBlockUserID(text);
-                Navigator.of(ctx).pop();
-              } else {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('用户ID要求至少30个字符')),
-                );
-              }
-            },
-            child: const Text('确定'),
-          ),
+      title: Text(l10n.sb_user_id),
+      content: TextField(
+        controller: textController,
+        autofocus: true,
+        minLines: 1,
+        maxLines: 3,
+        decoration: InputDecoration(hintText: l10n.sb_user_id_hint),
+        inputFormatters: [
+          FilteringTextInputFormatter.allow(RegExp(r'[a-zA-Z0-9]+')),
         ],
       ),
+      actionsBuilder: (ctx) => [
+        LiquidGlassActionButton.text(
+          onPressed: () async {
+            await provider.generateAndSetRandomUserId();
+            if (ctx.mounted) Navigator.of(ctx).pop(true);
+          },
+          label: Text(l10n.sb_random),
+        ),
+        LiquidGlassActionButton.text(
+          onPressed: () => Navigator.of(ctx).pop(false),
+          label: Text(l10n.common_cancel),
+        ),
+        LiquidGlassActionButton.primary(
+          onPressed: () {
+            final text = textController.text.trim();
+            if (text.length >= 30) {
+              provider.setBlockUserID(text);
+              Navigator.of(ctx).pop(true);
+            } else {
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(content: Text(l10n.sb_user_id_min_error)),
+              );
+            }
+          },
+          label: Text(l10n.common_confirm),
+        ),
+      ],
     );
   }
 
   void _showServerDialog(BuildContext context, SponsorBlockProvider provider) {
+    final l10n = S.of(context);
     final textController = TextEditingController(text: provider.blockServer);
-    showDialog(
+    showAdaptiveConfirmDialog(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('服务器地址'),
-        content: TextField(
-          controller: textController,
-          autofocus: true,
-          keyboardType: TextInputType.url,
-          decoration: const InputDecoration(
-            hintText: SponsorBlockService.defaultServer,
-          ),
+      title: Text(l10n.sb_server_url),
+      content: TextField(
+        controller: textController,
+        autofocus: true,
+        keyboardType: TextInputType.url,
+        decoration: const InputDecoration(
+          hintText: SponsorBlockService.defaultServer,
         ),
-        actions: [
-          TextButton(
-            onPressed: () {
-              provider.resetBlockServer();
-              Navigator.of(ctx).pop();
-            },
-            child: const Text('重置'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(),
-            child: const Text('取消'),
-          ),
-          TextButton(
-            onPressed: () {
-              final text = textController.text.trim();
-              if (text.isNotEmpty) {
-                provider.setBlockServer(text);
-              }
-              Navigator.of(ctx).pop();
-            },
-            child: const Text('确定'),
-          ),
-        ],
       ),
+      actionsBuilder: (ctx) => [
+        LiquidGlassActionButton.text(
+          onPressed: () {
+            provider.resetBlockServer();
+            Navigator.of(ctx).pop(true);
+          },
+          label: Text(l10n.common_reset),
+        ),
+        LiquidGlassActionButton.text(
+          onPressed: () => Navigator.of(ctx).pop(false),
+          label: Text(l10n.common_cancel),
+        ),
+        LiquidGlassActionButton.primary(
+          onPressed: () {
+            final text = textController.text.trim();
+            if (text.isNotEmpty) {
+              provider.setBlockServer(text);
+            }
+            Navigator.of(ctx).pop(true);
+          },
+          label: Text(l10n.common_confirm),
+        ),
+      ],
     );
   }
 
@@ -168,34 +167,52 @@ class _SponsorBlockPageState extends State<SponsorBlockPage> {
     SponsorBlockProvider provider,
     SegmentType type,
   ) {
+    final l10n = S.of(context);
     final currentColor = provider.getColor(type);
-    showDialog(
+    showAdaptiveAppDialog(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: Row(
+      builder: (ctx) => LiquidGlassDialogCard(
+        maxWidth: 360,
+        padding: const EdgeInsets.fromLTRB(16, 18, 16, 14),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Container(
-              width: 14,
-              height: 14,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: currentColor,
-              ),
+            Row(
+              children: [
+                Container(
+                  width: 14,
+                  height: 14,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: currentColor,
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    l10n.sb_set_color_title(type.title),
+                    style: const TextStyle(
+                      fontSize: 17,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+              ],
             ),
-            const SizedBox(width: 8),
-            Text('设置颜色 - ${type.title}'),
+            const SizedBox(height: 12),
+            SlideColorPicker(
+              color: currentColor,
+              showResetBtn: true,
+              onChanged: (newColor) {
+                if (newColor == null) {
+                  provider.resetCategoryColor(type);
+                } else {
+                  provider.updateCategoryColor(type, newColor);
+                }
+              },
+            ),
           ],
-        ),
-        content: SlideColorPicker(
-          color: currentColor,
-          showResetBtn: true,
-          onChanged: (newColor) {
-            if (newColor == null) {
-              provider.resetCategoryColor(type);
-            } else {
-              provider.updateCategoryColor(type, newColor);
-            }
-          },
         ),
       ),
     );
@@ -220,7 +237,8 @@ class _SponsorBlockPageState extends State<SponsorBlockPage> {
           ),
           AppTheme.isLiquidGlass(context)
               ? LiquidGlassSurface(
-                  borderRadius: BorderRadius.circular(20),
+                  borderRadius: BorderRadius.circular(22),
+                  useRealLens: true,
                   child: Column(children: children),
                 )
               : Card(
@@ -245,57 +263,69 @@ class _SponsorBlockPageState extends State<SponsorBlockPage> {
     final provider = Provider.of<SponsorBlockProvider>(context);
     final theme = Theme.of(context);
 
+    final l10n = S.of(context);
     String statusText;
     Color statusColor;
     if (provider.serverStatus == null) {
-      statusText = '检测中...';
+      statusText = l10n.sb_status_checking;
       statusColor = theme.colorScheme.outline;
     } else if (provider.serverStatus == true) {
-      statusText = '正常';
+      statusText = l10n.sb_status_ok;
       statusColor = Colors.green;
     } else {
-      statusText = '异常';
+      statusText = l10n.sb_status_error;
       statusColor = theme.colorScheme.error;
     }
 
-    final bool isLiquidGlass = AppTheme.isLiquidGlass(context);
-    final scaffold = Scaffold(
-      backgroundColor: isLiquidGlass ? Colors.transparent : null,
+    return Scaffold(
       appBar: AppBar(
-        backgroundColor: isLiquidGlass ? Colors.transparent : null,
-        title: const Text('小电视空降助手'),
+        automaticallyImplyLeading: !AppTheme.isLiquidGlass(context),
+        leading: AppTheme.isLiquidGlass(context) && Navigator.canPop(context)
+            ? Padding(
+                padding: const EdgeInsets.only(left: 8),
+                child: Center(
+                  child: LiquidGlassIconButton(
+                    size: 38,
+                    icon: const Icon(Icons.arrow_back),
+                    onPressed: () => Navigator.of(context).maybePop(),
+                  ),
+                ),
+              )
+            : null,
+        title: Text(l10n.sb_title),
         actions: [
-          PopupMenuButton<String>(
+          LiquidGlassPopupMenuButton<String>(
             icon: const Icon(Icons.more_vert),
-            tooltip: '更多选项',
+            tooltip: l10n.common_more,
             onSelected: (val) {
               if (val == 'reset_categories') {
                 provider.resetAllCategoriesToDefault();
                 ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('已恢复各片段分类的默认跳过设置')),
+                  SnackBar(content: Text(l10n.sb_reset_categories_done)),
                 );
               }
             },
             itemBuilder: (ctx) => [
-              const PopupMenuItem(
+              PopupMenuItem(
                 value: 'reset_categories',
-                child: Text('恢复分类默认设置'),
+                child: Text(l10n.sb_reset_categories),
               ),
             ],
           ),
+          const SizedBox(width: 6),
         ],
       ),
-      body: ListView(
+      body: LiquidGlassScrollWrapper(
+        child: ListView(
         padding: const EdgeInsets.symmetric(vertical: 8.0),
         children: [
-          // 基础设置分组
           _buildGroup(
             context,
-            title: '通用设置',
+            title: l10n.pages_settings_tag_general,
             children: [
               ListTile(
-                title: const Text('服务器状态'),
-                subtitle: const Text('点击测试与空降助手社区服务器的连接'),
+                title: Text(l10n.sb_server_status),
+                subtitle: Text(l10n.sb_server_status_desc),
                 trailing: Text(
                   statusText,
                   style: TextStyle(
@@ -307,42 +337,39 @@ class _SponsorBlockPageState extends State<SponsorBlockPage> {
               ),
               const Divider(height: 1),
               ListTile(
-                title: const Text('最短片段时长'),
-                subtitle: const Text('忽略短于此时长的片段'),
+                title: Text(l10n.sb_min_duration),
+                subtitle: Text(l10n.sb_min_duration_desc),
                 trailing: Text('${provider.blockLimit}s'),
                 onTap: () => _showLimitDialog(context, provider),
               ),
               const Divider(height: 1),
               LiquidGlassSwitchListTile(
-                title: const Text('显示跳过提示'),
-                subtitle: const Text('执行自动跳过时在界面弹出通知提示'),
+                title: Text(l10n.sb_show_skip_toast),
+                subtitle: Text(l10n.sb_show_skip_toast_desc),
                 value: provider.blockToast,
                 onChanged: provider.setBlockToast,
               ),
               const Divider(height: 1),
               LiquidGlassSwitchListTile(
-                title: const Text('跳过次数统计跟踪'),
-                subtitle: const Text(
-                  '此功能追踪您跳过了哪些片段，向服务器发送跳过统计，帮助社区了解片段被多少人使用。',
-                ),
+                title: Text(l10n.sb_track_skip_count),
+                subtitle: Text(l10n.sb_track_skip_count_desc),
                 value: provider.blockTrack,
                 onChanged: provider.setBlockTrack,
               ),
               const Divider(height: 1),
               ListTile(
-                title: const Text('您的贡献与统计'),
+                title: Text(l10n.sb_user_stats),
                 subtitle: provider.isLoadingUserInfo
-                    ? const Text('正在加载统计数据...')
-                    : Text(provider.userInfo?.toString() ?? '点击获取您的空降助手贡献信息'),
+                    ? Text(l10n.sb_user_stats_loading)
+                    : Text(provider.userInfo?.toString() ?? l10n.sb_user_stats_tap),
                 onTap: provider.fetchUserInfo,
               ),
             ],
           ),
 
-          // 片段分类分组 (11个分类)
           _buildGroup(
             context,
-            title: '片段类型与行为',
+            title: l10n.sb_categories_section,
             children: SegmentType.values.map((type) {
               final skipType = provider.getSkipType(type);
               final color = provider.getColor(type);
@@ -381,9 +408,9 @@ class _SponsorBlockPageState extends State<SponsorBlockPage> {
                         color: isDisable ? theme.disabledColor : theme.colorScheme.outline,
                       ),
                     ),
-                    trailing: PopupMenuButton<SkipType>(
+                    trailing: LiquidGlassPopupMenuButton<SkipType>(
                       initialValue: skipType,
-                      tooltip: '选择行为',
+                      tooltip: l10n.sb_choose_action,
                       onSelected: (val) {
                         provider.updateCategorySkipType(type, val);
                       },
@@ -394,7 +421,10 @@ class _SponsorBlockPageState extends State<SponsorBlockPage> {
                         );
                       }).toList(),
                       child: Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 8.0, vertical: 4.0),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10.0,
+                          vertical: 5.0,
+                        ),
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
@@ -420,17 +450,16 @@ class _SponsorBlockPageState extends State<SponsorBlockPage> {
             }).toList(),
           ),
 
-          // 高级与关于分组
           _buildGroup(
             context,
-            title: '高级设置',
+            title: l10n.sb_advanced_section,
             children: [
               ListTile(
-                title: const Text('用户ID'),
+                title: Text(l10n.sb_user_id),
                 subtitle: Text(
                   provider.blockUserID.isNotEmpty
                       ? provider.blockUserID
-                      : '未生成',
+                      : l10n.sb_not_generated,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),
@@ -438,13 +467,13 @@ class _SponsorBlockPageState extends State<SponsorBlockPage> {
               ),
               const Divider(height: 1),
               ListTile(
-                title: const Text('服务器地址'),
+                title: Text(l10n.sb_server_url),
                 subtitle: Text(provider.blockServer),
                 onTap: () => _showServerDialog(context, provider),
               ),
               const Divider(height: 1),
               ListTile(
-                title: const Text('关于小电视空降助手'),
+                title: Text(l10n.sb_about),
                 subtitle: const Text(_aboutUrl),
                 trailing: const Icon(Icons.open_in_new, size: 18),
                 onTap: () async {
@@ -458,7 +487,7 @@ class _SponsorBlockPageState extends State<SponsorBlockPage> {
           ),
         ],
       ),
+      ),
     );
-    return isLiquidGlass ? LiquidGlassBackdrop(child: scaffold) : scaffold;
   }
 }

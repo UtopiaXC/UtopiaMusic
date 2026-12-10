@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:utopia_music/theme/fluent_theme.dart';
 import 'package:utopia_music/utils/platform_utils.dart';
+import 'package:utopia_music/widgets/common/mobile_bottom_sheet.dart';
 
 /// Crisp Fluent Design card matching Argus Task Manager's surface style.
 class FluentCard extends StatefulWidget {
@@ -503,14 +504,18 @@ class FluentDialogShell extends StatelessWidget {
   }
 }
 
-/// Presents [builder] as a centered Fluent dialog on desktop and a modal bottom
-/// sheet on mobile so mobile UX stays unchanged while desktop feels native.
+/// Presents [builder] as a centered Fluent dialog on desktop and a unified
+/// draggable bottom sheet on mobile.
 Future<T?> showAdaptiveSheetOrDialog<T>({
   required BuildContext context,
   required WidgetBuilder builder,
+  Widget Function(BuildContext context, ScrollController scrollController)?
+      mobileScrollableBuilder,
   String? desktopTitle,
   double maxWidth = 620,
   double maxHeight = 660,
+  double mobileMinChildSize = 0.6,
+  double? mobileInitialChildSize,
 }) {
   if (PlatformUtils.isDesktop || FluentTheme.isFluent(context)) {
     return showDialog<T>(
@@ -523,15 +528,15 @@ Future<T?> showAdaptiveSheetOrDialog<T>({
       ),
     );
   }
-  return showModalBottomSheet<T>(
+  return showMobileBottomSheet<T>(
     context: context,
-    isScrollControlled: true,
-    useSafeArea: true,
-    backgroundColor: Theme.of(context).colorScheme.surfaceContainerLow,
-    shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-    ),
-    clipBehavior: Clip.antiAlias,
-    builder: builder,
+    minChildSize: mobileMinChildSize,
+    initialChildSize: mobileInitialChildSize,
+    builder: (sheetContext, scrollController) {
+      if (mobileScrollableBuilder != null) {
+        return mobileScrollableBuilder(sheetContext, scrollController);
+      }
+      return builder(sheetContext);
+    },
   );
 }

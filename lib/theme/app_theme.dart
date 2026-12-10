@@ -7,6 +7,7 @@ import 'package:utopia_music/theme/fluent_theme.dart';
 class LiquidGlassThemeExtension
     extends ThemeExtension<LiquidGlassThemeExtension> {
   final bool enabled;
+  final bool lowPower;
   final Color glassTint;
   final Color glassSecondaryTint;
   final Color borderColor;
@@ -15,6 +16,7 @@ class LiquidGlassThemeExtension
 
   const LiquidGlassThemeExtension({
     required this.enabled,
+    this.lowPower = false,
     required this.glassTint,
     required this.glassSecondaryTint,
     required this.borderColor,
@@ -24,6 +26,7 @@ class LiquidGlassThemeExtension
 
   static const LiquidGlassThemeExtension disabled = LiquidGlassThemeExtension(
     enabled: false,
+    lowPower: false,
     glassTint: Colors.transparent,
     glassSecondaryTint: Colors.transparent,
     borderColor: Colors.transparent,
@@ -34,6 +37,7 @@ class LiquidGlassThemeExtension
   @override
   LiquidGlassThemeExtension copyWith({
     bool? enabled,
+    bool? lowPower,
     Color? glassTint,
     Color? glassSecondaryTint,
     Color? borderColor,
@@ -42,6 +46,7 @@ class LiquidGlassThemeExtension
   }) {
     return LiquidGlassThemeExtension(
       enabled: enabled ?? this.enabled,
+      lowPower: lowPower ?? this.lowPower,
       glassTint: glassTint ?? this.glassTint,
       glassSecondaryTint: glassSecondaryTint ?? this.glassSecondaryTint,
       borderColor: borderColor ?? this.borderColor,
@@ -58,6 +63,7 @@ class LiquidGlassThemeExtension
     if (other is! LiquidGlassThemeExtension) return this;
     return LiquidGlassThemeExtension(
       enabled: t < 0.5 ? enabled : other.enabled,
+      lowPower: t < 0.5 ? lowPower : other.lowPower,
       glassTint: Color.lerp(glassTint, other.glassTint, t) ?? glassTint,
       glassSecondaryTint:
           Color.lerp(glassSecondaryTint, other.glassSecondaryTint, t) ??
@@ -85,20 +91,18 @@ class AppTheme {
     required Brightness brightness,
     required Color seedColor,
     required bool enableLiquidGlass,
+    bool enableLiquidGlassLowPower = false,
     ColorScheme? dynamicScheme,
     String? fontFamily,
     List<String>? fontFamilyFallback,
   }) {
     final bool isDark = brightness == Brightness.dark;
     final ColorScheme effectiveScheme =
-        (!enableLiquidGlass && dynamicScheme != null)
-        ? dynamicScheme
-        : ColorScheme.fromSeed(
-            seedColor: enableLiquidGlass
-                ? (isDark ? const Color(0xFF5AC8FA) : const Color(0xFF007AFF))
-                : seedColor,
-            brightness: brightness,
-          );
+        dynamicScheme ??
+        ColorScheme.fromSeed(
+          seedColor: seedColor,
+          brightness: brightness,
+        );
     final baseTextTheme = fontFamilyFallback != null
         ? const TextTheme(
             bodyLarge: TextStyle(),
@@ -121,69 +125,49 @@ class AppTheme {
       );
     }
 
-    final Color scaffoldBg = isDark
-        ? const Color(0xFF090B10)
-        : const Color(0xFFEFF3F9);
-    // Optical glass surface balances refraction visibility with text legibility.
+    // Neutral optical glass surfaces: independent of theme/seed colors so
+    // enabling Liquid Glass only changes controls, never the app's color palette.
     final Color glassSurface = isDark
-        ? const Color(0xFF181E2B).withValues(alpha: 0.70)
-        : const Color(0xFFF7FAFF).withValues(alpha: 0.68);
+        ? Colors.white.withValues(alpha: 0.10)
+        : Colors.white.withValues(alpha: 0.65);
     final Color glassSecondary = isDark
-        ? const Color(0xFF202738).withValues(alpha: 0.78)
-        : const Color(0xFFF2F6FD).withValues(alpha: 0.76);
+        ? Colors.white.withValues(alpha: 0.14)
+        : Colors.white.withValues(alpha: 0.76);
     final Color border = isDark
-        ? Colors.white.withValues(alpha: 0.24)
-        : Colors.white.withValues(alpha: 0.88);
+        ? Colors.white.withValues(alpha: 0.22)
+        : Colors.white.withValues(alpha: 0.85);
     final Color highlight = isDark
         ? Colors.white.withValues(alpha: 0.34)
         : Colors.white.withValues(alpha: 0.96);
 
-    final ColorScheme glassScheme = effectiveScheme.copyWith(
-      surface: isDark ? const Color(0xFF121620) : const Color(0xFFF6F9FE),
-      surfaceContainerLow: isDark
-          ? const Color(0xFF161C28).withValues(alpha: 0.72)
-          : const Color(0xFFF8FAFF).withValues(alpha: 0.70),
-      surfaceContainer: isDark
-          ? const Color(0xFF1C2332).withValues(alpha: 0.78)
-          : const Color(0xFFF4F8FE).withValues(alpha: 0.76),
-      surfaceContainerHigh: isDark
-          ? const Color(0xFF232B3D).withValues(alpha: 0.84)
-          : const Color(0xFFEEF4FC).withValues(alpha: 0.84),
-      surfaceContainerHighest: isDark
-          ? const Color(0xFF2B3448).withValues(alpha: 0.88)
-          : const Color(0xFFE8EEF7).withValues(alpha: 0.88),
-      outlineVariant: border,
-    );
-
     final glassExtension = LiquidGlassThemeExtension(
       enabled: true,
+      lowPower: enableLiquidGlassLowPower,
       glassTint: glassSurface,
       glassSecondaryTint: glassSecondary,
       borderColor: border,
       highlightColor: highlight,
-      blurSigma: 12.0,
+      blurSigma: 10.0,
     );
 
     final Color tooltipBg = isDark
-        ? const Color(0xFF1D2434).withValues(alpha: 0.88)
-        : const Color(0xFFF8FAFF).withValues(alpha: 0.90);
+        ? const Color(0xFF1F1F24).withValues(alpha: 0.88)
+        : Colors.white.withValues(alpha: 0.90);
     final Color controlGlassBg = isDark
-        ? Colors.white.withValues(alpha: 0.14)
+        ? Colors.white.withValues(alpha: 0.12)
         : Colors.white.withValues(alpha: 0.62);
     final Color activePillBg = isDark
-        ? glassScheme.primary.withValues(alpha: 0.28)
-        : glassScheme.primary.withValues(alpha: 0.16);
+        ? effectiveScheme.primary.withValues(alpha: 0.28)
+        : effectiveScheme.primary.withValues(alpha: 0.16);
     final BorderSide specularSide = BorderSide(color: border, width: 0.9);
 
     return ThemeData(
       brightness: brightness,
-      colorScheme: glassScheme,
+      colorScheme: effectiveScheme,
       useMaterial3: true,
       fontFamily: fontFamily,
       fontFamilyFallback: fontFamilyFallback,
       textTheme: baseTextTheme,
-      scaffoldBackgroundColor: scaffoldBg,
-      canvasColor: scaffoldBg,
       splashFactory: NoSplash.splashFactory,
       highlightColor: Colors.transparent,
       hoverColor: (isDark ? Colors.white : Colors.black).withValues(alpha: 0.05),
@@ -201,17 +185,19 @@ class AppTheme {
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         scrolledUnderElevation: 0,
-        foregroundColor: glassScheme.onSurface,
+        foregroundColor: effectiveScheme.onSurface,
       ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
           elevation: 0,
           backgroundColor: activePillBg,
-          foregroundColor: glassScheme.primary,
+          foregroundColor: effectiveScheme.primary,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(22),
             side: BorderSide(
-              color: glassScheme.primary.withValues(alpha: isDark ? 0.45 : 0.30),
+              color: effectiveScheme.primary.withValues(
+                alpha: isDark ? 0.45 : 0.30,
+              ),
               width: 0.9,
             ),
           ),
@@ -221,7 +207,7 @@ class AppTheme {
         style: ElevatedButton.styleFrom(
           elevation: 0,
           backgroundColor: controlGlassBg,
-          foregroundColor: glassScheme.onSurface,
+          foregroundColor: effectiveScheme.onSurface,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(22),
             side: specularSide,
@@ -231,7 +217,7 @@ class AppTheme {
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
           backgroundColor: controlGlassBg.withValues(alpha: 0.35),
-          foregroundColor: glassScheme.onSurface,
+          foregroundColor: effectiveScheme.onSurface,
           side: specularSide,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(22),
@@ -243,6 +229,11 @@ class AppTheme {
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(18),
           ),
+        ),
+      ),
+      iconButtonTheme: IconButtonThemeData(
+        style: IconButton.styleFrom(
+          shape: const CircleBorder(),
         ),
       ),
       switchTheme: SwitchThemeData(
@@ -259,14 +250,12 @@ class AppTheme {
       ),
       sliderTheme: SliderThemeData(
         trackHeight: 4.0,
-        activeTrackColor: isDark ? Colors.white : glassScheme.primary,
+        activeTrackColor: effectiveScheme.primary,
         inactiveTrackColor: isDark
             ? Colors.white.withValues(alpha: 0.22)
             : Colors.black.withValues(alpha: 0.12),
         thumbColor: Colors.white,
-        overlayColor: (isDark ? Colors.white : glassScheme.primary).withValues(
-          alpha: 0.14,
-        ),
+        overlayColor: effectiveScheme.primary.withValues(alpha: 0.14),
         thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 7.0),
         overlayShape: const RoundSliderOverlayShape(overlayRadius: 14.0),
       ),
@@ -274,10 +263,8 @@ class AppTheme {
         backgroundColor: controlGlassBg,
         selectedColor: activePillBg,
         side: specularSide,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(20),
-        ),
-        labelStyle: TextStyle(color: glassScheme.onSurface, fontSize: 13),
+        shape: const StadiumBorder(),
+        labelStyle: TextStyle(color: effectiveScheme.onSurface, fontSize: 13),
       ),
       segmentedButtonTheme: SegmentedButtonThemeData(
         style: ButtonStyle(
@@ -287,49 +274,45 @@ class AppTheme {
                 : controlGlassBg;
           }),
           side: WidgetStateProperty.all(specularSide),
-          shape: WidgetStateProperty.all(
-            RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-          ),
+          shape: WidgetStateProperty.all(const StadiumBorder()),
         ),
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: isDark
             ? Colors.white.withValues(alpha: 0.08)
-            : Colors.white.withValues(alpha: 0.42),
+            : Colors.white.withValues(alpha: 0.45),
         isDense: true,
         contentPadding: const EdgeInsets.symmetric(
           horizontal: 16,
           vertical: 12,
         ),
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(22),
+          borderRadius: BorderRadius.circular(24),
           borderSide: BorderSide(
-            color: Colors.white.withValues(alpha: isDark ? 0.20 : 0.72),
+            color: Colors.white.withValues(alpha: isDark ? 0.20 : 0.75),
             width: 0.9,
           ),
         ),
         enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(22),
+          borderRadius: BorderRadius.circular(24),
           borderSide: BorderSide(
-            color: Colors.white.withValues(alpha: isDark ? 0.20 : 0.72),
+            color: Colors.white.withValues(alpha: isDark ? 0.20 : 0.75),
             width: 0.9,
           ),
         ),
         focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(22),
+          borderRadius: BorderRadius.circular(24),
           borderSide: BorderSide(
-            color: isDark
-                ? Colors.white.withValues(alpha: 0.48)
-                : glassScheme.primary.withValues(alpha: 0.45),
-            width: 1.1,
+            color: effectiveScheme.primary.withValues(alpha: isDark ? 0.70 : 0.55),
+            width: 1.2,
           ),
         ),
       ),
       floatingActionButtonTheme: FloatingActionButtonThemeData(
         elevation: 0,
         backgroundColor: controlGlassBg,
-        foregroundColor: glassScheme.primary,
+        foregroundColor: effectiveScheme.primary,
         shape: CircleBorder(side: specularSide),
       ),
       listTileTheme: ListTileThemeData(
@@ -338,7 +321,7 @@ class AppTheme {
         ),
       ),
       cardTheme: CardThemeData(
-        color: glassSurface,
+        color: effectiveScheme.surfaceContainerLow,
         elevation: 0,
         surfaceTintColor: Colors.transparent,
         shape: RoundedRectangleBorder(
@@ -348,22 +331,18 @@ class AppTheme {
       ),
       dialogTheme: DialogThemeData(
         backgroundColor: isDark
-            ? const Color(0xFF171D2A).withValues(alpha: 0.86)
-            : const Color(0xFFF8FAFF).withValues(alpha: 0.88),
+            ? effectiveScheme.surfaceContainerHigh.withValues(alpha: 0.88)
+            : effectiveScheme.surfaceContainerHigh.withValues(alpha: 0.90),
         elevation: 0,
         surfaceTintColor: Colors.transparent,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(26),
+          borderRadius: BorderRadius.circular(28),
           side: BorderSide(color: border, width: 1.0),
         ),
       ),
       bottomSheetTheme: BottomSheetThemeData(
-        backgroundColor: isDark
-            ? const Color(0xFF171D2A).withValues(alpha: 0.86)
-            : const Color(0xFFF8FAFF).withValues(alpha: 0.88),
-        modalBackgroundColor: isDark
-            ? const Color(0xFF171D2A).withValues(alpha: 0.86)
-            : const Color(0xFFF8FAFF).withValues(alpha: 0.88),
+        backgroundColor: effectiveScheme.surfaceContainerLow,
+        modalBackgroundColor: effectiveScheme.surfaceContainerLow,
         elevation: 0,
         surfaceTintColor: Colors.transparent,
         shape: const RoundedRectangleBorder(
@@ -371,31 +350,29 @@ class AppTheme {
         ),
       ),
       popupMenuTheme: PopupMenuThemeData(
-        color: isDark
-            ? const Color(0xFF1D2332).withValues(alpha: 0.90)
-            : const Color(0xFFF8FAFF).withValues(alpha: 0.90),
+        color: effectiveScheme.surfaceContainerHigh.withValues(alpha: 0.92),
         elevation: 0,
         surfaceTintColor: Colors.transparent,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(18),
+          borderRadius: BorderRadius.circular(20),
           side: BorderSide(color: border, width: 0.9),
         ),
       ),
       tooltipTheme: TooltipThemeData(
         decoration: BoxDecoration(
           color: tooltipBg,
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(14),
           border: Border.all(color: border, width: 1.0),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withValues(alpha: isDark ? 0.34 : 0.10),
+              color: Colors.black.withValues(alpha: isDark ? 0.30 : 0.10),
               blurRadius: 16,
               offset: const Offset(0, 6),
             ),
           ],
         ),
         textStyle: TextStyle(
-          color: glassScheme.onSurface,
+          color: effectiveScheme.onSurface,
           fontSize: 12,
           fontWeight: FontWeight.w500,
         ),
@@ -403,15 +380,25 @@ class AppTheme {
       ),
       snackBarTheme: SnackBarThemeData(
         behavior: SnackBarBehavior.floating,
-        backgroundColor: isDark
-            ? const Color(0xFF1B2130).withValues(alpha: 0.88)
-            : const Color(0xFFF8FAFF).withValues(alpha: 0.90),
-        contentTextStyle: TextStyle(color: glassScheme.onSurface),
+        backgroundColor: effectiveScheme.surfaceContainerHigh.withValues(
+          alpha: 0.92,
+        ),
+        contentTextStyle: TextStyle(color: effectiveScheme.onSurface),
         elevation: 0,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(18),
+          borderRadius: BorderRadius.circular(20),
           side: BorderSide(color: border, width: 1.0),
         ),
+      ),
+      scrollbarTheme: ScrollbarThemeData(
+        thickness: WidgetStateProperty.all(5),
+        radius: const Radius.circular(999),
+        thumbColor: WidgetStateProperty.resolveWith((states) {
+          if (states.contains(WidgetState.dragged)) {
+            return effectiveScheme.onSurface.withValues(alpha: 0.55);
+          }
+          return effectiveScheme.onSurface.withValues(alpha: 0.28);
+        }),
       ),
       dividerTheme: DividerThemeData(
         color: isDark
@@ -731,6 +718,11 @@ class AppTheme {
   static bool isLiquidGlass(BuildContext context) {
     return Theme.of(context).extension<LiquidGlassThemeExtension>()?.enabled ??
         false;
+  }
+
+  static bool isLiquidGlassLowPower(BuildContext context) {
+    final ext = Theme.of(context).extension<LiquidGlassThemeExtension>();
+    return (ext?.enabled ?? false) && (ext?.lowPower ?? false);
   }
 
   static LiquidGlassThemeExtension glassOf(BuildContext context) {

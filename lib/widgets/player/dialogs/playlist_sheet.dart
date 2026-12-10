@@ -7,7 +7,7 @@ import 'package:utopia_music/pages/main/library/widgets/playlist_form_sheet.dart
 import 'package:utopia_music/services/database_service.dart';
 import 'package:utopia_music/providers/library_provider.dart';
 import 'package:utopia_music/widgets/common/auto_scroll_text.dart';
-import 'package:utopia_music/widgets/common/liquid_glass_container.dart';
+import 'package:utopia_music/widgets/common/mobile_bottom_sheet.dart';
 
 import 'package:utopia_music/utils/log.dart';
 
@@ -17,12 +17,14 @@ class PlaylistSheet extends StatefulWidget {
   final List<Song> playlist;
   final Song currentSong;
   final Function(Song) onSongSelected;
+  final ScrollController? scrollController;
 
   const PlaylistSheet({
     super.key,
     required this.playlist,
     required this.currentSong,
     required this.onSongSelected,
+    this.scrollController,
   });
 
   @override
@@ -30,7 +32,9 @@ class PlaylistSheet extends StatefulWidget {
 }
 
 class _PlaylistSheetState extends State<PlaylistSheet> {
-  final ScrollController _scrollController = ScrollController();
+  final ScrollController _ownScrollController = ScrollController();
+  ScrollController get _activeController =>
+      widget.scrollController ?? _ownScrollController;
 
   @override
   void initState() {
@@ -50,14 +54,14 @@ class _PlaylistSheetState extends State<PlaylistSheet> {
           s.bvid == widget.currentSong.bvid && s.cid == widget.currentSong.cid,
     );
 
-    if (index != -1 && _scrollController.hasClients) {
+    if (index != -1 && _activeController.hasClients) {
       final double itemHeight = 72.0;
       double offset = index * itemHeight;
-      if (offset > _scrollController.position.maxScrollExtent) {
-        offset = _scrollController.position.maxScrollExtent;
+      if (offset > _activeController.position.maxScrollExtent) {
+        offset = _activeController.position.maxScrollExtent;
       }
 
-      _scrollController.animateTo(
+      _activeController.animateTo(
         offset,
         duration: const Duration(milliseconds: 300),
         curve: Curves.easeInOut,
@@ -94,34 +98,37 @@ class _PlaylistSheetState extends State<PlaylistSheet> {
 
   void _handleSavePlaylist() {
     Log.v(_tag, "_handleSavePlaylist");
-    showModalBottomSheet(
+    showMobileBottomSheet(
       context: context,
-      isScrollControlled: true,
-      builder: (context) => PlaylistFormSheet(
-        onSubmit: (title, description) async {
-          final id = await DatabaseService().createLocalPlaylist(
-            title,
-            description,
-          );
-          final playerProvider = Provider.of<PlayerProvider>(
-            context,
-            listen: false,
-          );
-          for (var song in playerProvider.playlist) {
-            await DatabaseService().addSongToLocalPlaylist(id, song);
-          }
-          if (mounted) {
-            Provider.of<LibraryProvider>(
+      minChildSize: 0.55,
+      builder: (context, scrollController) => SingleChildScrollView(
+        controller: scrollController,
+        child: PlaylistFormSheet(
+          onSubmit: (title, description) async {
+            final id = await DatabaseService().createLocalPlaylist(
+              title,
+              description,
+            );
+            final playerProvider = Provider.of<PlayerProvider>(
               context,
               listen: false,
-            ).refreshLibrary(localOnly: true);
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(
-                content: Text(S.of(context).weight_player_saved_as_local),
-              ),
             );
-          }
-        },
+            for (var song in playerProvider.playlist) {
+              await DatabaseService().addSongToLocalPlaylist(id, song);
+            }
+            if (mounted) {
+              Provider.of<LibraryProvider>(
+                context,
+                listen: false,
+              ).refreshLibrary(localOnly: true);
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  content: Text(S.of(context).weight_player_saved_as_local),
+                ),
+              );
+            }
+          },
+        ),
       ),
     );
   }
@@ -129,58 +136,49 @@ class _PlaylistSheetState extends State<PlaylistSheet> {
   @override
   void dispose() {
     Log.v(_tag, "dispose");
-    _scrollController.dispose();
+    _ownScrollController.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
     Log.v(_tag, "build");
-    return ConstrainedBox(
-      constraints: BoxConstraints(
-        maxHeight: MediaQuery.of(context).size.height * 0.7,
-      ),
-      child: LiquidGlassSheetSurface(
-        fallbackColor: Theme.of(context).colorScheme.surface,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(22)),
-        child: Consumer<PlayerProvider>(
-        builder: (context, playerProvider, child) {
-          final playlist = playerProvider.playlist;
-          final currentSong = playerProvider.currentSong ?? widget.currentSong;
+    return Consumer<PlayerProvider>(
+      builder: (context, playerProvider, child) {
+        final playlist = playerProvider.playlist;
+        final currentSong = playerProvider.currentSong ?? widget.currentSong;
 
-          return Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Padding(
-                padding: const EdgeInsets.all(16.0),
-                child: Row(
-                  children: [
-                    Text(
-                      '${S.of(context).weight_play_list_label_name} (${playlist.length})',
-                      style: Theme.of(context).textTheme.titleMedium,
-                    ),
-                    Spacer(),
-                    IconButton(
-                      icon: Icon(Icons.folder_special_outlined),
-                      onPressed: _handleSavePlaylist,
-                      tooltip: S
-                          .of(context)
-                          .weight_player_saved_as_local_playlist,
-                    ),
-                    IconButton(
-                      icon: const Icon(Icons.delete_outline),
-                      onPressed: _showClearConfirmation,
-                      tooltip: S
-                          .of(context)
-                          .weight_play_list_label_confirm_clean_playlist_title,
-                    ),
-                  ],
-                ),
+        return Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+              child: Row(
+                children: [
+                  Text(
+                    '${S.of(context).weight_play_list_label_name} (${playlist.length})',
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
+                  const Spacer(),
+                  IconButton(
+                    icon: const Icon(Icons.folder_special_outlined),
+                    onPressed: _handleSavePlaylist,
+                    tooltip:
+                        S.of(context).weight_player_saved_as_local_playlist,
+                  ),
+                  IconButton(
+                    icon: const Icon(Icons.delete_outline),
+                    onPressed: _showClearConfirmation,
+                    tooltip: S
+                        .of(context)
+                        .weight_play_list_label_confirm_clean_playlist_title,
+                  ),
+                ],
               ),
-              const Divider(height: 1),
-              Expanded(
-                child: ReorderableListView.builder(
-                  scrollController: _scrollController,
+            ),
+            const Divider(height: 1),
+            Expanded(
+              child: ReorderableListView.builder(
+                scrollController: _activeController,
                   buildDefaultDragHandles: false,
                   itemCount: playlist.length,
                   onReorder: (oldIndex, newIndex) {
@@ -249,8 +247,6 @@ class _PlaylistSheetState extends State<PlaylistSheet> {
             ],
           );
         },
-      ),
-      ),
     );
   }
 }

@@ -6,14 +6,14 @@ import 'package:utopia_music/providers/player_provider.dart';
 import 'package:utopia_music/providers/settings_provider.dart';
 import 'package:utopia_music/theme/fluent_theme.dart';
 import 'package:utopia_music/utils/platform_utils.dart';
+import 'package:utopia_music/widgets/common/liquid_glass_controls.dart';
+import 'package:utopia_music/widgets/common/mobile_bottom_sheet.dart';
 import 'package:utopia_music/widgets/fluent/fluent_widgets.dart';
 import 'package:utopia_music/widgets/song_list/song_list_item.dart';
 import 'package:utopia_music/generated/l10n.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:utopia_music/connection/user/user.dart';
-import 'package:just_audio/just_audio.dart';
 import 'package:utopia_music/widgets/user/space_sheet.dart';
-import 'package:utopia_music/widgets/common/liquid_glass_container.dart';
 import 'package:utopia_music/widgets/video/video_detail_info.dart';
 import 'package:utopia_music/widgets/video/favorite_sheet.dart';
 import 'package:utopia_music/widgets/player/dialogs/play_options_sheet.dart';
@@ -24,6 +24,49 @@ import 'package:utopia_music/utils/scheme_launch.dart';
 import 'package:utopia_music/utils/log.dart';
 
 const String _tag = "VIDEO_DETAIL";
+
+/// Logical content height of the collapsed simplified video detail sheet
+/// (excluding system bottom safe area inset, which [MobileDraggableSheet] adds).
+const double kSimplifiedVideoDetailSheetHeight = 226.0;
+
+/// Opens [VideoDetailPage] as a Desktop dialog or a Mobile draggable bottom sheet.
+Future<void> showVideoDetailSheet(
+  BuildContext context, {
+  required String bvid,
+  required String title,
+  List<Song>? contextList,
+  bool mobileSimplified = true,
+}) {
+  if (PlatformUtils.isDesktop || FluentTheme.isFluent(context)) {
+    return showAdaptiveSheetOrDialog<void>(
+      context: context,
+      desktopTitle: title,
+      maxWidth: 760,
+      maxHeight: 680,
+      builder: (_) => VideoDetailPage(
+        bvid: bvid,
+        simplified: false,
+        contextList: contextList,
+      ),
+    );
+  }
+  final double textScale = MediaQuery.textScalerOf(
+    context,
+  ).scale(1.0).clamp(1.0, 1.35);
+  return showMobileBottomSheet<void>(
+    context: context,
+    minChildSize: mobileSimplified ? 0.28 : 0.72,
+    minChildHeight: mobileSimplified
+        ? kSimplifiedVideoDetailSheetHeight * textScale
+        : null,
+    builder: (_, scrollController) => VideoDetailPage(
+      bvid: bvid,
+      simplified: mobileSimplified,
+      contextList: contextList,
+      scrollController: scrollController,
+    ),
+  );
+}
 
 class VideoDetailPage extends StatefulWidget {
   final String bvid;
@@ -263,26 +306,24 @@ class _VideoDetailPageState extends State<VideoDetailPage>
 
   Future<void> _handleRecommendationAutoPlay(bool? value) async {
     if (value == true) {
-      final confirm = await showDialog<bool>(
+      final confirm = await showAdaptiveConfirmDialog(
         context: context,
-        builder: (context) => AlertDialog(
-          title: Text(
-            S.of(context).weight_video_detail_enable_auto_continue_title,
-          ),
-          content: Text(
-            S.of(context).weight_video_detail_enable_auto_continue_message,
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context, false),
-              child: Text(S.of(context).common_cancel),
-            ),
-            TextButton(
-              onPressed: () => Navigator.pop(context, true),
-              child: Text(S.of(context).common_confirm),
-            ),
-          ],
+        title: Text(
+          S.of(context).weight_video_detail_enable_auto_continue_title,
         ),
+        content: Text(
+          S.of(context).weight_video_detail_enable_auto_continue_message,
+        ),
+        actionsBuilder: (dialogContext) => [
+          LiquidGlassActionButton.text(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            label: Text(S.of(dialogContext).common_cancel),
+          ),
+          LiquidGlassActionButton.primary(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            label: Text(S.of(dialogContext).common_confirm),
+          ),
+        ],
       );
 
       if (confirm == true) {
@@ -310,22 +351,20 @@ class _VideoDetailPageState extends State<VideoDetailPage>
           .weight_video_detail_replace_by_this_collection_recommend_alert;
     }
 
-    final confirm = await showDialog<bool>(
+    final confirm = await showAdaptiveConfirmDialog(
       context: context,
-      builder: (context) => AlertDialog(
-        title: Text(S.of(context).common_replace_playlist),
-        content: Text(content),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: Text(S.of(context).common_cancel),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: Text(S.of(context).common_replace),
-          ),
-        ],
-      ),
+      title: Text(S.of(context).common_replace_playlist),
+      content: Text(content),
+      actionsBuilder: (dialogContext) => [
+        LiquidGlassActionButton.text(
+          onPressed: () => Navigator.pop(dialogContext, false),
+          label: Text(S.of(dialogContext).common_cancel),
+        ),
+        LiquidGlassActionButton.primary(
+          onPressed: () => Navigator.pop(dialogContext, true),
+          label: Text(S.of(dialogContext).common_replace),
+        ),
+      ],
     );
 
     if (confirm == true) {
@@ -361,25 +400,28 @@ class _VideoDetailPageState extends State<VideoDetailPage>
   Future<void> _handleDownloadAllCollection() async {
     if (_collectionVideos.isEmpty) return;
 
-    final String title = _isParts ? '下载全部分P' : '下载全部曲目';
-    final String msg = '确定要下载全部 ${_collectionVideos.length} 首${_isParts ? "分P" : "曲目"}吗？';
+    final s = S.of(context);
+    final String title = _isParts
+        ? s.video_detail_download_all_parts
+        : s.video_detail_download_all_tracks;
+    final String msg = s.video_detail_download_all_confirm(
+      _collectionVideos.length,
+    );
 
-    final confirm = await showDialog<bool>(
+    final confirm = await showAdaptiveConfirmDialog(
       context: context,
-      builder: (context) => AlertDialog(
-        title: Text(title),
-        content: Text(msg),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: Text(S.of(context).common_cancel),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: Text(S.of(context).common_download),
-          ),
-        ],
-      ),
+      title: Text(title),
+      content: Text(msg),
+      actionsBuilder: (dialogContext) => [
+        LiquidGlassActionButton.text(
+          onPressed: () => Navigator.pop(dialogContext, false),
+          label: Text(S.of(dialogContext).common_cancel),
+        ),
+        LiquidGlassActionButton.primary(
+          onPressed: () => Navigator.pop(dialogContext, true),
+          label: Text(S.of(dialogContext).common_download),
+        ),
+      ],
     );
 
     if (confirm == true) {
@@ -391,7 +433,7 @@ class _VideoDetailPageState extends State<VideoDetailPage>
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('已添加 $queuedCount 首到下载队列'),
+            content: Text(s.video_detail_added_to_queue_count(queuedCount)),
           ),
         );
       }
@@ -407,18 +449,16 @@ class _VideoDetailPageState extends State<VideoDetailPage>
     final authProvider = Provider.of<AuthProvider>(context, listen: false);
     final int myMid = authProvider.userInfo?.mid ?? 0;
     if (myMid == 0) {
-      showDialog(
+      showAdaptiveConfirmDialog(
         context: context,
-        builder: (context) => AlertDialog(
-          title: Text(S.of(context).common_tips),
-          content: Text(S.of(context).weight_video_detail_please_login_first),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context),
-              child: Text(S.of(context).common_confirm),
-            ),
-          ],
-        ),
+        title: Text(S.of(context).common_tips),
+        content: Text(S.of(context).weight_video_detail_please_login_first),
+        actionsBuilder: (dialogContext) => [
+          LiquidGlassActionButton.primary(
+            onPressed: () => Navigator.pop(dialogContext),
+            label: Text(S.of(dialogContext).common_confirm),
+          ),
+        ],
       );
       return;
     }
@@ -428,7 +468,13 @@ class _VideoDetailPageState extends State<VideoDetailPage>
       desktopTitle: S.of(context).common_favourite,
       maxWidth: 460,
       maxHeight: 520,
+      mobileMinChildSize: 0.55,
       builder: (context) => FavoriteSheet(aid: aid, mid: myMid),
+      mobileScrollableBuilder: (context, scrollController) => FavoriteSheet(
+        aid: aid,
+        mid: myMid,
+        scrollController: scrollController,
+      ),
     );
 
     if (result != null) {
@@ -451,7 +497,10 @@ class _VideoDetailPageState extends State<VideoDetailPage>
       desktopTitle: _videoDetail?['owner']?['name']?.toString(),
       maxWidth: 680,
       maxHeight: 680,
+      mobileMinChildSize: 0.72,
       builder: (context) => SpaceSheet(mid: mid),
+      mobileScrollableBuilder: (context, scrollController) =>
+          SpaceSheet(mid: mid, scrollController: scrollController),
     );
   }
 
@@ -510,8 +559,6 @@ class _VideoDetailPageState extends State<VideoDetailPage>
   Widget build(BuildContext context) {
     final settingsProvider = Provider.of<SettingsProvider>(context);
     final playerProvider = Provider.of<PlayerProvider>(context);
-    final isDesktop =
-        PlatformUtils.isDesktop || FluentTheme.isFluent(context);
 
     bool showPlayButton = true;
     if (playerProvider.currentSong != null &&
@@ -532,30 +579,6 @@ class _VideoDetailPageState extends State<VideoDetailPage>
 
     final innerContent = Column(
       children: [
-        Padding(
-          padding: EdgeInsets.only(
-            top: isDesktop ? 6.0 : 16.0,
-            left: 8.0,
-            right: 8.0,
-          ),
-          child: Row(
-            children: [
-              if (!isDesktop)
-                IconButton(
-                  icon: const Icon(Icons.keyboard_arrow_down),
-                  onPressed: () => Navigator.pop(context),
-                ),
-              const Spacer(),
-              IconButton(
-                icon: const Icon(Icons.open_in_new, size: 18),
-                onPressed: () {
-                  SchemeLauncher.launchVideo(context, widget.bvid);
-                },
-                tooltip: S.of(context).common_open_in_bilibili,
-              ),
-            ],
-          ),
-        ),
         if (_isLoadingDetail)
           const Expanded(child: Center(child: CircularProgressIndicator()))
         else if (_videoDetail == null)
@@ -571,6 +594,9 @@ class _VideoDetailPageState extends State<VideoDetailPage>
             child: ListView(
               physics: _scrollPhysics,
               controller: widget.scrollController,
+              padding: EdgeInsets.only(
+                bottom: 8.0 + MediaQuery.paddingOf(context).bottom,
+              ),
               children: [
                 VideoDetailInfo(
                   data: _videoDetail!,
@@ -581,6 +607,9 @@ class _VideoDetailPageState extends State<VideoDetailPage>
                     }
                   },
                   onFav: _handleFav,
+                  onOpenBilibili: () {
+                    SchemeLauncher.launchVideo(context, widget.bvid);
+                  },
                   onOpenSpace: _openSpace,
                 ),
               ],
@@ -596,6 +625,9 @@ class _VideoDetailPageState extends State<VideoDetailPage>
               }
             },
             onFav: _handleFav,
+            onOpenBilibili: () {
+              SchemeLauncher.launchVideo(context, widget.bvid);
+            },
             onOpenSpace: _openSpace,
           ),
           TabBar(
@@ -621,28 +653,7 @@ class _VideoDetailPageState extends State<VideoDetailPage>
       ],
     );
 
-    if (isDesktop) {
-      return Material(type: MaterialType.transparency, child: innerContent);
-    }
-
-    return NotificationListener<ScrollUpdateNotification>(
-      onNotification: (notification) {
-        if (_isClosing) return false;
-
-        if (notification.metrics.pixels < -80 &&
-            notification.dragDetails != null) {
-          _isClosing = true;
-          Navigator.pop(context);
-          return true;
-        }
-        return false;
-      },
-      child: LiquidGlassSheetSurface(
-        fallbackColor: Theme.of(context).scaffoldBackgroundColor,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(22)),
-        child: innerContent,
-      ),
-    );
+    return Material(type: MaterialType.transparency, child: innerContent);
   }
 
   Widget _buildRelatedTab() {
@@ -713,7 +724,11 @@ class _VideoDetailPageState extends State<VideoDetailPage>
                 child: OutlinedButton.icon(
                   onPressed: _handleDownloadAllCollection,
                   icon: const Icon(Icons.download),
-                  label: Text(_isParts ? '下载全部分P' : '全部下载'),
+                  label: Text(
+                    _isParts
+                        ? S.of(context).video_detail_download_all_parts
+                        : S.of(context).video_detail_download_all_tracks,
+                  ),
                 ),
               ),
             ],

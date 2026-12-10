@@ -60,13 +60,12 @@ class SongList extends StatelessWidget {
       );
     }
     if (hasMore && onLoadMore != null) {
-      final isZh = Localizations.localeOf(context).languageCode == 'zh';
       return Container(
         height: 60,
         alignment: Alignment.center,
         child: TextButton(
           onPressed: onLoadMore,
-          child: Text(isZh ? '加载更多' : 'Load More'),
+          child: Text(S.of(context).common_load_more),
         ),
       );
     }

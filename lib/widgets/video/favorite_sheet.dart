@@ -2,13 +2,18 @@ import 'package:flutter/material.dart';
 import 'package:utopia_music/connection/user/user.dart';
 import 'package:utopia_music/connection/video/video_detail.dart';
 import 'package:utopia_music/generated/l10n.dart';
-import 'package:utopia_music/widgets/common/liquid_glass_container.dart';
 
 class FavoriteSheet extends StatefulWidget {
   final int aid;
   final int mid;
+  final ScrollController? scrollController;
 
-  const FavoriteSheet({super.key, required this.aid, required this.mid});
+  const FavoriteSheet({
+    super.key,
+    required this.aid,
+    required this.mid,
+    this.scrollController,
+  });
 
   @override
   State<FavoriteSheet> createState() => _FavoriteSheetState();
@@ -23,7 +28,6 @@ class _FavoriteSheetState extends State<FavoriteSheet> {
   final Set<int> _initialSelectedFolderIds = {};
   bool _isLoading = true;
   bool _isSaving = false;
-  bool _isClosing = false;
 
   @override
   void initState() {
@@ -54,22 +58,24 @@ class _FavoriteSheetState extends State<FavoriteSheet> {
     } catch (e) {
       if (mounted) {
         setState(() => _isLoading = false);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(S.of(context).common_network_error)),
+        );
       }
     }
   }
 
   Future<void> _handleSave() async {
-    if (_isSaving) return;
     setState(() => _isSaving = true);
 
-    final Set<int> toAdd = _selectedFolderIds.difference(
-      _initialSelectedFolderIds,
-    );
-    final Set<int> toRemove = _initialSelectedFolderIds.difference(
-      _selectedFolderIds,
-    );
+    final addIds = _selectedFolderIds
+        .difference(_initialSelectedFolderIds)
+        .toList();
+    final delIds = _initialSelectedFolderIds
+        .difference(_selectedFolderIds)
+        .toList();
 
-    if (toAdd.isEmpty && toRemove.isEmpty) {
+    if (addIds.isEmpty && delIds.isEmpty) {
       Navigator.pop(context, _selectedFolderIds.isNotEmpty);
       return;
     }
@@ -77,8 +83,8 @@ class _FavoriteSheetState extends State<FavoriteSheet> {
     try {
       final success = await _videoDetailApi.actionFavList(
         widget.aid,
-        addMediaIds: toAdd.toList(),
-        delMediaIds: toRemove.toList(),
+        addMediaIds: addIds,
+        delMediaIds: delIds,
       );
 
       if (mounted) {
@@ -103,95 +109,76 @@ class _FavoriteSheetState extends State<FavoriteSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final double maxHeight = MediaQuery.of(context).size.height * 0.75;
+    final bool hasScrollController = widget.scrollController != null;
 
-    return ConstrainedBox(
-      constraints: BoxConstraints(maxHeight: maxHeight),
-      child: LiquidGlassSheetSurface(
-        fallbackColor: Theme.of(context).scaffoldBackgroundColor,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(22)),
-        child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(
-                  S.of(context).common_favourite,
-                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-                ),
-                TextButton(
-                  onPressed: _isSaving ? null : _handleSave,
-                  child: _isSaving
-                      ? const SizedBox(
-                          width: 16,
-                          height: 16,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                      : Text(S.of(context).common_done),
-                ),
-              ],
-            ),
-          ),
-          const Divider(height: 1),
-          if (_isLoading)
-            const SizedBox(
-              height: 200,
-              child: Center(child: CircularProgressIndicator()),
-            )
-          else
-            Flexible(
-              child: NotificationListener<ScrollUpdateNotification>(
-                onNotification: (notification) {
-                  if (_isClosing) return false;
+    final listContent = _isLoading
+        ? const Center(child: CircularProgressIndicator())
+        : ListView.builder(
+            controller: widget.scrollController,
+            shrinkWrap: !hasScrollController,
+            physics: const AlwaysScrollableScrollPhysics(),
+            itemCount: _folders.length,
+            itemBuilder: (context, index) {
+              final folder = _folders[index];
+              final int id = folder['id'];
+              final String title = folder['title'];
+              final int count = folder['media_count'];
+              final bool isSelected = _selectedFolderIds.contains(id);
 
-                  if (notification.metrics.pixels < -70 &&
-                      notification.dragDetails != null) {
-                    _isClosing = true;
-                    Navigator.pop(context, _selectedFolderIds.isNotEmpty);
-                    return true;
-                  }
-                  return false;
+              return CheckboxListTile(
+                value: isSelected,
+                onChanged: (val) {
+                  setState(() {
+                    if (val == true) {
+                      _selectedFolderIds.add(id);
+                    } else {
+                      _selectedFolderIds.remove(id);
+                    }
+                  });
                 },
-                child: ListView.builder(
-                  shrinkWrap: true,
-                  physics: const BouncingScrollPhysics(
-                    parent: AlwaysScrollableScrollPhysics(),
-                  ),
-                  itemCount: _folders.length,
-                  itemBuilder: (context, index) {
-                    final folder = _folders[index];
-                    final int id = folder['id'];
-                    final String title = folder['title'];
-                    final int count = folder['media_count'];
-                    final bool isSelected = _selectedFolderIds.contains(id);
+                title: Text(title),
+                subtitle: Text(
+                  '$count${S.of(context).common_count_of_songs}',
+                ),
+                secondary: const Icon(Icons.folder_outlined),
+              );
+            },
+          );
 
-                    return CheckboxListTile(
-                      value: isSelected,
-                      onChanged: (bool? value) {
-                        setState(() {
-                          if (value == true) {
-                            _selectedFolderIds.add(id);
-                          } else {
-                            _selectedFolderIds.remove(id);
-                          }
-                        });
-                      },
-                      title: Text(title),
-                      subtitle: Text(
-                        '$count${S.of(context).weight_video_detail_contants}',
-                      ),
-                      secondary: const Icon(Icons.folder),
-                    );
-                  },
+    return Column(
+      mainAxisSize: hasScrollController ? MainAxisSize.max : MainAxisSize.min,
+      children: [
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                S.of(context).common_favourite,
+                style: const TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.bold,
                 ),
               ),
-            ),
-        ],
-      ),
-      ),
+              TextButton(
+                onPressed: _isSaving ? null : _handleSave,
+                child: _isSaving
+                    ? const SizedBox(
+                        width: 16,
+                        height: 16,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : Text(S.of(context).common_done),
+              ),
+            ],
+          ),
+        ),
+        const Divider(height: 1),
+        if (hasScrollController)
+          Expanded(child: listContent)
+        else
+          Flexible(child: listContent),
+      ],
     );
   }
 }

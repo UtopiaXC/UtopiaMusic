@@ -9,7 +9,7 @@ import 'package:utopia_music/theme/fluent_theme.dart';
 import 'package:utopia_music/utils/platform_utils.dart';
 import 'package:utopia_music/widgets/common/auto_scroll_text.dart';
 import 'package:utopia_music/widgets/common/cached_cover_image.dart';
-import 'package:utopia_music/widgets/common/liquid_glass_container.dart';
+import 'package:utopia_music/widgets/common/liquid_glass_controls.dart';
 
 class CollectionPartsSheet extends StatefulWidget {
   final Song currentSong;
@@ -17,6 +17,7 @@ class CollectionPartsSheet extends StatefulWidget {
   final String? partsTitle;
   final List<Song> parts;
   final List<Song> collection;
+  final ScrollController? scrollController;
 
   const CollectionPartsSheet({
     super.key,
@@ -25,6 +26,7 @@ class CollectionPartsSheet extends StatefulWidget {
     this.partsTitle,
     required this.parts,
     required this.collection,
+    this.scrollController,
   });
 
   @override
@@ -74,12 +76,9 @@ class _CollectionPartsSheetState extends State<CollectionPartsSheet> {
       context,
       listen: false,
     ).refreshLibrary(localOnly: true);
-    final isZh = Localizations.localeOf(context).languageCode == 'zh';
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text(
-          isZh ? '已保存分P合集到本地曲库' : 'Saved multi-part collection locally',
-        ),
+        content: Text(S.of(context).collection_saved_locally),
         duration: const Duration(seconds: 2),
         behavior: SnackBarBehavior.floating,
       ),
@@ -105,14 +104,9 @@ class _CollectionPartsSheetState extends State<CollectionPartsSheet> {
     );
     if (!mounted) return;
     Navigator.of(context).pop();
-    final isZh = Localizations.localeOf(context).languageCode == 'zh';
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text(
-          isZh
-              ? '已顺序替换为当前${_showingParts ? '分P' : '合集'}列表并开启列表循环'
-              : 'Replaced queue in order with loop mode enabled',
-        ),
+        content: Text(S.of(context).collection_replaced_ordered),
         duration: const Duration(seconds: 2),
         behavior: SnackBarBehavior.floating,
       ),
@@ -122,7 +116,6 @@ class _CollectionPartsSheetState extends State<CollectionPartsSheet> {
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
-    final isZh = Localizations.localeOf(context).languageCode == 'zh';
     final isDesktop =
         PlatformUtils.isDesktop || FluentTheme.isFluent(context);
     final items = _activeItems;
@@ -134,18 +127,8 @@ class _CollectionPartsSheetState extends State<CollectionPartsSheet> {
 
     final content = Column(
       children: [
-        if (!isDesktop) const SizedBox(height: 10),
-        if (!isDesktop)
-          Container(
-            width: 36,
-            height: 4,
-            decoration: BoxDecoration(
-              color: colorScheme.onSurfaceVariant.withValues(alpha: 0.35),
-              borderRadius: BorderRadius.circular(2),
-            ),
-          ),
         Padding(
-          padding: EdgeInsets.fromLTRB(20, isDesktop ? 14 : 14, 16, 10),
+          padding: EdgeInsets.fromLTRB(20, isDesktop ? 14 : 6, 16, 10),
           child: Row(
             children: [
               Icon(
@@ -166,11 +149,6 @@ class _CollectionPartsSheetState extends State<CollectionPartsSheet> {
                   ),
                 ),
               ),
-              if (!isDesktop)
-                IconButton(
-                  icon: const Icon(Icons.close),
-                  onPressed: () => Navigator.of(context).pop(),
-                ),
             ],
           ),
         ),
@@ -179,25 +157,23 @@ class _CollectionPartsSheetState extends State<CollectionPartsSheet> {
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
             child: SizedBox(
               width: double.infinity,
-              child: SegmentedButton<bool>(
+              child: LiquidGlassSegmentedControl<bool>(
                 segments: [
-                  ButtonSegment<bool>(
+                  (
                     value: true,
-                    label: Text(
-                      '${S.of(context).common_parts} (${widget.parts.length})',
-                    ),
+                    label:
+                        '${S.of(context).common_parts} (${widget.parts.length})',
                   ),
-                  ButtonSegment<bool>(
+                  (
                     value: false,
-                    label: Text(
-                      '${S.of(context).common_collection} (${widget.collection.length})',
-                    ),
+                    label:
+                        '${S.of(context).common_collection} (${widget.collection.length})',
                   ),
                 ],
-                selected: {_showingParts},
-                onSelectionChanged: (selection) {
+                selected: _showingParts,
+                onChanged: (selection) {
                   setState(() {
-                    _showingParts = selection.first;
+                    _showingParts = selection;
                   });
                 },
               ),
@@ -208,24 +184,18 @@ class _CollectionPartsSheetState extends State<CollectionPartsSheet> {
           child: Row(
             children: [
               Expanded(
-                child: FilledButton.icon(
+                child: LiquidGlassActionButton.primary(
                   onPressed: _replaceOrderedPlaylist,
                   icon: const Icon(Icons.playlist_play_rounded),
                   label: Text(
-                    isZh ? '顺序替换当前播放列表' : 'Replace Queue in Order',
+                    S.of(context).collection_replace_ordered,
                     style: const TextStyle(fontWeight: FontWeight.w600),
-                  ),
-                  style: FilledButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(vertical: 12),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(isDesktop ? 8 : 14),
-                    ),
                   ),
                 ),
               ),
               if (_showingParts && widget.parts.isNotEmpty) ...[
                 const SizedBox(width: 8),
-                OutlinedButton.icon(
+                LiquidGlassActionButton.outlined(
                   onPressed: _saveToLocalParts,
                   icon: Icon(
                     _isSavedLocally
@@ -235,17 +205,8 @@ class _CollectionPartsSheetState extends State<CollectionPartsSheet> {
                   ),
                   label: Text(
                     _isSavedLocally
-                        ? (isZh ? '更新本地分P' : 'Update Local')
-                        : (isZh ? '保存到本地分P' : 'Save Locally'),
-                  ),
-                  style: OutlinedButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 14,
-                      vertical: 12,
-                    ),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(isDesktop ? 8 : 14),
-                    ),
+                        ? S.of(context).collection_update_local_parts
+                        : S.of(context).collection_save_local_parts,
                   ),
                 ),
               ],
@@ -255,6 +216,7 @@ class _CollectionPartsSheetState extends State<CollectionPartsSheet> {
         const Divider(height: 1),
         Expanded(
           child: ListView.builder(
+            controller: widget.scrollController,
             padding: const EdgeInsets.symmetric(vertical: 6),
             itemCount: items.length,
             itemBuilder: (context, index) {
@@ -337,16 +299,6 @@ class _CollectionPartsSheetState extends State<CollectionPartsSheet> {
       ],
     );
 
-    if (isDesktop) {
-      return Material(type: MaterialType.transparency, child: content);
-    }
-
-    return LiquidGlassSheetSurface(
-      borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
-      child: SafeArea(
-        top: false,
-        child: content,
-      ),
-    );
+    return Material(type: MaterialType.transparency, child: content);
   }
 }

@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:utopia_music/generated/l10n.dart';
 import 'package:flutter/services.dart';
+import 'package:utopia_music/widgets/common/liquid_glass_controls.dart';
 
 class SlideColorPicker extends StatefulWidget {
   final Color color;
@@ -58,20 +60,13 @@ class _SlideColorPickerState extends State<SlideColorPicker> {
           ),
           const SizedBox(width: 8),
           Expanded(
-            child: SliderTheme(
-              data: SliderTheme.of(context).copyWith(
-                trackHeight: 6,
-                activeTrackColor: activeColor,
-                thumbColor: activeColor,
-              ),
-              child: Slider(
-                padding: EdgeInsets.zero,
-                min: 0,
-                max: 255,
-                divisions: 255,
-                value: value.toDouble(),
-                onChanged: onChanged,
-              ),
+            child: LiquidGlassSliderControl(
+              min: 0,
+              max: 255,
+              divisions: 255,
+              activeColor: activeColor,
+              value: value.toDouble(),
+              onChanged: onChanged,
             ),
           ),
           const SizedBox(width: 8),
@@ -176,28 +171,29 @@ class _SlideColorPickerState extends State<SlideColorPicker> {
             children: [
               if (widget.showResetBtn) ...[
                 const SizedBox(width: 16),
-                TextButton(
+                LiquidGlassActionButton.text(
                   onPressed: () {
                     Navigator.of(context).pop();
                     widget.onChanged(null);
                   },
-                  child: const Text('重置'),
+                  label: Text(S.of(context).common_reset),
                 ),
               ],
               const Spacer(),
-              TextButton(
+              LiquidGlassActionButton.text(
                 onPressed: () => Navigator.of(context).pop(),
-                child: Text(
-                  '取消',
+                label: Text(
+                  S.of(context).common_cancel,
                   style: TextStyle(color: theme.colorScheme.outline),
                 ),
               ),
-              TextButton(
+              const SizedBox(width: 4),
+              LiquidGlassActionButton.primary(
                 onPressed: () {
                   Navigator.of(context).pop();
                   widget.onChanged(_currentColor);
                 },
-                child: const Text('确定'),
+                label: Text(S.of(context).common_confirm),
               ),
               const SizedBox(width: 16),
             ],

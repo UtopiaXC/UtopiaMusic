@@ -10,6 +10,7 @@ import 'package:utopia_music/providers/security_provider.dart';
 import 'package:utopia_music/utils/log.dart';
 import 'package:utopia_music/utils/update_util.dart';
 import 'package:utopia_music/theme/fluent_theme.dart';
+import 'package:utopia_music/widgets/common/liquid_glass_controls.dart';
 import 'package:utopia_music/widgets/common/liquid_glass_switch.dart';
 import 'package:utopia_music/widgets/fluent/fluent_widgets.dart';
 
@@ -39,7 +40,7 @@ class GeneralSettingsPage extends StatelessWidget {
                 title: Text(
                   S.of(context).pages_settings_tag_general_global_language,
                 ),
-                trailing: DropdownButton<Locale?>(
+                trailing: LiquidGlassDropdown<Locale?>(
                   value: SettingsProvider.matchSupportedLocale(
                     settingsProvider.locale,
                     S.delegate.supportedLocales,
@@ -71,25 +72,23 @@ class GeneralSettingsPage extends StatelessWidget {
               if (isDesktopUi) ...[
                 ListTile(
                   leading: const Icon(Icons.vertical_align_top_outlined, size: 20),
-                  title: Text(isZh ? '关闭主窗口行为' : 'Window Close Action'),
-                  subtitle: Text(
-                    isZh ? '点击窗口关闭按钮时的默认行为' : 'Choose what happens when closing the window',
-                  ),
+                  title: Text(S.of(context).desktop_close_action),
+                  subtitle: Text(S.of(context).desktop_close_action_desc),
                   trailing: FluentSegmentedControl<DesktopCloseAction>(
                     value: settingsProvider.desktopCloseAction,
                     onChanged: settingsProvider.setDesktopCloseAction,
                     items: [
                       FluentSegmentItem(
                         value: DesktopCloseAction.ask,
-                        label: isZh ? '每次询问' : 'Ask',
+                        label: S.of(context).desktop_close_action_ask,
                       ),
                       FluentSegmentItem(
                         value: DesktopCloseAction.minimizeToTray,
-                        label: isZh ? '最小化到托盘' : 'Tray',
+                        label: S.of(context).desktop_close_action_tray,
                       ),
                       FluentSegmentItem(
                         value: DesktopCloseAction.exit,
-                        label: isZh ? '退出程序' : 'Exit',
+                        label: S.of(context).desktop_close_action_exit,
                       ),
                     ],
                   ),
@@ -185,7 +184,7 @@ class GeneralSettingsPage extends StatelessWidget {
                         .of(context)
                         .pages_settings_tag_general_development_log_level,
                   ),
-                  trailing: DropdownButton<LogLevel>(
+                  trailing: LiquidGlassDropdown<LogLevel>(
                     value: settingsProvider.logLevel,
                     underline: const SizedBox(),
                     alignment: Alignment.centerRight,

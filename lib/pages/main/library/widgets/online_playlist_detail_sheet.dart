@@ -6,9 +6,11 @@ import 'package:utopia_music/providers/library_provider.dart';
 import 'package:utopia_music/providers/player_provider.dart';
 import 'package:utopia_music/services/database_service.dart';
 import 'package:utopia_music/services/download_manager.dart';
+import 'package:utopia_music/theme/app_theme.dart';
 import 'package:utopia_music/theme/fluent_theme.dart';
 import 'package:utopia_music/utils/platform_utils.dart';
 import 'package:utopia_music/widgets/common/liquid_glass_container.dart';
+import 'package:utopia_music/widgets/common/liquid_glass_controls.dart';
 import 'package:utopia_music/widgets/common/liquid_glass_switch.dart';
 import 'package:utopia_music/widgets/fluent/fluent_widgets.dart';
 import 'package:utopia_music/widgets/song_list/song_list.dart';
@@ -23,11 +25,13 @@ const String _tag = "ONLINE_PLAYLIST_DETAIL_SHEET";
 class OnlinePlaylistDetailSheet extends StatefulWidget {
   final PlaylistInfo playlistInfo;
   final bool isCollection;
+  final ScrollController? scrollController;
 
   const OnlinePlaylistDetailSheet({
     super.key,
     required this.playlistInfo,
     required this.isCollection,
+    this.scrollController,
   });
 
   @override
@@ -134,7 +138,7 @@ class _OnlinePlaylistDetailSheetState extends State<OnlinePlaylistDetailSheet> {
           ),
           TextButton(
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('克隆'),
+            child: Text(S.of(context).common_clone),
           ),
         ],
       ),
@@ -259,9 +263,15 @@ class _OnlinePlaylistDetailSheetState extends State<OnlinePlaylistDetailSheet> {
       desktopTitle: S.of(context).pages_library_playlist_edit,
       maxWidth: 460,
       maxHeight: 360,
+      mobileMinChildSize: 0.55,
       builder: (context) => _BilibiliPlaylistEditSheet(
         mediaId: int.parse(_currentPlaylistInfo.id),
         initialTitle: _currentPlaylistInfo.title,
+      ),
+      mobileScrollableBuilder: (context, sc) => _BilibiliPlaylistEditSheet(
+        mediaId: int.parse(_currentPlaylistInfo.id),
+        initialTitle: _currentPlaylistInfo.title,
+        scrollController: sc,
       ),
     );
 
@@ -446,19 +456,9 @@ class _OnlinePlaylistDetailSheetState extends State<OnlinePlaylistDetailSheet> {
                         ],
                       ),
                     ),
-                    if (!isDesktop) const SizedBox(width: 40),
                   ],
                 ),
               ),
-              if (!isDesktop)
-                Positioned(
-                  top: 8,
-                  right: 8,
-                  child: IconButton(
-                    icon: const Icon(Icons.close),
-                    onPressed: () => Navigator.pop(context),
-                  ),
-                ),
             ],
           ),
           Padding(
@@ -466,7 +466,7 @@ class _OnlinePlaylistDetailSheetState extends State<OnlinePlaylistDetailSheet> {
             child: Row(
               children: [
                 Expanded(
-                  child: FilledButton.icon(
+                  child: LiquidGlassActionButton.primary(
                     onPressed: _handlePlay,
                     icon: const Icon(Icons.play_arrow),
                     label: Text(S.of(context).common_play),
@@ -474,26 +474,38 @@ class _OnlinePlaylistDetailSheetState extends State<OnlinePlaylistDetailSheet> {
                 ),
                 const SizedBox(width: 8),
                 Expanded(
-                  child: FilledButton.tonalIcon(
+                  child: LiquidGlassActionButton.tonal(
                     onPressed: _handleClone,
                     icon: const Icon(Icons.save_alt),
-                    label: const Text('克隆'),
+                    label: Text(S.of(context).common_clone),
                   ),
                 ),
                 const SizedBox(width: 8),
                 if (!_isActuallyCollection && !_isMultiPart) ...[
-                  IconButton.filledTonal(
-                    onPressed: _handleEdit,
-                    icon: const Icon(Icons.edit),
-                    tooltip: S.of(context).pages_library_playlist_edit,
-                  ),
+                  AppTheme.isLiquidGlass(context)
+                      ? LiquidGlassIconButton(
+                          onPressed: _handleEdit,
+                          icon: const Icon(Icons.edit),
+                          tooltip: S.of(context).pages_library_playlist_edit,
+                        )
+                      : IconButton.filledTonal(
+                          onPressed: _handleEdit,
+                          icon: const Icon(Icons.edit),
+                          tooltip: S.of(context).pages_library_playlist_edit,
+                        ),
                   const SizedBox(width: 8),
                 ],
-                IconButton.filledTonal(
-                  onPressed: _handleDownload,
-                  icon: const Icon(Icons.download),
-                  tooltip: S.of(context).common_download,
-                ),
+                AppTheme.isLiquidGlass(context)
+                    ? LiquidGlassIconButton(
+                        onPressed: _handleDownload,
+                        icon: const Icon(Icons.download),
+                        tooltip: S.of(context).common_download,
+                      )
+                    : IconButton.filledTonal(
+                        onPressed: _handleDownload,
+                        icon: const Icon(Icons.download),
+                        tooltip: S.of(context).common_download,
+                      ),
               ],
             ),
           ),
@@ -581,21 +593,9 @@ class _OnlinePlaylistDetailSheetState extends State<OnlinePlaylistDetailSheet> {
       );
     }
 
-    if (isDesktop) {
-      return Material(type: MaterialType.transparency, child: buildBody(null));
-    }
-
-    return DraggableScrollableSheet(
-      initialChildSize: 0.9,
-      minChildSize: 0.5,
-      maxChildSize: 0.95,
-      builder: (context, scrollController) {
-        return LiquidGlassSheetSurface(
-          fallbackColor: colorScheme.surface,
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(22)),
-          child: buildBody(scrollController),
-        );
-      },
+    return Material(
+      type: MaterialType.transparency,
+      child: buildBody(widget.scrollController),
     );
   }
 }
@@ -603,10 +603,12 @@ class _OnlinePlaylistDetailSheetState extends State<OnlinePlaylistDetailSheet> {
 class _BilibiliPlaylistEditSheet extends StatefulWidget {
   final int mediaId;
   final String initialTitle;
+  final ScrollController? scrollController;
 
   const _BilibiliPlaylistEditSheet({
     required this.mediaId,
     required this.initialTitle,
+    this.scrollController,
   });
 
   @override
@@ -733,97 +735,76 @@ class _BilibiliPlaylistEditSheetState
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: EdgeInsets.only(
-        bottom: MediaQuery.of(context).viewInsets.bottom,
-      ),
-      child: DraggableScrollableSheet(
-        initialChildSize: 0.6,
-        minChildSize: 0.4,
-        maxChildSize: 0.9,
-        expand: false,
-        builder: (context, scrollController) {
-          return _isLoading
-              ? const Center(child: CircularProgressIndicator())
-              : SingleChildScrollView(
-                  controller: scrollController,
-                  padding: const EdgeInsets.all(16),
-                  child: Form(
-                    key: _formKey,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Text(
-                              S.of(context).pages_library_online_edit_fav,
-                              style: Theme.of(context).textTheme.titleLarge,
-                            ),
-                            IconButton(
-                              onPressed: _handleDelete,
-                              icon: const Icon(Icons.delete_outline),
-                              tooltip: S
-                                  .of(context)
-                                  .pages_library_online_delete_fav,
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 24),
-                        TextFormField(
-                          controller: _titleController,
-                          decoration: InputDecoration(
-                            labelText: S
-                                .of(context)
-                                .pages_library_online_edit_title,
-                            border: const OutlineInputBorder(),
-                          ),
-                          validator: (value) {
-                            if (value == null || value.isEmpty) {
-                              return S.of(context).common_please_input;
-                            }
-                            return null;
-                          },
-                        ),
-                        const SizedBox(height: 16),
-                        TextFormField(
-                          controller: _descController,
-                          decoration: InputDecoration(
-                            labelText: S
-                                .of(context)
-                                .pages_library_online_edit_intro,
-                            border: const OutlineInputBorder(),
-                          ),
-                          maxLines: 3,
-                        ),
-                        const SizedBox(height: 16),
-                        LiquidGlassSwitchListTile(
-                          title: Text(
-                            S.of(context).pages_library_online_edit_public,
-                          ),
-                          value: _isPublic,
-                          onChanged: (value) {
-                            setState(() {
-                              _isPublic = value;
-                            });
-                          },
-                        ),
-                        const SizedBox(height: 24),
-                        SizedBox(
-                          width: double.infinity,
-                          child: FilledButton(
-                            onPressed: _handleSubmit,
-                            child: Text(
-                              S.of(context).pages_library_online_edit_save,
-                            ),
-                          ),
-                        ),
-                      ],
+    return _isLoading
+        ? const Center(child: CircularProgressIndicator())
+        : SingleChildScrollView(
+            controller: widget.scrollController,
+            padding: const EdgeInsets.all(16),
+            child: Form(
+              key: _formKey,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        S.of(context).pages_library_online_edit_fav,
+                        style: Theme.of(context).textTheme.titleLarge,
+                      ),
+                      LiquidGlassIconButton(
+                        onPressed: _handleDelete,
+                        icon: const Icon(Icons.delete_outline),
+                        tooltip: S
+                            .of(context)
+                            .pages_library_online_delete_fav,
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 24),
+                  TextFormField(
+                    controller: _titleController,
+                    decoration: InputDecoration(
+                      labelText: S.of(context).pages_library_online_edit_title,
+                      border: const OutlineInputBorder(),
+                    ),
+                    validator: (value) {
+                      if (value == null || value.isEmpty) {
+                        return S.of(context).common_please_input;
+                      }
+                      return null;
+                    },
+                  ),
+                  const SizedBox(height: 16),
+                  TextFormField(
+                    controller: _descController,
+                    decoration: InputDecoration(
+                      labelText: S.of(context).pages_library_online_edit_intro,
+                      border: const OutlineInputBorder(),
+                    ),
+                    maxLines: 3,
+                  ),
+                  const SizedBox(height: 16),
+                  LiquidGlassSwitchListTile(
+                    title: Text(S.of(context).pages_library_online_edit_public),
+                    value: _isPublic,
+                    onChanged: (value) {
+                      setState(() {
+                        _isPublic = value;
+                      });
+                    },
+                  ),
+                  const SizedBox(height: 24),
+                  SizedBox(
+                    width: double.infinity,
+                    child: LiquidGlassActionButton.primary(
+                      onPressed: _handleSubmit,
+                      label: Text(S.of(context).pages_library_online_edit_save),
                     ),
                   ),
-                );
-        },
-      ),
-    );
+                ],
+              ),
+            ),
+          );
   }
 }

@@ -12,8 +12,12 @@ import 'package:utopia_music/providers/auth_provider.dart';
 import 'package:utopia_music/providers/player_provider.dart';
 import 'package:utopia_music/providers/settings_provider.dart';
 import 'package:utopia_music/services/danmaku/danmaku_service.dart';
+import 'package:utopia_music/theme/app_theme.dart';
 import 'package:utopia_music/theme/fluent_theme.dart';
 import 'package:utopia_music/utils/platform_utils.dart';
+import 'package:utopia_music/widgets/common/liquid_glass_container.dart';
+import 'package:utopia_music/widgets/common/liquid_glass_controls.dart';
+import 'package:utopia_music/widgets/common/liquid_glass_switch.dart';
 import 'package:utopia_music/widgets/fluent/fluent_widgets.dart';
 import 'package:utopia_music/widgets/player/components/player_controls.dart';
 import 'package:just_audio/just_audio.dart';
@@ -405,72 +409,63 @@ class _LyricsPageState extends State<LyricsPage>
       desktopTitle: '${S.of(context).common_danmuku} (${snapshot.length})',
       maxWidth: 560,
       maxHeight: 620,
-      builder: (context) {
-        Widget buildList(ScrollController? scrollController) {
-          return Column(
-            children: [
-              if (!isDesktop) ...[
-                Container(
-                  margin: const EdgeInsets.only(top: 12),
-                  width: 40,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: Colors.grey[400],
-                    borderRadius: BorderRadius.circular(2),
+      mobileMinChildSize: 0.55,
+      builder: (context) => Material(
+        type: MaterialType.transparency,
+        child: _buildLiveDanmakuList(context, snapshot, isDesktop, null),
+      ),
+      mobileScrollableBuilder: (context, scrollController) =>
+          _buildLiveDanmakuList(context, snapshot, isDesktop, scrollController),
+    );
+  }
+
+  Widget _buildLiveDanmakuList(
+    BuildContext context,
+    List<LiveDanmakuMessage> snapshot,
+    bool isDesktop,
+    ScrollController? scrollController,
+  ) {
+    return Column(
+      children: [
+        if (!isDesktop) ...[
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+            child: Row(
+              children: [
+                const Icon(Icons.list),
+                const SizedBox(width: 12),
+                Text(
+                  '${S.of(context).common_danmuku} (${snapshot.length})',
+                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.bold,
                   ),
                 ),
-                Padding(
-                  padding: const EdgeInsets.all(16.0),
-                  child: Row(
-                    children: [
-                      const Icon(Icons.list),
-                      const SizedBox(width: 12),
-                      Text(
-                        '${S.of(context).common_danmuku} (${snapshot.length})',
-                        style: Theme.of(context).textTheme.titleMedium
-                            ?.copyWith(fontWeight: FontWeight.bold),
-                      ),
-                    ],
-                  ),
-                ),
-                const Divider(height: 1),
               ],
-              Expanded(
-                child: ListView.builder(
-                  controller: scrollController,
-                  itemCount: snapshot.length,
-                  itemBuilder: (context, index) {
-                    final msg = snapshot[index];
-                    return ListTile(
-                      dense: true,
-                      title: Text(msg.content),
-                      subtitle: msg.sender.isNotEmpty
-                          ? Text(
-                              msg.sender,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            )
-                          : null,
-                    );
-                  },
-                ),
-              ),
-            ],
-          );
-        }
-
-        if (isDesktop) {
-          return Material(type: MaterialType.transparency, child: buildList(null));
-        }
-
-        return DraggableScrollableSheet(
-          initialChildSize: 0.6,
-          minChildSize: 0.3,
-          maxChildSize: 0.9,
-          expand: false,
-          builder: (context, scrollController) => buildList(scrollController),
-        );
-      },
+            ),
+          ),
+          const Divider(height: 1),
+        ],
+        Expanded(
+          child: ListView.builder(
+            controller: scrollController,
+            itemCount: snapshot.length,
+            itemBuilder: (context, index) {
+              final msg = snapshot[index];
+              return ListTile(
+                dense: true,
+                title: Text(msg.content),
+                subtitle: msg.sender.isNotEmpty
+                    ? Text(
+                        msg.sender,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      )
+                    : null,
+              );
+            },
+          ),
+        ),
+      ],
     );
   }
 
@@ -660,13 +655,13 @@ class _LyricsPageState extends State<LyricsPage>
     if (_subtitleResult == null || _subtitleResult!.tracks.isEmpty) {
       ScaffoldMessenger.of(
         context,
-      ).showSnackBar(const SnackBar(content: Text('没有可切换的字幕')));
+      ).showSnackBar(SnackBar(content: Text(S.of(context).subtitle_none_available)));
       return;
     }
 
     showAdaptiveSheetOrDialog(
       context: context,
-      desktopTitle: '切换字幕',
+      desktopTitle: S.of(context).subtitle_switch_title,
       maxWidth: 440,
       maxHeight: 480,
       builder: (context) {
@@ -681,7 +676,7 @@ class _LyricsPageState extends State<LyricsPage>
                     const Icon(Icons.translate),
                     const SizedBox(width: 12),
                     Text(
-                      '切换字幕',
+                      S.of(context).subtitle_switch_title,
                       style: Theme.of(context).textTheme.titleMedium?.copyWith(
                         fontWeight: FontWeight.bold,
                       ),
@@ -746,22 +741,21 @@ class _LyricsPageState extends State<LyricsPage>
     if (_rawDanmakus.isEmpty) {
       ScaffoldMessenger.of(
         context,
-      ).showSnackBar(const SnackBar(content: Text('没有弹幕')));
+      ).showSnackBar(SnackBar(content: Text(S.of(context).danmaku_none)));
       return;
     }
 
     final playerProvider = Provider.of<PlayerProvider>(context, listen: false);
-    final isZh = Localizations.localeOf(context).languageCode == 'zh';
     final isDesktop =
         PlatformUtils.isDesktop || FluentTheme.isFluent(context);
 
     showAdaptiveSheetOrDialog(
       context: context,
-      desktopTitle: isZh
-          ? '弹幕列表 (${_filteredDanmakus.length}/${_rawDanmakus.length})'
-          : 'Danmaku (${_filteredDanmakus.length}/${_rawDanmakus.length})',
+      desktopTitle:
+          '${S.of(context).danmaku_list_title} (${_filteredDanmakus.length}/${_rawDanmakus.length})',
       maxWidth: 600,
       maxHeight: 640,
+      mobileMinChildSize: 0.65,
       builder: (sheetCtx) => _DanmakuListDialogContent(
         rawDanmakus: _rawDanmakus,
         danmakuService: _danmakuService,
@@ -774,17 +768,35 @@ class _LyricsPageState extends State<LyricsPage>
         },
         onOpenFilterSettings: () => _showDanmakuFilterSettings(sheetCtx),
       ),
+      mobileScrollableBuilder: (sheetCtx, scrollController) =>
+          _DanmakuListDialogContent(
+            rawDanmakus: _rawDanmakus,
+            danmakuService: _danmakuService,
+            mergeDuplicates: _mergeDuplicateDanmakus,
+            formatDuration: _formatDuration,
+            isDesktop: isDesktop,
+            scrollController: scrollController,
+            onSeek: (pos) {
+              Navigator.pop(sheetCtx);
+              playerProvider.player.seek(pos);
+            },
+            onOpenFilterSettings: () => _showDanmakuFilterSettings(sheetCtx),
+          ),
     );
   }
 
   void _showDanmakuFilterSettings(BuildContext context) {
-    final isZh = Localizations.localeOf(context).languageCode == 'zh';
     showAdaptiveSheetOrDialog(
       context: context,
-      desktopTitle: isZh ? '弹幕屏蔽与云同步' : 'Danmaku Filter & Cloud Sync',
+      desktopTitle: S.of(context).danmaku_filter_title,
       maxWidth: 520,
       maxHeight: 600,
+      mobileMinChildSize: 0.55,
       builder: (_) => _DanmakuFilterSettingsDialog(service: _danmakuService),
+      mobileScrollableBuilder: (_, sc) => _DanmakuFilterSettingsDialog(
+        service: _danmakuService,
+        scrollController: sc,
+      ),
     );
   }
 
@@ -1202,7 +1214,7 @@ class _LyricsPageState extends State<LyricsPage>
                                           ? Colors.white.withValues(alpha: 0.9)
                                           : Colors.black54,
                                     ),
-                                    tooltip: '弹幕屏蔽设置',
+                                    tooltip: S.of(context).danmaku_filter_settings,
                                   ),
                                 AnimatedSwitcher(
                                   duration: const Duration(milliseconds: 200),
@@ -1233,7 +1245,9 @@ class _LyricsPageState extends State<LyricsPage>
                                                   )
                                                 : Colors.black54),
                                     ),
-                                    tooltip: isOnSubtitleTab ? '切换字幕' : '弹幕列表',
+                                    tooltip: isOnSubtitleTab
+                                        ? S.of(context).subtitle_switch_title
+                                        : S.of(context).danmaku_list_title,
                                   ),
                                 ),
                               ],
@@ -1588,6 +1602,7 @@ class _DanmakuListDialogContent extends StatefulWidget {
   final List<_MergedDanmaku> Function(List<model.DanmakuItem>) mergeDuplicates;
   final String Function(Duration) formatDuration;
   final bool isDesktop;
+  final ScrollController? scrollController;
   final ValueChanged<Duration> onSeek;
   final VoidCallback onOpenFilterSettings;
 
@@ -1597,6 +1612,7 @@ class _DanmakuListDialogContent extends StatefulWidget {
     required this.mergeDuplicates,
     required this.formatDuration,
     required this.isDesktop,
+    this.scrollController,
     required this.onSeek,
     required this.onOpenFilterSettings,
   });
@@ -1629,7 +1645,7 @@ class _DanmakuListDialogContentState extends State<_DanmakuListDialogContent> {
 
   @override
   Widget build(BuildContext context) {
-    final isZh = Localizations.localeOf(context).languageCode == 'zh';
+    final l10n = S.of(context);
     final filtered = widget.danmakuService.applyFilters(widget.rawDanmakus);
     final query = _searchController.text.trim().toLowerCase();
     final List<_MergedDanmaku> rows = _mergeRepeated
@@ -1652,26 +1668,15 @@ class _DanmakuListDialogContentState extends State<_DanmakuListDialogContent> {
       return Column(
         children: [
           if (!widget.isDesktop) ...[
-            Container(
-              margin: const EdgeInsets.only(top: 12),
-              width: 40,
-              height: 4,
-              decoration: BoxDecoration(
-                color: Colors.grey[400],
-                borderRadius: BorderRadius.circular(2),
-              ),
-            ),
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 12, 8, 8),
+              padding: const EdgeInsets.fromLTRB(16, 4, 8, 8),
               child: Row(
                 children: [
                   const Icon(Icons.list),
                   const SizedBox(width: 10),
                   Expanded(
                     child: Text(
-                      isZh
-                          ? '弹幕列表 (${filtered.length})'
-                          : 'Danmaku (${filtered.length})',
+                      '${l10n.danmaku_list_title} (${filtered.length})',
                       style: Theme.of(context).textTheme.titleMedium?.copyWith(
                         fontWeight: FontWeight.bold,
                       ),
@@ -1690,7 +1695,7 @@ class _DanmakuListDialogContentState extends State<_DanmakuListDialogContent> {
                     controller: _searchController,
                     onChanged: (_) => setState(() {}),
                     decoration: InputDecoration(
-                      hintText: isZh ? '搜索弹幕内容...' : 'Search danmaku...',
+                      hintText: l10n.danmaku_search_hint,
                       prefixIcon: const Icon(Icons.search, size: 18),
                       suffixIcon: query.isNotEmpty
                           ? IconButton(
@@ -1707,7 +1712,7 @@ class _DanmakuListDialogContentState extends State<_DanmakuListDialogContent> {
                 ),
                 const SizedBox(width: 8),
                 IconButton(
-                  tooltip: isZh ? '合并重复弹幕' : 'Merge duplicates',
+                  tooltip: l10n.danmaku_merge_duplicates,
                   icon: Icon(
                     _mergeRepeated
                         ? Icons.compress_rounded
@@ -1721,7 +1726,7 @@ class _DanmakuListDialogContentState extends State<_DanmakuListDialogContent> {
                       setState(() => _mergeRepeated = !_mergeRepeated),
                 ),
                 IconButton(
-                  tooltip: isZh ? '弹幕屏蔽设置' : 'Filter Settings',
+                  tooltip: l10n.danmaku_filter_settings,
                   icon: const Icon(Icons.filter_alt_outlined, size: 20),
                   onPressed: widget.onOpenFilterSettings,
                 ),
@@ -1733,7 +1738,7 @@ class _DanmakuListDialogContentState extends State<_DanmakuListDialogContent> {
             child: displayRows.isEmpty
                 ? Center(
                     child: Text(
-                      isZh ? '无匹配弹幕' : 'No matching danmaku',
+                      l10n.danmaku_no_match,
                       style: TextStyle(
                         color: Theme.of(context).colorScheme.onSurfaceVariant,
                       ),
@@ -1789,8 +1794,9 @@ class _DanmakuListDialogContentState extends State<_DanmakuListDialogContent> {
                               ],
                             ],
                           ),
-                          trailing: PopupMenuButton<String>(
+                          trailing: LiquidGlassPopupMenuButton<String>(
                             icon: const Icon(Icons.more_horiz, size: 18),
+                            compact: true,
                             onSelected: (val) async {
                               if (val == 'block_text') {
                                 await widget.danmakuService.addBlockedKeyword(
@@ -1806,16 +1812,12 @@ class _DanmakuListDialogContentState extends State<_DanmakuListDialogContent> {
                             itemBuilder: (_) => [
                               PopupMenuItem(
                                 value: 'block_text',
-                                child: Text(
-                                  isZh ? '屏蔽此弹幕文本' : 'Block this text',
-                                ),
+                                child: Text(l10n.danmaku_block_text),
                               ),
                               if (item.userHash.isNotEmpty)
                                 PopupMenuItem(
                                   value: 'block_user',
-                                  child: Text(
-                                    isZh ? '屏蔽该发送者' : 'Block sender',
-                                  ),
+                                  child: Text(l10n.danmaku_block_sender),
                                 ),
                             ],
                           ),
@@ -1829,24 +1831,21 @@ class _DanmakuListDialogContentState extends State<_DanmakuListDialogContent> {
       );
     }
 
-    if (widget.isDesktop) {
-      return Material(type: MaterialType.transparency, child: buildBody(null));
-    }
-
-    return DraggableScrollableSheet(
-      initialChildSize: 0.65,
-      minChildSize: 0.35,
-      maxChildSize: 0.9,
-      expand: false,
-      builder: (context, scrollController) => buildBody(scrollController),
+    return Material(
+      type: MaterialType.transparency,
+      child: buildBody(widget.scrollController),
     );
   }
 }
 
 class _DanmakuFilterSettingsDialog extends StatefulWidget {
   final DanmakuService service;
+  final ScrollController? scrollController;
 
-  const _DanmakuFilterSettingsDialog({required this.service});
+  const _DanmakuFilterSettingsDialog({
+    required this.service,
+    this.scrollController,
+  });
 
   @override
   State<_DanmakuFilterSettingsDialog> createState() =>
@@ -1884,7 +1883,7 @@ class _DanmakuFilterSettingsDialogState
   @override
   Widget build(BuildContext context) {
     final s = widget.service;
-    final isZh = Localizations.localeOf(context).languageCode == 'zh';
+    final l10n = S.of(context);
     final isDesktop =
         PlatformUtils.isDesktop || FluentTheme.isFluent(context);
     final cloudTotal =
@@ -1896,9 +1895,10 @@ class _DanmakuFilterSettingsDialogState
       child: Material(
         type: MaterialType.transparency,
         child: SingleChildScrollView(
+          controller: widget.scrollController,
           padding: EdgeInsets.fromLTRB(
             16,
-            isDesktop ? 16 : 12,
+            isDesktop ? 16 : 4,
             16,
             16 + bottomInset,
           ),
@@ -1907,23 +1907,12 @@ class _DanmakuFilterSettingsDialogState
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               if (!isDesktop) ...[
-                Center(
-                  child: Container(
-                    width: 40,
-                    height: 4,
-                    margin: const EdgeInsets.only(bottom: 12),
-                    decoration: BoxDecoration(
-                      color: Colors.grey[400],
-                      borderRadius: BorderRadius.circular(2),
-                    ),
-                  ),
-                ),
                 Row(
                   children: [
                     const Icon(Icons.filter_alt_outlined, size: 20),
                     const SizedBox(width: 8),
                     Text(
-                      isZh ? '弹幕屏蔽与云同步' : 'Danmaku Filter & Cloud Sync',
+                      l10n.danmaku_filter_title,
                       style: Theme.of(context).textTheme.titleMedium?.copyWith(
                         fontWeight: FontWeight.bold,
                       ),
@@ -1933,33 +1922,27 @@ class _DanmakuFilterSettingsDialogState
                 const SizedBox(height: 8),
                 const Divider(height: 1),
               ],
-              SwitchListTile(
+              LiquidGlassSwitchListTile(
                 contentPadding: EdgeInsets.zero,
-                title: Text(
-                  isZh ? '合并同屏相同弹幕' : 'Merge Duplicate On-Screen Danmaku',
-                ),
-                subtitle: Text(
-                  isZh
-                      ? '自动合并同屏内重复出现的相同弹幕内容'
-                      : 'Combine identical danmaku currently on screen',
-                ),
+                title: Text(l10n.danmaku_merge_on_screen),
+                subtitle: Text(l10n.danmaku_merge_on_screen_desc),
                 value: s.mergeSameOnScreen,
                 onChanged: s.setMergeSameOnScreen,
               ),
-              SwitchListTile(
+              LiquidGlassSwitchListTile(
                 contentPadding: EdgeInsets.zero,
-                title: Text(isZh ? '同步 B 站云端屏蔽词' : 'Sync Bilibili Cloud Blocklist'),
+                title: Text(l10n.danmaku_sync_cloud),
                 subtitle: Text(
-                  isZh
-                      ? '已同步 $cloudTotal 条云端规则（关键词/正则/用户）'
-                      : '$cloudTotal synced cloud rules',
+                  cloudTotal > 0
+                      ? l10n.danmaku_sync_cloud_count(cloudTotal)
+                      : l10n.danmaku_sync_cloud_desc,
                 ),
                 value: s.enableCloudSync,
                 onChanged: s.setEnableCloudSync,
               ),
             Align(
               alignment: Alignment.centerRight,
-              child: OutlinedButton.icon(
+              child: LiquidGlassActionButton.outlined(
                 onPressed: s.isSyncingCloud
                     ? null
                     : () async {
@@ -1969,10 +1952,8 @@ class _DanmakuFilterSettingsDialogState
                           SnackBar(
                             content: Text(
                               ok
-                                  ? (isZh ? '云端弹幕规则已同步' : 'Cloud rules synced')
-                                  : (isZh
-                                        ? '同步失败，请先登录 B 站账号'
-                                        : 'Sync failed, please sign in'),
+                                  ? l10n.danmaku_sync_cloud_done
+                                  : l10n.danmaku_sync_cloud_login_required,
                             ),
                           ),
                         );
@@ -1984,35 +1965,68 @@ class _DanmakuFilterSettingsDialogState
                         child: CircularProgressIndicator(strokeWidth: 2),
                       )
                     : const Icon(Icons.sync, size: 16),
-                label: Text(isZh ? '立即同步云端屏蔽规则' : 'Sync Cloud Rules Now'),
+                label: Text(l10n.danmaku_sync_cloud_now),
               ),
             ),
             const Divider(height: 20),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                FilterChip(
-                  label: Text(isZh ? '屏蔽滚动' : 'Block Scroll'),
-                  selected: s.blockScroll,
-                  onSelected: (v) => s.setTypeFilter(scroll: v),
-                ),
-                FilterChip(
-                  label: Text(isZh ? '屏蔽顶部' : 'Block Top'),
-                  selected: s.blockTop,
-                  onSelected: (v) => s.setTypeFilter(top: v),
-                ),
-                FilterChip(
-                  label: Text(isZh ? '屏蔽底部' : 'Block Bottom'),
-                  selected: s.blockBottom,
-                  onSelected: (v) => s.setTypeFilter(bottom: v),
-                ),
-                FilterChip(
-                  label: Text(isZh ? '屏蔽彩色' : 'Block Colored'),
-                  selected: s.blockColor,
-                  onSelected: (v) => s.setTypeFilter(color: v),
-                ),
-              ],
+            Builder(
+              builder: (context) {
+                final bool isGlass = AppTheme.isLiquidGlass(context);
+                Widget buildTypeChip(
+                  String label,
+                  bool selected,
+                  ValueChanged<bool> onSelect,
+                ) {
+                  if (isGlass) {
+                    return LiquidGlassPill(
+                      selected: selected,
+                      onTap: () => onSelect(!selected),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          if (selected) ...[
+                            const Icon(Icons.check_rounded, size: 15),
+                            const SizedBox(width: 4),
+                          ],
+                          Text(label, style: const TextStyle(fontSize: 13)),
+                        ],
+                      ),
+                    );
+                  }
+                  return FilterChip(
+                    label: Text(label),
+                    selected: selected,
+                    onSelected: onSelect,
+                  );
+                }
+
+                return Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    buildTypeChip(
+                      l10n.danmaku_block_scroll,
+                      s.blockScroll,
+                      (v) => s.setTypeFilter(scroll: v),
+                    ),
+                    buildTypeChip(
+                      l10n.danmaku_block_top,
+                      s.blockTop,
+                      (v) => s.setTypeFilter(top: v),
+                    ),
+                    buildTypeChip(
+                      l10n.danmaku_block_bottom,
+                      s.blockBottom,
+                      (v) => s.setTypeFilter(bottom: v),
+                    ),
+                    buildTypeChip(
+                      l10n.danmaku_block_color,
+                      s.blockColor,
+                      (v) => s.setTypeFilter(color: v),
+                    ),
+                  ],
+                );
+              },
             ),
             const SizedBox(height: 16),
             Row(
@@ -2022,22 +2036,22 @@ class _DanmakuFilterSettingsDialogState
                     controller: _keywordController,
                     onSubmitted: (_) => _addKeyword(),
                     decoration: InputDecoration(
-                      labelText: isZh ? '添加本地屏蔽关键词' : 'Add blocked keyword',
+                      labelText: l10n.danmaku_add_keyword_hint,
                       isDense: true,
                     ),
                   ),
                 ),
                 const SizedBox(width: 8),
-                FilledButton(
+                LiquidGlassActionButton.primary(
                   onPressed: _addKeyword,
-                  child: Text(isZh ? '添加' : 'Add'),
+                  label: Text(l10n.common_add),
                 ),
               ],
             ),
             const SizedBox(height: 12),
             if (s.localKeywords.isNotEmpty) ...[
               Text(
-                isZh ? '本地屏蔽关键词' : 'Local Blocked Keywords',
+                l10n.danmaku_local_keywords,
                 style: Theme.of(context).textTheme.labelMedium,
               ),
               const SizedBox(height: 6),
@@ -2062,9 +2076,7 @@ class _DanmakuFilterSettingsDialogState
             if (s.localUsers.isNotEmpty) ...[
               const SizedBox(height: 10),
               Text(
-                isZh
-                    ? '已屏蔽发送者 (${s.localUsers.length})'
-                    : 'Blocked Senders (${s.localUsers.length})',
+                l10n.danmaku_blocked_senders_count(s.localUsers.length),
                 style: Theme.of(context).textTheme.labelMedium,
               ),
               const SizedBox(height: 6),

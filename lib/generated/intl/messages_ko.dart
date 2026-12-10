@@ -1,5 +1,5 @@
 // DO NOT EDIT. This is code generated via package:intl/generate_localized.dart
-// This is a library.png that provides messages for a ko locale. All the
+// This is a library that provides messages for a ko locale. All the
 // messages from the main program should be duplicated here with the same
 // function name.
 
@@ -20,18 +20,58 @@ typedef String MessageIfAbsent(String messageStr, List<dynamic> args);
 class MessageLookup extends MessageLookupByLibrary {
   String get localeName => 'ko';
 
-  static String m0(title) => "${title} 항목이 없습니다. Bilibili에서 만들어 보세요.";
+  static String m0(count) => "차단된 보낸 사람 (${count})";
 
-  static String m1(title) => "\"${title}\"을(를) 로컬 재생목록으로 복제할까요?";
+  static String m1(count) => "${count}개 클라우드 규칙 동기화됨";
 
-  static String m2(error) => "복제 실패: ${error}";
+  static String m2(count) => "모두 재생 (${count})";
 
-  static String m3(title) => "이 즐겨찾기 폴더에서 \"${title}\"을(를) 제거할까요?";
+  static String m3(count) => "${count} 재생";
 
-  static String m4(title) => "재생목록 \"${title}\"을(를) 삭제할까요?";
+  static String m4(count) => "${count}만 재생";
+
+  static String m5(title) => "${title} 항목이 없습니다. Bilibili에서 만들어 보세요.";
+
+  static String m6(title) => "\"${title}\"을(를) 로컬 재생목록으로 복제할까요?";
+
+  static String m7(error) => "복제 실패: ${error}";
+
+  static String m8(title) => "이 즐겨찾기 폴더에서 \"${title}\"을(를) 제거할까요?";
+
+  static String m9(title) => "재생목록 \"${title}\"을(를) 삭제할까요?";
+
+  static String m10(category) => "색상 설정 - ${category}";
+
+  static String m11(category) => "건너뛰기: ${category}";
+
+  static String m12(category) => "투표 및 수정 - ${category}";
+
+  static String m13(count) => "${count}개를 다운로드 대기열에 추가했습니다";
+
+  static String m14(count) => "전체 ${count}개 항목을 다운로드할까요?";
+
+  static String m15(selected, total) => "파트 다운로드 (${selected}/${total})";
+
+  static String m16(count) => "선택 다운로드 (${count})";
 
   final messages = _notInlinedMessages(_notInlinedMessages);
   static Map<String, Function> _notInlinedMessages(_) => <String, Function>{
+    "collection_replace_ordered": MessageLookupByLibrary.simpleMessage(
+      "순서대로 재생목록 교체",
+    ),
+    "collection_replaced_ordered": MessageLookupByLibrary.simpleMessage(
+      "순서대로 재생목록을 교체하고 반복을 켰습니다",
+    ),
+    "collection_save_local_parts": MessageLookupByLibrary.simpleMessage(
+      "로컬에 저장",
+    ),
+    "collection_saved_locally": MessageLookupByLibrary.simpleMessage(
+      "파트 컬렉션을 로컬에 저장했습니다",
+    ),
+    "collection_update_local_parts": MessageLookupByLibrary.simpleMessage(
+      "로컬 업데이트",
+    ),
+    "common_add": MessageLookupByLibrary.simpleMessage("추가"),
     "common_ai_subtitle": MessageLookupByLibrary.simpleMessage("AI/자막"),
     "common_alert": MessageLookupByLibrary.simpleMessage("경고"),
     "common_at_bottom": MessageLookupByLibrary.simpleMessage("더 이상 데이터가 없습니다"),
@@ -40,6 +80,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "common_author": MessageLookupByLibrary.simpleMessage("UtopiaXC"),
     "common_cancel": MessageLookupByLibrary.simpleMessage("취소"),
     "common_clean": MessageLookupByLibrary.simpleMessage("비우기"),
+    "common_clone": MessageLookupByLibrary.simpleMessage("복제"),
     "common_close": MessageLookupByLibrary.simpleMessage("닫기"),
     "common_collection": MessageLookupByLibrary.simpleMessage("모음집(컬렉션)"),
     "common_collection_and_parts": MessageLookupByLibrary.simpleMessage(
@@ -54,6 +95,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "common_create": MessageLookupByLibrary.simpleMessage("만들기"),
     "common_custom": MessageLookupByLibrary.simpleMessage("사용자 지정"),
     "common_danmuku": MessageLookupByLibrary.simpleMessage("탄막"),
+    "common_deselect_all": MessageLookupByLibrary.simpleMessage("선택 해제"),
     "common_detail": MessageLookupByLibrary.simpleMessage("상세 정보"),
     "common_disable": MessageLookupByLibrary.simpleMessage("비활성화"),
     "common_done": MessageLookupByLibrary.simpleMessage("완료"),
@@ -67,6 +109,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "common_int": MessageLookupByLibrary.simpleMessage("정수"),
     "common_intro": MessageLookupByLibrary.simpleMessage("소개"),
     "common_limitation": MessageLookupByLibrary.simpleMessage("제한"),
+    "common_load_more": MessageLookupByLibrary.simpleMessage("더 불러오기"),
     "common_loaded_failed": MessageLookupByLibrary.simpleMessage("불러오기 실패"),
     "common_local_song_list": MessageLookupByLibrary.simpleMessage("로컬 재생목록"),
     "common_lyrics": MessageLookupByLibrary.simpleMessage("가사"),
@@ -93,12 +136,16 @@ class MessageLookup extends MessageLookupByLibrary {
     "common_refresh": MessageLookupByLibrary.simpleMessage("새로고침"),
     "common_replace": MessageLookupByLibrary.simpleMessage("교체"),
     "common_replace_playlist": MessageLookupByLibrary.simpleMessage("재생목록 교체"),
+    "common_reset": MessageLookupByLibrary.simpleMessage("초기화"),
     "common_retract": MessageLookupByLibrary.simpleMessage("접기"),
     "common_retry": MessageLookupByLibrary.simpleMessage("다시 시도"),
     "common_save_in_bilibili_favourite_folder":
         MessageLookupByLibrary.simpleMessage("Bilibili 즐겨찾기에 저장"),
+    "common_search": MessageLookupByLibrary.simpleMessage("검색"),
+    "common_select_all": MessageLookupByLibrary.simpleMessage("전체 선택"),
     "common_subscribe": MessageLookupByLibrary.simpleMessage("팔로우"),
     "common_succeed": MessageLookupByLibrary.simpleMessage("성공"),
+    "common_tap_to_login": MessageLookupByLibrary.simpleMessage("탭하여 로그인"),
     "common_time": MessageLookupByLibrary.simpleMessage("시간"),
     "common_tips": MessageLookupByLibrary.simpleMessage("안내"),
     "common_title": MessageLookupByLibrary.simpleMessage("Utopia Music"),
@@ -123,9 +170,56 @@ class MessageLookup extends MessageLookupByLibrary {
     "connection_error_update_no_release": MessageLookupByLibrary.simpleMessage(
       "배포된 릴리스가 없습니다",
     ),
+    "danmaku_add_keyword_hint": MessageLookupByLibrary.simpleMessage(
+      "차단 키워드 추가",
+    ),
+    "danmaku_block_bottom": MessageLookupByLibrary.simpleMessage("하단 차단"),
+    "danmaku_block_color": MessageLookupByLibrary.simpleMessage("컬러 차단"),
+    "danmaku_block_scroll": MessageLookupByLibrary.simpleMessage("흐르는 탄막 차단"),
+    "danmaku_block_sender": MessageLookupByLibrary.simpleMessage("보낸 사람 차단"),
+    "danmaku_block_text": MessageLookupByLibrary.simpleMessage("이 텍스트 차단"),
+    "danmaku_block_top": MessageLookupByLibrary.simpleMessage("상단 차단"),
+    "danmaku_blocked_senders_count": m0,
+    "danmaku_filter_settings": MessageLookupByLibrary.simpleMessage("필터 설정"),
+    "danmaku_filter_title": MessageLookupByLibrary.simpleMessage("탄막 필터 및 동기화"),
+    "danmaku_list_title": MessageLookupByLibrary.simpleMessage("탄막 목록"),
+    "danmaku_local_keywords": MessageLookupByLibrary.simpleMessage("로컬 차단 키워드"),
+    "danmaku_merge_duplicates": MessageLookupByLibrary.simpleMessage("중복 병합"),
+    "danmaku_merge_on_screen": MessageLookupByLibrary.simpleMessage(
+      "화면 내 중복 탄막 병합",
+    ),
+    "danmaku_merge_on_screen_desc": MessageLookupByLibrary.simpleMessage(
+      "동일한 화면 탄막 합치기",
+    ),
+    "danmaku_no_match": MessageLookupByLibrary.simpleMessage("일치하는 탄막 없음"),
+    "danmaku_none": MessageLookupByLibrary.simpleMessage("탄막이 없습니다"),
+    "danmaku_search_hint": MessageLookupByLibrary.simpleMessage("탄막 검색..."),
+    "danmaku_sync_cloud": MessageLookupByLibrary.simpleMessage(
+      "Bilibili 클라우드 차단 목록 동기화",
+    ),
+    "danmaku_sync_cloud_count": m1,
+    "danmaku_sync_cloud_desc": MessageLookupByLibrary.simpleMessage(
+      "계정 차단 규칙 동기화",
+    ),
+    "danmaku_sync_cloud_done": MessageLookupByLibrary.simpleMessage(
+      "클라우드 규칙 동기화 완료",
+    ),
+    "danmaku_sync_cloud_login_required": MessageLookupByLibrary.simpleMessage(
+      "동기화 실패: 먼저 로그인하세요",
+    ),
+    "danmaku_sync_cloud_now": MessageLookupByLibrary.simpleMessage("지금 동기화"),
     "desktop_always_on_top": MessageLookupByLibrary.simpleMessage("항상 위에 표시"),
     "desktop_always_on_top_desc": MessageLookupByLibrary.simpleMessage(
-      "메인 창을 다른 데스크톱 창 위에 항상 고정합니다",
+      "창을 항상 위에 고정",
+    ),
+    "desktop_close_action": MessageLookupByLibrary.simpleMessage("창 닫기 동작"),
+    "desktop_close_action_ask": MessageLookupByLibrary.simpleMessage("매번 묻기"),
+    "desktop_close_action_desc": MessageLookupByLibrary.simpleMessage(
+      "창 닫기 버튼 클릭 시 동작",
+    ),
+    "desktop_close_action_exit": MessageLookupByLibrary.simpleMessage("종료"),
+    "desktop_close_action_tray": MessageLookupByLibrary.simpleMessage(
+      "트레이로 최소화",
     ),
     "desktop_context_add_queue": MessageLookupByLibrary.simpleMessage(
       "재생 대기열에 추가",
@@ -151,7 +245,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "데스크톱 가사 활성화",
     ),
     "desktop_lyrics_enable_desc": MessageLookupByLibrary.simpleMessage(
-      "시스템 트레이로 최소화한 상태에서도 투명 플로팅 가사 오버레이를 표시합니다",
+      "바탕화면에 투명 가사 오버레이 표시",
     ),
     "desktop_lyrics_font_size": MessageLookupByLibrary.simpleMessage(
       "데스크톱 가사 글꼴 크기",
@@ -160,7 +254,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "데스크톱 가사 잠금 (클릭 통과)",
     ),
     "desktop_lyrics_lock_desc": MessageLookupByLibrary.simpleMessage(
-      "마우스 클릭이 오버레이를 통과하도록 합니다. 재생 바 또는 트레이에서 잠금을 해제할 수 있습니다",
+      "잠금 시 클릭 통과 (트레이 등에서 해제)",
     ),
     "desktop_lyrics_opacity": MessageLookupByLibrary.simpleMessage(
       "데스크톱 가사 불투명도",
@@ -170,17 +264,21 @@ class MessageLookup extends MessageLookupByLibrary {
       "닫을 때 시스템 트레이로 최소화",
     ),
     "desktop_minimize_to_tray_desc": MessageLookupByLibrary.simpleMessage(
-      "창을 닫을 때 종료하지 않고 시스템 트레이로 숨겨 백그라운드에서 계속 재생합니다",
+      "닫을 때 트레이로 최소화하고 재생 유지",
     ),
     "desktop_nav_position": MessageLookupByLibrary.simpleMessage("내비게이션 위치"),
     "desktop_nav_position_desc": MessageLookupByLibrary.simpleMessage(
-      "상단 내비게이션 바와 왼쪽 사이드바 레일 간에 전환합니다",
+      "상단 또는 사이드 내비게이션 전환",
     ),
     "desktop_nav_position_side": MessageLookupByLibrary.simpleMessage("측면"),
     "desktop_nav_position_top": MessageLookupByLibrary.simpleMessage("상단"),
     "desktop_player_lyrics": MessageLookupByLibrary.simpleMessage("가사"),
     "desktop_player_speed": MessageLookupByLibrary.simpleMessage("배속"),
+    "desktop_sidebar_channels_section": MessageLookupByLibrary.simpleMessage(
+      "채널",
+    ),
     "desktop_sidebar_downloads": MessageLookupByLibrary.simpleMessage("다운로드"),
+    "desktop_sidebar_music_section": MessageLookupByLibrary.simpleMessage("음악"),
     "desktop_sidebar_my_music": MessageLookupByLibrary.simpleMessage("내 음악"),
     "desktop_sidebar_playlists": MessageLookupByLibrary.simpleMessage("재생목록"),
     "desktop_top_back": MessageLookupByLibrary.simpleMessage("뒤로"),
@@ -192,14 +290,68 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "desktop_ui_scale": MessageLookupByLibrary.simpleMessage("인터페이스 배율"),
     "desktop_ui_scale_desc": MessageLookupByLibrary.simpleMessage(
-      "텍스트 및 컨트롤 배율을 조정합니다 (80%–150%)",
+      "UI 및 텍스트 크기 조정 (80%–150%)",
     ),
     "desktop_ui_scale_reset": MessageLookupByLibrary.simpleMessage("초기화"),
     "desktop_volume": MessageLookupByLibrary.simpleMessage("음량"),
     "dialog_source_invalid": MessageLookupByLibrary.simpleMessage("유효하지 않은 소스"),
     "dialog_source_invalid_description": MessageLookupByLibrary.simpleMessage(
-      "네트워크 문제, 저작권 문제 또는 재생할 수 없는 동영상으로 인해 요청한 리소스의 재생이 중지되었습니다.\n\n이후 유효하지 않은 리소스를 자동으로 건너뛰고 정리할까요?",
+      "재생할 수 없는 리소스입니다. 자동으로 건너뛰고 정리할까요?",
     ),
+    "discover_badge_music_pick": MessageLookupByLibrary.simpleMessage("엄선"),
+    "discover_featured": MessageLookupByLibrary.simpleMessage("추천"),
+    "discover_featured_podcasts": MessageLookupByLibrary.simpleMessage(
+      "추천 팟캐스트",
+    ),
+    "discover_new_tab_debut": MessageLookupByLibrary.simpleMessage("신곡 발매"),
+    "discover_new_tab_kichiku_zone": MessageLookupByLibrary.simpleMessage(
+      "키치쿠 존",
+    ),
+    "discover_new_tab_music_zone": MessageLookupByLibrary.simpleMessage("음악 존"),
+    "discover_play_all_count": m2,
+    "discover_podcast_acg": MessageLookupByLibrary.simpleMessage("ACG 토크"),
+    "discover_podcast_audiobooks": MessageLookupByLibrary.simpleMessage("오디오북"),
+    "discover_podcast_radio": MessageLookupByLibrary.simpleMessage("라디오"),
+    "discover_podcast_storytelling": MessageLookupByLibrary.simpleMessage(
+      "만담/이야기",
+    ),
+    "discover_podcast_tech_culture": MessageLookupByLibrary.simpleMessage(
+      "기술 및 인문",
+    ),
+    "discover_refresh_last_read": MessageLookupByLibrary.simpleMessage(
+      "여기까지 봄 · 탭하여 새로고침",
+    ),
+    "discover_section_bili_feed_subtitle": MessageLookupByLibrary.simpleMessage(
+      "맞춤 추천 피드",
+    ),
+    "discover_section_bili_feed_title": MessageLookupByLibrary.simpleMessage(
+      "Bili 피드",
+    ),
+    "discover_section_hot_subtitle": MessageLookupByLibrary.simpleMessage(
+      "Bilibili 인기 음악",
+    ),
+    "discover_section_hot_title": MessageLookupByLibrary.simpleMessage(
+      "인기 히트곡",
+    ),
+    "discover_section_new_zone": MessageLookupByLibrary.simpleMessage(
+      "신곡 및 음악 존",
+    ),
+    "discover_section_podcasts_subtitle": MessageLookupByLibrary.simpleMessage(
+      "토크 및 라디오",
+    ),
+    "discover_section_roam_subtitle": MessageLookupByLibrary.simpleMessage(
+      "신곡 및 음악 존",
+    ),
+    "discover_section_roam_title": MessageLookupByLibrary.simpleMessage(
+      "음악 탐색",
+    ),
+    "discover_tab_channels": MessageLookupByLibrary.simpleMessage("채널"),
+    "discover_tab_for_you": MessageLookupByLibrary.simpleMessage("추천"),
+    "discover_tab_hot": MessageLookupByLibrary.simpleMessage("인기"),
+    "discover_tab_new": MessageLookupByLibrary.simpleMessage("신곡"),
+    "discover_tab_podcasts": MessageLookupByLibrary.simpleMessage("팟캐스트"),
+    "discover_views_count": m3,
+    "discover_views_ten_thousand": m4,
     "item_options_add_to_play_list": MessageLookupByLibrary.simpleMessage(
       "재생목록에 추가",
     ),
@@ -280,7 +432,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "pages_library_category_empty_local": MessageLookupByLibrary.simpleMessage(
       "로컬 재생목록이 없습니다",
     ),
-    "pages_library_category_empty_online": m0,
+    "pages_library_category_empty_online": m5,
     "pages_library_category_empty_parts": MessageLookupByLibrary.simpleMessage(
       "아직 로컬 분할 영상(파트) 모음집이 없습니다. 플레이어에서 분할 영상을 재생할 때 로컬 파트 목록에 저장할 수 있습니다.",
     ),
@@ -338,8 +490,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "pages_library_online_clone": MessageLookupByLibrary.simpleMessage(
       "재생목록 복제",
     ),
-    "pages_library_online_clone_confirm": m1,
-    "pages_library_online_clone_failed": m2,
+    "pages_library_online_clone_confirm": m6,
+    "pages_library_online_clone_failed": m7,
     "pages_library_online_clone_success": MessageLookupByLibrary.simpleMessage(
       "로컬 재생목록으로 복제되었습니다",
     ),
@@ -386,11 +538,11 @@ class MessageLookup extends MessageLookupByLibrary {
     "pages_library_online_remove_video": MessageLookupByLibrary.simpleMessage(
       "동영상 제거",
     ),
-    "pages_library_online_remove_video_confirm": m3,
+    "pages_library_online_remove_video_confirm": m8,
     "pages_library_playlist_create": MessageLookupByLibrary.simpleMessage(
       "재생목록 만들기",
     ),
-    "pages_library_playlist_delete_confirm": m4,
+    "pages_library_playlist_delete_confirm": m9,
     "pages_library_playlist_desc": MessageLookupByLibrary.simpleMessage(
       "설명 (선택 사항)",
     ),
@@ -472,10 +624,19 @@ class MessageLookup extends MessageLookupByLibrary {
     "pages_settings_appearance_global": MessageLookupByLibrary.simpleMessage(
       "전체",
     ),
+    "pages_settings_appearance_legacy_ui": MessageLookupByLibrary.simpleMessage(
+      "구버전 UI",
+    ),
+    "pages_settings_appearance_legacy_ui_desc":
+        MessageLookupByLibrary.simpleMessage("1.0.0 이전 버전의 구 UI 사용"),
     "pages_settings_appearance_liquid_glass":
         MessageLookupByLibrary.simpleMessage("리퀴드 글래스"),
     "pages_settings_appearance_liquid_glass_desc":
-        MessageLookupByLibrary.simpleMessage("반투명 유리 질감과 플로팅 내비게이션을 사용합니다"),
+        MessageLookupByLibrary.simpleMessage("iOS 26 리퀴드 글래스 디자인으로 UI 재구성"),
+    "pages_settings_appearance_liquid_glass_low_power":
+        MessageLookupByLibrary.simpleMessage("저전력 모드"),
+    "pages_settings_appearance_liquid_glass_low_power_desc":
+        MessageLookupByLibrary.simpleMessage("유리 효과를 줄여 렌더링 부하를 낮춥니다"),
     "pages_settings_appearance_monet_active":
         MessageLookupByLibrary.simpleMessage("시스템 배경화면 팔레트 사용 중"),
     "pages_settings_appearance_monet_color":
@@ -558,9 +719,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "pages_settings_tag_download_cache_clear_cache_cleared":
         MessageLookupByLibrary.simpleMessage("캐시가 비워졌습니다"),
     "pages_settings_tag_download_cache_clear_cache_description":
-        MessageLookupByLibrary.simpleMessage(
-          "캐시된 모든 곡을 삭제하고 통계를 초기화할까요?\n이후 모든 곡을 다시 다운로드해야 합니다.",
-        ),
+        MessageLookupByLibrary.simpleMessage("모든 캐시 트랙과 통계를 삭제할까요?"),
     "pages_settings_tag_download_cache_used":
         MessageLookupByLibrary.simpleMessage("사용 중"),
     "pages_settings_tag_download_clear": MessageLookupByLibrary.simpleMessage(
@@ -573,17 +732,13 @@ class MessageLookup extends MessageLookupByLibrary {
     "pages_settings_tag_download_download_clear_downloaded_cleared":
         MessageLookupByLibrary.simpleMessage("다운로드가 모두 삭제되었습니다"),
     "pages_settings_tag_download_download_clear_downloaded_description":
-        MessageLookupByLibrary.simpleMessage(
-          "다운로드된 모든 곡을 삭제할까요? 이 작업은 되돌릴 수 없습니다.",
-        ),
+        MessageLookupByLibrary.simpleMessage("다운로드한 모든 트랙을 삭제할까요?"),
     "pages_settings_tag_download_other_cache_cannot_less_than_10":
         MessageLookupByLibrary.simpleMessage("캐시 크기는 10MB 미만으로 설정할 수 없습니다"),
     "pages_settings_tag_download_other_cache_clean_cleaned":
         MessageLookupByLibrary.simpleMessage("비우기 완료"),
     "pages_settings_tag_download_other_cache_clean_description_dialog":
-        MessageLookupByLibrary.simpleMessage(
-          "이미지 및 데이터베이스 캐시가 모두 삭제됩니다. 계속할까요?",
-        ),
+        MessageLookupByLibrary.simpleMessage("이미지 및 페이지 캐시를 삭제할까요?"),
     "pages_settings_tag_download_other_cache_clean_dialog":
         MessageLookupByLibrary.simpleMessage("기타 캐시 비우기"),
     "pages_settings_tag_download_other_limitation_description":
@@ -644,9 +799,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "pages_settings_tag_general_initial_reset_app":
         MessageLookupByLibrary.simpleMessage("앱 초기화"),
     "pages_settings_tag_general_initial_reset_app_alert_message":
-        MessageLookupByLibrary.simpleMessage(
-          "앱을 초기 상태로 완전히 재설정할까요?\n다운로드, 캐시, 로그인 정보, 설정 등 모든 데이터가 삭제되고 앱이 재시작됩니다.",
-        ),
+        MessageLookupByLibrary.simpleMessage("모든 데이터와 설정을 초기화하고 재시작할까요?"),
     "pages_settings_tag_general_initial_reset_settings":
         MessageLookupByLibrary.simpleMessage("설정 초기화"),
     "pages_settings_tag_general_initial_reset_settings_alert_message":
@@ -672,15 +825,13 @@ class MessageLookup extends MessageLookupByLibrary {
     "pages_settings_tag_network_play_history_location":
         MessageLookupByLibrary.simpleMessage("온라인 재생 기록 위치 불러오기"),
     "pages_settings_tag_network_play_history_location_description":
-        MessageLookupByLibrary.simpleMessage("Bilibili 기록에서 재생 위치를 이어서 재생합니다"),
+        MessageLookupByLibrary.simpleMessage("클라우드 기록에서 위치 복원"),
     "pages_settings_tag_network_play_history_report":
         MessageLookupByLibrary.simpleMessage("재생 기록 보고"),
     "pages_settings_tag_network_play_history_report_delay":
         MessageLookupByLibrary.simpleMessage("보고 지연 시간"),
     "pages_settings_tag_network_play_history_report_delay_description":
-        MessageLookupByLibrary.simpleMessage(
-          "불필요한 요청을 방지하기 위해 지정된 시간 후 재생 진행률을 보고합니다",
-        ),
+        MessageLookupByLibrary.simpleMessage("재생 시작 후 기록 전송 지연"),
     "pages_settings_tag_network_play_history_report_description":
         MessageLookupByLibrary.simpleMessage("재생 기록을 Bilibili에 동기화합니다"),
     "pages_settings_tag_network_request_delay":
@@ -694,7 +845,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "pages_settings_tag_player_auto_next_suggest":
         MessageLookupByLibrary.simpleMessage("추천 곡 연속 재생"),
     "pages_settings_tag_player_auto_next_suggest_description":
-        MessageLookupByLibrary.simpleMessage("추천 동영상을 자동으로 불러와 재생목록을 교체합니다"),
+        MessageLookupByLibrary.simpleMessage("다음 영상 추천 목록 자동 불러오기"),
     "pages_settings_tag_player_auto_next_suggest_dialog_msg":
         MessageLookupByLibrary.simpleMessage(
           "활성화하면 다음 동영상으로 전환할 때 자동으로 추천 항목을 불러와 현재 재생목록을 교체합니다.\n\n이 옵션은 반복 모드와 충돌하므로, 활성화하면 반복 모드가 비활성화되고 재생목록을 제어하게 됩니다.",
@@ -705,9 +856,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "pages_settings_tag_player_codec_clear_unavailable":
         MessageLookupByLibrary.simpleMessage("재생 불가 항목 건너뛰기"),
     "pages_settings_tag_player_codec_clear_unavailable_description":
-        MessageLookupByLibrary.simpleMessage(
-          "재생할 수 없는 리소스(저작권/유료)를 자동으로 건너뛰고 다음 곡을 재생합니다",
-        ),
+        MessageLookupByLibrary.simpleMessage("재생 불가 트랙 자동 건너뛰기 및 정리"),
     "pages_settings_tag_player_codec_online_default_quality":
         MessageLookupByLibrary.simpleMessage("기본 온라인 재생 음질"),
     "pages_settings_tag_player_comment": MessageLookupByLibrary.simpleMessage(
@@ -723,25 +872,19 @@ class MessageLookup extends MessageLookupByLibrary {
     "pages_settings_tag_player_control_auto_play":
         MessageLookupByLibrary.simpleMessage("자동 재생"),
     "pages_settings_tag_player_control_auto_play_description":
-        MessageLookupByLibrary.simpleMessage(
-          "종료 당시 재생 중이었다면 앱 시작 시 자동으로 재생합니다",
-        ),
+        MessageLookupByLibrary.simpleMessage("종료 시 재생 중이었다면 시작 시 이어 재생"),
     "pages_settings_tag_player_control_quick_play":
         MessageLookupByLibrary.simpleMessage("빠른 재생"),
     "pages_settings_tag_player_control_quick_play_description":
-        MessageLookupByLibrary.simpleMessage(
-          "목록에서 곡을 탭할 때 동영상 상세 페이지를 건너뛰고 바로 재생합니다",
-        ),
+        MessageLookupByLibrary.simpleMessage("트랙 탭 시 바로 재생"),
     "pages_settings_tag_player_control_quick_playlist_replace":
         MessageLookupByLibrary.simpleMessage("빠른 재생목록 교체"),
     "pages_settings_tag_player_control_quick_playlist_replace_description":
-        MessageLookupByLibrary.simpleMessage(
-          "옵션 대화상자를 표시하지 않고 미리 설정된 방식으로 바로 교체합니다",
-        ),
+        MessageLookupByLibrary.simpleMessage("대기열 교체 확인 창 건너뛰기"),
     "pages_settings_tag_player_control_save_progress":
         MessageLookupByLibrary.simpleMessage("재생 위치 저장"),
     "pages_settings_tag_player_control_save_progress_description":
-        MessageLookupByLibrary.simpleMessage("다시 시작할 때 마지막 재생 위치를 복원합니다"),
+        MessageLookupByLibrary.simpleMessage("실행 시 마지막 재생 위치 복원"),
     "pages_settings_tag_search": MessageLookupByLibrary.simpleMessage("검색"),
     "pages_settings_tag_search_local_history":
         MessageLookupByLibrary.simpleMessage("로컬 검색 기록"),
@@ -790,6 +933,76 @@ class MessageLookup extends MessageLookupByLibrary {
     "play_control_previous": MessageLookupByLibrary.simpleMessage("이전 곡"),
     "play_control_resume": MessageLookupByLibrary.simpleMessage("다시 재생"),
     "play_control_stop": MessageLookupByLibrary.simpleMessage("정지"),
+    "player_confirm_cancel_timer": MessageLookupByLibrary.simpleMessage(
+      "취침 타이머를 취소할까요?",
+    ),
+    "sb_about": MessageLookupByLibrary.simpleMessage("SponsorBlock 정보"),
+    "sb_advanced_section": MessageLookupByLibrary.simpleMessage("고급 설정"),
+    "sb_categories_section": MessageLookupByLibrary.simpleMessage("카테고리 및 동작"),
+    "sb_category_update_failed": MessageLookupByLibrary.simpleMessage(
+      "카테고리 변경 실패",
+    ),
+    "sb_category_updated": MessageLookupByLibrary.simpleMessage("카테고리 변경됨"),
+    "sb_change_category": MessageLookupByLibrary.simpleMessage("카테고리 변경"),
+    "sb_choose_action": MessageLookupByLibrary.simpleMessage("동작 선택"),
+    "sb_downvote": MessageLookupByLibrary.simpleMessage("반대"),
+    "sb_enable": MessageLookupByLibrary.simpleMessage("SponsorBlock 사용"),
+    "sb_enable_desc": MessageLookupByLibrary.simpleMessage(
+      "광고, 인트로/아웃트로 자동 건너뛰기",
+    ),
+    "sb_input_seconds": MessageLookupByLibrary.simpleMessage("초 입력"),
+    "sb_jump_to_segment": MessageLookupByLibrary.simpleMessage("이 구간으로 이동"),
+    "sb_min_duration": MessageLookupByLibrary.simpleMessage("최소 구간 길이"),
+    "sb_min_duration_desc": MessageLookupByLibrary.simpleMessage(
+      "이보다 짧은 구간 무시",
+    ),
+    "sb_no_segments": MessageLookupByLibrary.simpleMessage(
+      "이 트랙에 구간 데이터가 없습니다",
+    ),
+    "sb_not_generated": MessageLookupByLibrary.simpleMessage("생성되지 않음"),
+    "sb_random": MessageLookupByLibrary.simpleMessage("랜덤"),
+    "sb_reset_categories": MessageLookupByLibrary.simpleMessage("카테고리 기본값 복원"),
+    "sb_reset_categories_done": MessageLookupByLibrary.simpleMessage(
+      "기본값으로 복원되었습니다",
+    ),
+    "sb_segment_info": MessageLookupByLibrary.simpleMessage("구간 정보"),
+    "sb_select_new_category": MessageLookupByLibrary.simpleMessage("새 카테고리 선택"),
+    "sb_server_status": MessageLookupByLibrary.simpleMessage("서버 상태"),
+    "sb_server_status_desc": MessageLookupByLibrary.simpleMessage("탭하여 연결 테스트"),
+    "sb_server_url": MessageLookupByLibrary.simpleMessage("서버 주소"),
+    "sb_set_color_title": m10,
+    "sb_settings": MessageLookupByLibrary.simpleMessage("SponsorBlock 세부 설정"),
+    "sb_settings_desc": MessageLookupByLibrary.simpleMessage(
+      "동작, 카테고리, 색상 및 통계 설정",
+    ),
+    "sb_show_skip_toast": MessageLookupByLibrary.simpleMessage("건너뛰기 알림 표시"),
+    "sb_show_skip_toast_desc": MessageLookupByLibrary.simpleMessage(
+      "자동 건너뛰기 시 알림 표시",
+    ),
+    "sb_skip_prompt": m11,
+    "sb_skip_segment": MessageLookupByLibrary.simpleMessage("이 구간 건너뛰기"),
+    "sb_status_checking": MessageLookupByLibrary.simpleMessage("확인 중..."),
+    "sb_status_error": MessageLookupByLibrary.simpleMessage("오류"),
+    "sb_status_ok": MessageLookupByLibrary.simpleMessage("정상"),
+    "sb_title": MessageLookupByLibrary.simpleMessage("Bilibili SponsorBlock"),
+    "sb_track_skip_count": MessageLookupByLibrary.simpleMessage("건너뛰기 통계 전송"),
+    "sb_track_skip_count_desc": MessageLookupByLibrary.simpleMessage(
+      "서버로 건너뛰기 횟수 전송",
+    ),
+    "sb_upvote": MessageLookupByLibrary.simpleMessage("추천"),
+    "sb_user_id": MessageLookupByLibrary.simpleMessage("사용자 ID"),
+    "sb_user_id_hint": MessageLookupByLibrary.simpleMessage("30자 이상"),
+    "sb_user_id_min_error": MessageLookupByLibrary.simpleMessage(
+      "사용자 ID는 30자 이상이어야 합니다",
+    ),
+    "sb_user_stats": MessageLookupByLibrary.simpleMessage("기여 및 통계"),
+    "sb_user_stats_loading": MessageLookupByLibrary.simpleMessage(
+      "통계 불러오는 중...",
+    ),
+    "sb_user_stats_tap": MessageLookupByLibrary.simpleMessage("탭하여 통계 보기"),
+    "sb_vote_failed": MessageLookupByLibrary.simpleMessage("투표 실패"),
+    "sb_vote_success": MessageLookupByLibrary.simpleMessage("투표 완료"),
+    "sb_vote_title": m12,
     "sheet_option_append_to_end": MessageLookupByLibrary.simpleMessage(
       "맨 끝에 추가",
     ),
@@ -804,6 +1017,10 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "sheet_option_replace_play_list_by_song_list":
         MessageLookupByLibrary.simpleMessage("현재 목록으로 재생목록을 교체하고 재생"),
+    "subtitle_none_available": MessageLookupByLibrary.simpleMessage(
+      "전환할 자막이 없습니다",
+    ),
+    "subtitle_switch_title": MessageLookupByLibrary.simpleMessage("자막 전환"),
     "subtitle_type_ai": MessageLookupByLibrary.simpleMessage("AI"),
     "subtitle_type_ai_summary": MessageLookupByLibrary.simpleMessage("AI 요약"),
     "subtitle_type_manual": MessageLookupByLibrary.simpleMessage("수동"),
@@ -841,6 +1058,19 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "util_update_checking": MessageLookupByLibrary.simpleMessage(
       "업데이트 확인 중...",
+    ),
+    "video_detail_added_to_queue_count": m13,
+    "video_detail_download_all_confirm": m14,
+    "video_detail_download_all_parts": MessageLookupByLibrary.simpleMessage(
+      "모든 파트 다운로드",
+    ),
+    "video_detail_download_all_tracks": MessageLookupByLibrary.simpleMessage(
+      "모든 트랙 다운로드",
+    ),
+    "video_detail_download_parts_title": m15,
+    "video_detail_download_selected_count": m16,
+    "video_detail_select_parts_hint": MessageLookupByLibrary.simpleMessage(
+      "파트를 선택하세요",
     ),
     "weight_login_cookie": MessageLookupByLibrary.simpleMessage("Cookie 로그인"),
     "weight_login_cookie_hint": MessageLookupByLibrary.simpleMessage(
@@ -905,9 +1135,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "사용 가능",
     ),
     "weight_player_audio_quilty_for_this_message":
-        MessageLookupByLibrary.simpleMessage(
-          "사용 가능한 음질은 로그인 상태, 프리미엄(대회원) 여부 및 음원에 따라 API에서 가져오며, 해당 곡에 이 음질만 존재한다는 의미는 아닙니다.\n다운로드한 곡은 다운로드 당시의 음질로만 재생됩니다.",
-        ),
+        MessageLookupByLibrary.simpleMessage("사용 가능한 음질은 계정 및 소스에 따라 다릅니다."),
     "weight_player_audio_quilty_for_this_using":
         MessageLookupByLibrary.simpleMessage("현재 사용 중"),
     "weight_player_audio_quilty_no_available":
@@ -1022,7 +1250,7 @@ class MessageLookup extends MessageLookupByLibrary {
         MessageLookupByLibrary.simpleMessage("다운로드됨"),
     "weight_video_detail_enable_auto_continue_message":
         MessageLookupByLibrary.simpleMessage(
-          "활성화하면 다음 동영상으로 전환할 때 자동으로 추천 항목을 불러와 현재 재생목록을 교체합니다.\n\n이 옵션은 반복 모드와 충돌하므로, 활성화하면 반복 모드가 비활성화되고 재생목록을 제어하게 됩니다.",
+          "트랙 변경 시 추천 목록으로 대기열을 교체합니다 (반복 모드 비활성화).",
         ),
     "weight_video_detail_enable_auto_continue_title":
         MessageLookupByLibrary.simpleMessage("추천 곡 연속 재생 활성화"),

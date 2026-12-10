@@ -227,7 +227,6 @@ class _RecommendFragmentState extends State<RecommendFragment>
 
   Widget _buildLastRefreshDivider(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
-    final isZh = Localizations.localeOf(context).languageCode == 'zh';
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
       child: Card(
@@ -254,7 +253,7 @@ class _RecommendFragmentState extends State<RecommendFragment>
                 ),
                 const SizedBox(width: 8),
                 Text(
-                  isZh ? '上次看到这里，点击刷新' : 'Last read here, tap to refresh',
+                  S.of(context).discover_refresh_last_read,
                   style: TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w500,

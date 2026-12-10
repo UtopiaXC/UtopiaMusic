@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:utopia_music/pages/main/settings/widgets/settings_widgets.dart';
 import 'package:utopia_music/providers/security_provider.dart';
+import 'package:utopia_music/widgets/common/liquid_glass_controls.dart';
 import 'package:utopia_music/widgets/common/liquid_glass_switch.dart';
 import 'package:utopia_music/generated/l10n.dart';
 
@@ -67,7 +68,7 @@ class SecuritySettingsPage extends StatelessWidget {
                       securityProvider.customLockDelayMinutes,
                     ),
                   ),
-                  trailing: DropdownButton<LockDelayOption>(
+                  trailing: LiquidGlassDropdown<LockDelayOption>(
                     value: securityProvider.lockDelayOption,
                     underline: const SizedBox(),
                     alignment: Alignment.centerRight,
@@ -132,42 +133,38 @@ class SecuritySettingsPage extends StatelessWidget {
     final TextEditingController controller = TextEditingController(
       text: provider.customLockDelayMinutes.toString(),
     );
-    showDialog(
+    showAdaptiveConfirmDialog(
       context: context,
-      builder: (context) {
-        return AlertDialog(
-          title: Text(S.of(context).common_custom),
-          content: TextField(
-            controller: controller,
-            keyboardType: TextInputType.number,
-            autofocus: true,
-            decoration: InputDecoration(
-              hintText: S
-                  .of(context)
-                  .pages_settings_tag_security_lock_delay_custom_input,
-              border: OutlineInputBorder(),
-              suffixText: S.of(context).time_minute,
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context),
-              child: Text(S.of(context).common_cancel),
-            ),
-            TextButton(
-              onPressed: () {
-                final int? minutes = int.tryParse(controller.text);
-                if (minutes != null && minutes >= 0) {
-                  provider.setCustomLockDelay(minutes);
-                  provider.setLockDelayOption(LockDelayOption.custom);
-                  Navigator.pop(context);
-                }
-              },
-              child: Text(S.of(context).common_confirm),
-            ),
-          ],
-        );
-      },
+      title: Text(S.of(context).common_custom),
+      content: TextField(
+        controller: controller,
+        keyboardType: TextInputType.number,
+        autofocus: true,
+        decoration: InputDecoration(
+          hintText: S
+              .of(context)
+              .pages_settings_tag_security_lock_delay_custom_input,
+          border: const OutlineInputBorder(),
+          suffixText: S.of(context).time_minute,
+        ),
+      ),
+      actionsBuilder: (dialogContext) => [
+        LiquidGlassActionButton.text(
+          onPressed: () => Navigator.pop(dialogContext),
+          label: Text(S.of(dialogContext).common_cancel),
+        ),
+        LiquidGlassActionButton.primary(
+          onPressed: () {
+            final int? minutes = int.tryParse(controller.text);
+            if (minutes != null && minutes >= 0) {
+              provider.setCustomLockDelay(minutes);
+              provider.setLockDelayOption(LockDelayOption.custom);
+              Navigator.pop(dialogContext);
+            }
+          },
+          label: Text(S.of(dialogContext).common_confirm),
+        ),
+      ],
     );
   }
 }

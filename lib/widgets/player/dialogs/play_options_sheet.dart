@@ -46,6 +46,7 @@ class PlayOptionsSheet extends StatelessWidget {
         desktopTitle: song.title,
         maxWidth: 440,
         maxHeight: 380,
+        mobileMinChildSize: 0.42,
         builder: (context) => PlayOptionsSheet(
           song: song,
           contextList: contextList,

@@ -1,5 +1,5 @@
 // DO NOT EDIT. This is code generated via package:intl/generate_localized.dart
-// This is a library.png that provides messages for a zh locale. All the
+// This is a library that provides messages for a zh locale. All the
 // messages from the main program should be duplicated here with the same
 // function name.
 
@@ -20,18 +20,58 @@ typedef String MessageIfAbsent(String messageStr, List<dynamic> args);
 class MessageLookup extends MessageLookupByLibrary {
   String get localeName => 'zh';
 
-  static String m0(title) => "当前没有${title}，请前往Bilibili创建";
+  static String m0(count) => "已屏蔽发送者 (${count})";
 
-  static String m1(title) => "确定要将 \"${title}\" 克隆成本地歌单吗？";
+  static String m1(count) => "已同步 ${count} 条云端规则";
 
-  static String m2(error) => "克隆失败: ${error}";
+  static String m2(count) => "播放全部 (${count})";
 
-  static String m3(title) => "确定要将 \"${title}\" 从此收藏夹移除吗？";
+  static String m3(count) => "${count}播放";
 
-  static String m4(title) => "确定要删除歌单 \"${title}\" 吗？";
+  static String m4(count) => "${count}万播放";
+
+  static String m5(title) => "当前没有${title}，请前往Bilibili创建";
+
+  static String m6(title) => "确定要将 \"${title}\" 克隆成本地歌单吗？";
+
+  static String m7(error) => "克隆失败: ${error}";
+
+  static String m8(title) => "确定要将 \"${title}\" 从此收藏夹移除吗？";
+
+  static String m9(title) => "确定要删除歌单 \"${title}\" 吗？";
+
+  static String m10(category) => "设置颜色 - ${category}";
+
+  static String m11(category) => "跳过: ${category}";
+
+  static String m12(category) => "投票与修正 - ${category}";
+
+  static String m13(count) => "已添加 ${count} 项到下载队列";
+
+  static String m14(count) => "确定要下载全部 ${count} 项吗？";
+
+  static String m15(selected, total) => "下载分P (${selected}/${total})";
+
+  static String m16(count) => "下载选中 (${count})";
 
   final messages = _notInlinedMessages(_notInlinedMessages);
   static Map<String, Function> _notInlinedMessages(_) => <String, Function>{
+    "collection_replace_ordered": MessageLookupByLibrary.simpleMessage(
+      "顺序替换当前播放列表",
+    ),
+    "collection_replaced_ordered": MessageLookupByLibrary.simpleMessage(
+      "已顺序替换播放列表并开启列表循环",
+    ),
+    "collection_save_local_parts": MessageLookupByLibrary.simpleMessage(
+      "保存到本地分P",
+    ),
+    "collection_saved_locally": MessageLookupByLibrary.simpleMessage(
+      "已保存分P合集到本地",
+    ),
+    "collection_update_local_parts": MessageLookupByLibrary.simpleMessage(
+      "更新本地分P",
+    ),
+    "common_add": MessageLookupByLibrary.simpleMessage("添加"),
     "common_ai_subtitle": MessageLookupByLibrary.simpleMessage("AI/字幕"),
     "common_alert": MessageLookupByLibrary.simpleMessage("警告"),
     "common_at_bottom": MessageLookupByLibrary.simpleMessage("到底了"),
@@ -40,6 +80,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "common_author": MessageLookupByLibrary.simpleMessage("UtopiaXC"),
     "common_cancel": MessageLookupByLibrary.simpleMessage("取消"),
     "common_clean": MessageLookupByLibrary.simpleMessage("清空"),
+    "common_clone": MessageLookupByLibrary.simpleMessage("克隆"),
     "common_close": MessageLookupByLibrary.simpleMessage("关闭"),
     "common_collection": MessageLookupByLibrary.simpleMessage("合集"),
     "common_collection_and_parts": MessageLookupByLibrary.simpleMessage(
@@ -54,6 +95,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "common_create": MessageLookupByLibrary.simpleMessage("创建"),
     "common_custom": MessageLookupByLibrary.simpleMessage("自定义"),
     "common_danmuku": MessageLookupByLibrary.simpleMessage("弹幕"),
+    "common_deselect_all": MessageLookupByLibrary.simpleMessage("取消全选"),
     "common_detail": MessageLookupByLibrary.simpleMessage("详情"),
     "common_disable": MessageLookupByLibrary.simpleMessage("禁用"),
     "common_done": MessageLookupByLibrary.simpleMessage("完成"),
@@ -67,6 +109,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "common_int": MessageLookupByLibrary.simpleMessage("整数"),
     "common_intro": MessageLookupByLibrary.simpleMessage("简介"),
     "common_limitation": MessageLookupByLibrary.simpleMessage("上限"),
+    "common_load_more": MessageLookupByLibrary.simpleMessage("加载更多"),
     "common_loaded_failed": MessageLookupByLibrary.simpleMessage("加载失败"),
     "common_local_song_list": MessageLookupByLibrary.simpleMessage("本地歌单"),
     "common_lyrics": MessageLookupByLibrary.simpleMessage("字幕"),
@@ -93,12 +136,16 @@ class MessageLookup extends MessageLookupByLibrary {
     "common_refresh": MessageLookupByLibrary.simpleMessage("刷新"),
     "common_replace": MessageLookupByLibrary.simpleMessage("替换"),
     "common_replace_playlist": MessageLookupByLibrary.simpleMessage("替换播放列表"),
+    "common_reset": MessageLookupByLibrary.simpleMessage("重置"),
     "common_retract": MessageLookupByLibrary.simpleMessage("收起"),
     "common_retry": MessageLookupByLibrary.simpleMessage("重试"),
     "common_save_in_bilibili_favourite_folder":
         MessageLookupByLibrary.simpleMessage("添加到 Bilibili 收藏夹"),
+    "common_search": MessageLookupByLibrary.simpleMessage("搜索"),
+    "common_select_all": MessageLookupByLibrary.simpleMessage("全选"),
     "common_subscribe": MessageLookupByLibrary.simpleMessage("关注"),
     "common_succeed": MessageLookupByLibrary.simpleMessage("成功"),
+    "common_tap_to_login": MessageLookupByLibrary.simpleMessage("点击登录"),
     "common_time": MessageLookupByLibrary.simpleMessage("时间"),
     "common_tips": MessageLookupByLibrary.simpleMessage("提示"),
     "common_title": MessageLookupByLibrary.simpleMessage("Utopia Music"),
@@ -119,10 +166,53 @@ class MessageLookup extends MessageLookupByLibrary {
     "connection_error_update_no_release": MessageLookupByLibrary.simpleMessage(
       "当前仓库没有发布版本",
     ),
+    "danmaku_add_keyword_hint": MessageLookupByLibrary.simpleMessage(
+      "添加本地屏蔽关键词",
+    ),
+    "danmaku_block_bottom": MessageLookupByLibrary.simpleMessage("屏蔽底部"),
+    "danmaku_block_color": MessageLookupByLibrary.simpleMessage("屏蔽彩色"),
+    "danmaku_block_scroll": MessageLookupByLibrary.simpleMessage("屏蔽滚动"),
+    "danmaku_block_sender": MessageLookupByLibrary.simpleMessage("屏蔽该发送者"),
+    "danmaku_block_text": MessageLookupByLibrary.simpleMessage("屏蔽此弹幕文本"),
+    "danmaku_block_top": MessageLookupByLibrary.simpleMessage("屏蔽顶部"),
+    "danmaku_blocked_senders_count": m0,
+    "danmaku_filter_settings": MessageLookupByLibrary.simpleMessage("弹幕屏蔽设置"),
+    "danmaku_filter_title": MessageLookupByLibrary.simpleMessage("弹幕屏蔽与云同步"),
+    "danmaku_list_title": MessageLookupByLibrary.simpleMessage("弹幕列表"),
+    "danmaku_local_keywords": MessageLookupByLibrary.simpleMessage("本地屏蔽关键词"),
+    "danmaku_merge_duplicates": MessageLookupByLibrary.simpleMessage("合并重复弹幕"),
+    "danmaku_merge_on_screen": MessageLookupByLibrary.simpleMessage("合并同屏相同弹幕"),
+    "danmaku_merge_on_screen_desc": MessageLookupByLibrary.simpleMessage(
+      "合并同屏重复弹幕",
+    ),
+    "danmaku_no_match": MessageLookupByLibrary.simpleMessage("无匹配弹幕"),
+    "danmaku_none": MessageLookupByLibrary.simpleMessage("没有弹幕"),
+    "danmaku_search_hint": MessageLookupByLibrary.simpleMessage("搜索弹幕内容..."),
+    "danmaku_sync_cloud": MessageLookupByLibrary.simpleMessage("同步 B 站云端屏蔽词"),
+    "danmaku_sync_cloud_count": m1,
+    "danmaku_sync_cloud_desc": MessageLookupByLibrary.simpleMessage(
+      "同步账号屏蔽词、正则与用户",
+    ),
+    "danmaku_sync_cloud_done": MessageLookupByLibrary.simpleMessage(
+      "云端弹幕规则已同步",
+    ),
+    "danmaku_sync_cloud_login_required": MessageLookupByLibrary.simpleMessage(
+      "同步失败，请先登录 B 站账号",
+    ),
+    "danmaku_sync_cloud_now": MessageLookupByLibrary.simpleMessage(
+      "立即同步云端屏蔽规则",
+    ),
     "desktop_always_on_top": MessageLookupByLibrary.simpleMessage("窗口置顶"),
     "desktop_always_on_top_desc": MessageLookupByLibrary.simpleMessage(
-      "保持主窗口始终显示在其他窗口最前方",
+      "保持窗口置顶",
     ),
+    "desktop_close_action": MessageLookupByLibrary.simpleMessage("关闭主窗口行为"),
+    "desktop_close_action_ask": MessageLookupByLibrary.simpleMessage("每次询问"),
+    "desktop_close_action_desc": MessageLookupByLibrary.simpleMessage(
+      "点击关闭按钮时的行为",
+    ),
+    "desktop_close_action_exit": MessageLookupByLibrary.simpleMessage("退出程序"),
+    "desktop_close_action_tray": MessageLookupByLibrary.simpleMessage("最小化到托盘"),
     "desktop_context_add_queue": MessageLookupByLibrary.simpleMessage(
       "添加到播放队列",
     ),
@@ -141,12 +231,12 @@ class MessageLookup extends MessageLookupByLibrary {
     "desktop_lyrics_color": MessageLookupByLibrary.simpleMessage("桌面字幕颜色"),
     "desktop_lyrics_enable": MessageLookupByLibrary.simpleMessage("开启桌面字幕"),
     "desktop_lyrics_enable_desc": MessageLookupByLibrary.simpleMessage(
-      "在桌面显示置顶透明歌词悬浮窗，最小化到托盘后依然保持同步",
+      "显示桌面透明悬浮歌词",
     ),
     "desktop_lyrics_font_size": MessageLookupByLibrary.simpleMessage("桌面字幕字号"),
     "desktop_lyrics_lock": MessageLookupByLibrary.simpleMessage("锁定桌面字幕（鼠标穿透）"),
     "desktop_lyrics_lock_desc": MessageLookupByLibrary.simpleMessage(
-      "锁定后字幕窗口不拦截鼠标点击，可在托盘或播放栏解锁",
+      "锁定后鼠标穿透，可在托盘或播放栏解锁",
     ),
     "desktop_lyrics_opacity": MessageLookupByLibrary.simpleMessage("桌面字幕不透明度"),
     "desktop_lyrics_section": MessageLookupByLibrary.simpleMessage("桌面字幕"),
@@ -154,17 +244,23 @@ class MessageLookup extends MessageLookupByLibrary {
       "关闭时最小化到系统托盘",
     ),
     "desktop_minimize_to_tray_desc": MessageLookupByLibrary.simpleMessage(
-      "点击关闭按钮时隐藏到任务栏托盘并继续后台播放，而不是退出程序",
+      "关闭窗口时最小化到托盘并继续播放",
     ),
     "desktop_nav_position": MessageLookupByLibrary.simpleMessage("导航栏位置"),
     "desktop_nav_position_desc": MessageLookupByLibrary.simpleMessage(
-      "可在顶部主导航与左侧边栏导航之间自由切换",
+      "切换顶部或侧边导航",
     ),
     "desktop_nav_position_side": MessageLookupByLibrary.simpleMessage("侧边"),
     "desktop_nav_position_top": MessageLookupByLibrary.simpleMessage("顶部"),
     "desktop_player_lyrics": MessageLookupByLibrary.simpleMessage("歌词"),
     "desktop_player_speed": MessageLookupByLibrary.simpleMessage("倍速"),
+    "desktop_sidebar_channels_section": MessageLookupByLibrary.simpleMessage(
+      "B站频道",
+    ),
     "desktop_sidebar_downloads": MessageLookupByLibrary.simpleMessage("下载管理"),
+    "desktop_sidebar_music_section": MessageLookupByLibrary.simpleMessage(
+      "发现音乐",
+    ),
     "desktop_sidebar_my_music": MessageLookupByLibrary.simpleMessage("我的音乐"),
     "desktop_sidebar_playlists": MessageLookupByLibrary.simpleMessage("歌单"),
     "desktop_top_back": MessageLookupByLibrary.simpleMessage("返回"),
@@ -176,14 +272,62 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "desktop_ui_scale": MessageLookupByLibrary.simpleMessage("界面缩放"),
     "desktop_ui_scale_desc": MessageLookupByLibrary.simpleMessage(
-      "整体调整文字与控件显示比例（80%–150%）",
+      "缩放文字与控件（80%–150%）",
     ),
     "desktop_ui_scale_reset": MessageLookupByLibrary.simpleMessage("恢复默认"),
     "desktop_volume": MessageLookupByLibrary.simpleMessage("音量"),
     "dialog_source_invalid": MessageLookupByLibrary.simpleMessage("资源无效"),
     "dialog_source_invalid_description": MessageLookupByLibrary.simpleMessage(
-      "当前请求的资源由于网络、版权原因或充电视频等无法播放，已停止播放。\n\n此后是否自动跳过并清理无效资源？",
+      "当前资源无法播放，是否自动跳过并清理无效资源？",
     ),
+    "discover_badge_music_pick": MessageLookupByLibrary.simpleMessage("音乐精选"),
+    "discover_featured": MessageLookupByLibrary.simpleMessage("热门精选"),
+    "discover_featured_podcasts": MessageLookupByLibrary.simpleMessage("精选播客"),
+    "discover_new_tab_debut": MessageLookupByLibrary.simpleMessage("新歌首发"),
+    "discover_new_tab_kichiku_zone": MessageLookupByLibrary.simpleMessage(
+      "鬼畜分区",
+    ),
+    "discover_new_tab_music_zone": MessageLookupByLibrary.simpleMessage("音乐分区"),
+    "discover_play_all_count": m2,
+    "discover_podcast_acg": MessageLookupByLibrary.simpleMessage("ACG杂谈"),
+    "discover_podcast_audiobooks": MessageLookupByLibrary.simpleMessage("有声书"),
+    "discover_podcast_radio": MessageLookupByLibrary.simpleMessage("故事电台"),
+    "discover_podcast_storytelling": MessageLookupByLibrary.simpleMessage(
+      "相声评书",
+    ),
+    "discover_podcast_tech_culture": MessageLookupByLibrary.simpleMessage(
+      "科技人文",
+    ),
+    "discover_refresh_last_read": MessageLookupByLibrary.simpleMessage(
+      "上次看到这里，点击刷新",
+    ),
+    "discover_section_bili_feed_subtitle": MessageLookupByLibrary.simpleMessage(
+      "个性首页与动态",
+    ),
+    "discover_section_bili_feed_title": MessageLookupByLibrary.simpleMessage(
+      "B站推荐",
+    ),
+    "discover_section_hot_subtitle": MessageLookupByLibrary.simpleMessage(
+      "B站高热度音乐榜",
+    ),
+    "discover_section_hot_title": MessageLookupByLibrary.simpleMessage("热歌精选"),
+    "discover_section_new_zone": MessageLookupByLibrary.simpleMessage(
+      "新歌与音乐分区推荐",
+    ),
+    "discover_section_podcasts_subtitle": MessageLookupByLibrary.simpleMessage(
+      "有声电台长音频",
+    ),
+    "discover_section_roam_subtitle": MessageLookupByLibrary.simpleMessage(
+      "新歌首发与音乐区",
+    ),
+    "discover_section_roam_title": MessageLookupByLibrary.simpleMessage("音乐漫游"),
+    "discover_tab_channels": MessageLookupByLibrary.simpleMessage("B站频道"),
+    "discover_tab_for_you": MessageLookupByLibrary.simpleMessage("精选"),
+    "discover_tab_hot": MessageLookupByLibrary.simpleMessage("热歌"),
+    "discover_tab_new": MessageLookupByLibrary.simpleMessage("新歌"),
+    "discover_tab_podcasts": MessageLookupByLibrary.simpleMessage("播客"),
+    "discover_views_count": m3,
+    "discover_views_ten_thousand": m4,
     "item_options_add_to_play_list": MessageLookupByLibrary.simpleMessage(
       "添加播放列表",
     ),
@@ -264,7 +408,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "pages_library_category_empty_local": MessageLookupByLibrary.simpleMessage(
       "当前无本地歌单",
     ),
-    "pages_library_category_empty_online": m0,
+    "pages_library_category_empty_online": m5,
     "pages_library_category_empty_parts": MessageLookupByLibrary.simpleMessage(
       "当前暂无本地分P合集，您可以在播放分P视频时将其保存到本地分P列表。",
     ),
@@ -320,8 +464,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "pages_library_download_status_queued":
         MessageLookupByLibrary.simpleMessage("队列中"),
     "pages_library_online_clone": MessageLookupByLibrary.simpleMessage("克隆歌单"),
-    "pages_library_online_clone_confirm": m1,
-    "pages_library_online_clone_failed": m2,
+    "pages_library_online_clone_confirm": m6,
+    "pages_library_online_clone_failed": m7,
     "pages_library_online_clone_success": MessageLookupByLibrary.simpleMessage(
       "已克隆到本地歌单",
     ),
@@ -366,11 +510,11 @@ class MessageLookup extends MessageLookupByLibrary {
     "pages_library_online_remove_video": MessageLookupByLibrary.simpleMessage(
       "移除视频",
     ),
-    "pages_library_online_remove_video_confirm": m3,
+    "pages_library_online_remove_video_confirm": m8,
     "pages_library_playlist_create": MessageLookupByLibrary.simpleMessage(
       "创建歌单",
     ),
-    "pages_library_playlist_delete_confirm": m4,
+    "pages_library_playlist_delete_confirm": m9,
     "pages_library_playlist_desc": MessageLookupByLibrary.simpleMessage(
       "描述 (可选)",
     ),
@@ -446,10 +590,19 @@ class MessageLookup extends MessageLookupByLibrary {
     "pages_settings_appearance_global": MessageLookupByLibrary.simpleMessage(
       "全局",
     ),
+    "pages_settings_appearance_legacy_ui": MessageLookupByLibrary.simpleMessage(
+      "旧版 UI",
+    ),
+    "pages_settings_appearance_legacy_ui_desc":
+        MessageLookupByLibrary.simpleMessage("使用1.0.0及以前版本的旧UI"),
     "pages_settings_appearance_liquid_glass":
         MessageLookupByLibrary.simpleMessage("液态玻璃"),
     "pages_settings_appearance_liquid_glass_desc":
-        MessageLookupByLibrary.simpleMessage("使用毛玻璃与悬浮导航替代默认材质风格"),
+        MessageLookupByLibrary.simpleMessage("使用iOS26液态玻璃设计语言重构UI"),
+    "pages_settings_appearance_liquid_glass_low_power":
+        MessageLookupByLibrary.simpleMessage("低消耗模式"),
+    "pages_settings_appearance_liquid_glass_low_power_desc":
+        MessageLookupByLibrary.simpleMessage("降低玻璃效果减少渲染压力"),
     "pages_settings_appearance_monet_active":
         MessageLookupByLibrary.simpleMessage("当前使用系统壁纸配色"),
     "pages_settings_appearance_monet_color":
@@ -530,9 +683,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "pages_settings_tag_download_cache_clear_cache_cleared":
         MessageLookupByLibrary.simpleMessage("缓存已清空"),
     "pages_settings_tag_download_cache_clear_cache_description":
-        MessageLookupByLibrary.simpleMessage(
-          "确定要删除所有已缓存的歌曲文件并重置统计数据吗？\n这将需要重新下载所有歌曲。",
-        ),
+        MessageLookupByLibrary.simpleMessage("删除所有缓存曲目并重置统计？"),
     "pages_settings_tag_download_cache_used":
         MessageLookupByLibrary.simpleMessage("当前占用"),
     "pages_settings_tag_download_clear": MessageLookupByLibrary.simpleMessage(
@@ -545,13 +696,13 @@ class MessageLookup extends MessageLookupByLibrary {
     "pages_settings_tag_download_download_clear_downloaded_cleared":
         MessageLookupByLibrary.simpleMessage("下载已清空"),
     "pages_settings_tag_download_download_clear_downloaded_description":
-        MessageLookupByLibrary.simpleMessage("确定要删除所有已下载的歌曲文件吗？此操作不可恢复。"),
+        MessageLookupByLibrary.simpleMessage("删除所有已下载曲目？此操作不可恢复。"),
     "pages_settings_tag_download_other_cache_cannot_less_than_10":
         MessageLookupByLibrary.simpleMessage("缓存大小不能小于 10 MB"),
     "pages_settings_tag_download_other_cache_clean_cleaned":
         MessageLookupByLibrary.simpleMessage("其他缓存已清除"),
     "pages_settings_tag_download_other_cache_clean_description_dialog":
-        MessageLookupByLibrary.simpleMessage("这将清除图片缓存和页面状态缓存，确定要继续吗？"),
+        MessageLookupByLibrary.simpleMessage("清除图片和页面缓存？"),
     "pages_settings_tag_download_other_cache_clean_dialog":
         MessageLookupByLibrary.simpleMessage("清空其他缓存"),
     "pages_settings_tag_download_other_limitation_description":
@@ -610,9 +761,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "pages_settings_tag_general_initial_reset_app":
         MessageLookupByLibrary.simpleMessage("重置软件"),
     "pages_settings_tag_general_initial_reset_app_alert_message":
-        MessageLookupByLibrary.simpleMessage(
-          "是否将软件彻底重置为刚安装的状态？\n此操作将清空所有数据（包括已下载内容、缓存、登录信息、设置等）并重启应用。",
-        ),
+        MessageLookupByLibrary.simpleMessage("清空所有数据与设置并重启应用？"),
     "pages_settings_tag_general_initial_reset_settings":
         MessageLookupByLibrary.simpleMessage("重置为默认设置"),
     "pages_settings_tag_general_initial_reset_settings_alert_message":
@@ -638,15 +787,13 @@ class MessageLookup extends MessageLookupByLibrary {
     "pages_settings_tag_network_play_history_location":
         MessageLookupByLibrary.simpleMessage("定位在线播放历史"),
     "pages_settings_tag_network_play_history_location_description":
-        MessageLookupByLibrary.simpleMessage("开始播放时从远程历史记录中恢复播放进度"),
+        MessageLookupByLibrary.simpleMessage("从云端历史恢复进度"),
     "pages_settings_tag_network_play_history_report":
         MessageLookupByLibrary.simpleMessage("上报播放记录"),
     "pages_settings_tag_network_play_history_report_delay":
         MessageLookupByLibrary.simpleMessage("上报延迟"),
     "pages_settings_tag_network_play_history_report_delay_description":
-        MessageLookupByLibrary.simpleMessage(
-          "为防止出现大量无效请求，将在开始播放的指定时间后才会上报播放进度",
-        ),
+        MessageLookupByLibrary.simpleMessage("播放开始后延迟上报进度"),
     "pages_settings_tag_network_play_history_report_description":
         MessageLookupByLibrary.simpleMessage("将播放历史同步到B站"),
     "pages_settings_tag_network_request_delay":
@@ -660,7 +807,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "pages_settings_tag_player_auto_next_suggest":
         MessageLookupByLibrary.simpleMessage("推荐连播"),
     "pages_settings_tag_player_auto_next_suggest_description":
-        MessageLookupByLibrary.simpleMessage("自动获取下一个视频的推荐并替换播放列表"),
+        MessageLookupByLibrary.simpleMessage("切歌时自动加载推荐列表"),
     "pages_settings_tag_player_auto_next_suggest_dialog_msg":
         MessageLookupByLibrary.simpleMessage(
           "如果启动推荐视频自由连播，再切换到下一个视频的时候，将会自动获取下一个视频的推荐并替换播放列表，而不是播放本视频的推荐列表。\n\n本选项与循环模式冲突，当启用时，将禁用循环模式，并接管播放列表。",
@@ -671,7 +818,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "pages_settings_tag_player_codec_clear_unavailable":
         MessageLookupByLibrary.simpleMessage("自动跳过失效资源"),
     "pages_settings_tag_player_codec_clear_unavailable_description":
-        MessageLookupByLibrary.simpleMessage("遇到版权或充电视频等无效资源时，静默清理并播放下一首"),
+        MessageLookupByLibrary.simpleMessage("自动跳过并清理无效资源"),
     "pages_settings_tag_player_codec_online_default_quality":
         MessageLookupByLibrary.simpleMessage("默认在线播放音质"),
     "pages_settings_tag_player_comment": MessageLookupByLibrary.simpleMessage(
@@ -687,19 +834,19 @@ class MessageLookup extends MessageLookupByLibrary {
     "pages_settings_tag_player_control_auto_play":
         MessageLookupByLibrary.simpleMessage("自动播放"),
     "pages_settings_tag_player_control_auto_play_description":
-        MessageLookupByLibrary.simpleMessage("退出软件时如果正在播放则打开软件时自动播放"),
+        MessageLookupByLibrary.simpleMessage("退出时若正在播放，启动后继续"),
     "pages_settings_tag_player_control_quick_play":
         MessageLookupByLibrary.simpleMessage("快速播放列表"),
     "pages_settings_tag_player_control_quick_play_description":
-        MessageLookupByLibrary.simpleMessage("点击列表曲目时跳过视频详情，直接播放或选择加入播放列表"),
+        MessageLookupByLibrary.simpleMessage("点击曲目直接播放"),
     "pages_settings_tag_player_control_quick_playlist_replace":
         MessageLookupByLibrary.simpleMessage("快速列表替换"),
     "pages_settings_tag_player_control_quick_playlist_replace_description":
-        MessageLookupByLibrary.simpleMessage("替换播放列表时不弹出方式选择弹窗，直接以选定方式执行"),
+        MessageLookupByLibrary.simpleMessage("跳过替换列表确认弹窗"),
     "pages_settings_tag_player_control_save_progress":
         MessageLookupByLibrary.simpleMessage("保存播放进度"),
     "pages_settings_tag_player_control_save_progress_description":
-        MessageLookupByLibrary.simpleMessage("重启软件时定位到最后播放的音乐的进度条位置"),
+        MessageLookupByLibrary.simpleMessage("重启后恢复上次播放进度"),
     "pages_settings_tag_search": MessageLookupByLibrary.simpleMessage("搜索"),
     "pages_settings_tag_search_local_history":
         MessageLookupByLibrary.simpleMessage("本地搜索历史"),
@@ -748,6 +895,66 @@ class MessageLookup extends MessageLookupByLibrary {
     "play_control_previous": MessageLookupByLibrary.simpleMessage("上一曲"),
     "play_control_resume": MessageLookupByLibrary.simpleMessage("恢复"),
     "play_control_stop": MessageLookupByLibrary.simpleMessage("停止"),
+    "player_confirm_cancel_timer": MessageLookupByLibrary.simpleMessage(
+      "是否关闭定时器？",
+    ),
+    "sb_about": MessageLookupByLibrary.simpleMessage("关于小电视空降助手"),
+    "sb_advanced_section": MessageLookupByLibrary.simpleMessage("高级设置"),
+    "sb_categories_section": MessageLookupByLibrary.simpleMessage("片段类型与行为"),
+    "sb_category_update_failed": MessageLookupByLibrary.simpleMessage("修改类别失败"),
+    "sb_category_updated": MessageLookupByLibrary.simpleMessage("修改类别成功"),
+    "sb_change_category": MessageLookupByLibrary.simpleMessage("更改类别"),
+    "sb_choose_action": MessageLookupByLibrary.simpleMessage("选择行为"),
+    "sb_downvote": MessageLookupByLibrary.simpleMessage("反对票"),
+    "sb_enable": MessageLookupByLibrary.simpleMessage("启用小电视空降助手"),
+    "sb_enable_desc": MessageLookupByLibrary.simpleMessage("自动跳过赞助、片头片尾等片段"),
+    "sb_input_seconds": MessageLookupByLibrary.simpleMessage("输入秒数"),
+    "sb_jump_to_segment": MessageLookupByLibrary.simpleMessage("跳至此片段"),
+    "sb_min_duration": MessageLookupByLibrary.simpleMessage("最短片段时长"),
+    "sb_min_duration_desc": MessageLookupByLibrary.simpleMessage("忽略短于此时长的片段"),
+    "sb_no_segments": MessageLookupByLibrary.simpleMessage("当前曲目无空降片段数据"),
+    "sb_not_generated": MessageLookupByLibrary.simpleMessage("未生成"),
+    "sb_random": MessageLookupByLibrary.simpleMessage("随机"),
+    "sb_reset_categories": MessageLookupByLibrary.simpleMessage("恢复分类默认设置"),
+    "sb_reset_categories_done": MessageLookupByLibrary.simpleMessage(
+      "已恢复默认跳过设置",
+    ),
+    "sb_segment_info": MessageLookupByLibrary.simpleMessage("空降片段信息"),
+    "sb_select_new_category": MessageLookupByLibrary.simpleMessage("选择新类别"),
+    "sb_server_status": MessageLookupByLibrary.simpleMessage("服务器状态"),
+    "sb_server_status_desc": MessageLookupByLibrary.simpleMessage("点击测试服务器连接"),
+    "sb_server_url": MessageLookupByLibrary.simpleMessage("服务器地址"),
+    "sb_set_color_title": m10,
+    "sb_settings": MessageLookupByLibrary.simpleMessage("空降助手详细设置"),
+    "sb_settings_desc": MessageLookupByLibrary.simpleMessage("设置跳过行为、类别、颜色与统计"),
+    "sb_show_skip_toast": MessageLookupByLibrary.simpleMessage("显示跳过提示"),
+    "sb_show_skip_toast_desc": MessageLookupByLibrary.simpleMessage(
+      "自动跳过时弹出提示",
+    ),
+    "sb_skip_prompt": m11,
+    "sb_skip_segment": MessageLookupByLibrary.simpleMessage("跳过此片段"),
+    "sb_status_checking": MessageLookupByLibrary.simpleMessage("检测中..."),
+    "sb_status_error": MessageLookupByLibrary.simpleMessage("异常"),
+    "sb_status_ok": MessageLookupByLibrary.simpleMessage("正常"),
+    "sb_title": MessageLookupByLibrary.simpleMessage("小电视空降助手"),
+    "sb_track_skip_count": MessageLookupByLibrary.simpleMessage("跳过次数统计"),
+    "sb_track_skip_count_desc": MessageLookupByLibrary.simpleMessage(
+      "向服务器发送跳过统计",
+    ),
+    "sb_upvote": MessageLookupByLibrary.simpleMessage("赞成票"),
+    "sb_user_id": MessageLookupByLibrary.simpleMessage("用户 ID"),
+    "sb_user_id_hint": MessageLookupByLibrary.simpleMessage("至少 30 个字符"),
+    "sb_user_id_min_error": MessageLookupByLibrary.simpleMessage(
+      "用户 ID 至少需要 30 个字符",
+    ),
+    "sb_user_stats": MessageLookupByLibrary.simpleMessage("您的贡献与统计"),
+    "sb_user_stats_loading": MessageLookupByLibrary.simpleMessage(
+      "正在加载统计数据...",
+    ),
+    "sb_user_stats_tap": MessageLookupByLibrary.simpleMessage("点击获取贡献信息"),
+    "sb_vote_failed": MessageLookupByLibrary.simpleMessage("投票失败"),
+    "sb_vote_success": MessageLookupByLibrary.simpleMessage("投票成功"),
+    "sb_vote_title": m12,
     "sheet_option_append_to_end": MessageLookupByLibrary.simpleMessage(
       "将该单曲添加到末尾",
     ),
@@ -762,6 +969,8 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "sheet_option_replace_play_list_by_song_list":
         MessageLookupByLibrary.simpleMessage("使用当前歌曲列表替换播放列表并播放"),
+    "subtitle_none_available": MessageLookupByLibrary.simpleMessage("没有可切换的字幕"),
+    "subtitle_switch_title": MessageLookupByLibrary.simpleMessage("切换字幕"),
     "subtitle_type_ai": MessageLookupByLibrary.simpleMessage("AI"),
     "subtitle_type_ai_summary": MessageLookupByLibrary.simpleMessage("AI 总结"),
     "subtitle_type_manual": MessageLookupByLibrary.simpleMessage("人工"),
@@ -796,6 +1005,19 @@ class MessageLookup extends MessageLookupByLibrary {
       "当前已是最新版本",
     ),
     "util_update_checking": MessageLookupByLibrary.simpleMessage("正在检查更新..."),
+    "video_detail_added_to_queue_count": m13,
+    "video_detail_download_all_confirm": m14,
+    "video_detail_download_all_parts": MessageLookupByLibrary.simpleMessage(
+      "下载全部分P",
+    ),
+    "video_detail_download_all_tracks": MessageLookupByLibrary.simpleMessage(
+      "下载全部曲目",
+    ),
+    "video_detail_download_parts_title": m15,
+    "video_detail_download_selected_count": m16,
+    "video_detail_select_parts_hint": MessageLookupByLibrary.simpleMessage(
+      "请选择分P",
+    ),
     "weight_login_cookie": MessageLookupByLibrary.simpleMessage("Cookie 登录"),
     "weight_login_cookie_hint": MessageLookupByLibrary.simpleMessage(
       "请从浏览器中复制完整的 Cookie 字符串粘贴到下方。",
@@ -851,9 +1073,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "该曲可用",
     ),
     "weight_player_audio_quilty_for_this_message":
-        MessageLookupByLibrary.simpleMessage(
-          "可用的音质通过请求接口得到，基于您的登录状态、大会员情况、与音源因素共同决定，不代表该曲目只有以下音质。\n下载的曲目仅能使用下载时的音质。",
-        ),
+        MessageLookupByLibrary.simpleMessage("可用音质取决于账号与音源；已下载曲目仅保留下载音质。"),
     "weight_player_audio_quilty_for_this_using":
         MessageLookupByLibrary.simpleMessage("当前使用"),
     "weight_player_audio_quilty_no_available":
@@ -963,9 +1183,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "weight_video_detail_download_downloaded":
         MessageLookupByLibrary.simpleMessage("已下载"),
     "weight_video_detail_enable_auto_continue_message":
-        MessageLookupByLibrary.simpleMessage(
-          "如果启动推荐视频自由连播，再切换到下一个视频的时候，将会自动获取下一个视频的推荐并替换播放列表，而不是播放本视频的推荐列表。\n\n本选项与循环模式冲突，当启用时，将禁用循环模式，并接管播放列表。",
-        ),
+        MessageLookupByLibrary.simpleMessage("切歌时自动获取推荐并接管播放列表（开启后将禁用循环模式）。"),
     "weight_video_detail_enable_auto_continue_title":
         MessageLookupByLibrary.simpleMessage("开启推荐连播"),
     "weight_video_detail_more_comments": MessageLookupByLibrary.simpleMessage(

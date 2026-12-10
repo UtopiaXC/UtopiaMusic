@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:utopia_music/generated/l10n.dart';
 import 'package:utopia_music/models/sponsor_block/segment_model.dart';
 import 'package:utopia_music/models/sponsor_block/segment_type.dart';
 import 'package:utopia_music/models/sponsor_block/skip_type.dart';
@@ -28,10 +29,11 @@ class SBDetailDialog extends StatelessWidget {
   }
 
   void _showVoteDialog(BuildContext context, SponsorBlockProvider provider, SegmentModel segment) {
+    final s = S.of(context);
     showDialog(
       context: context,
       builder: (ctx) => SimpleDialog(
-        title: Text('投票与修正 - ${segment.segmentType.shortTitle}'),
+        title: Text(s.sb_vote_title(segment.segmentType.shortTitle)),
         children: [
           SimpleDialogOption(
             onPressed: () async {
@@ -39,15 +41,15 @@ class SBDetailDialog extends StatelessWidget {
               final ok = await provider.voteOnSegment(segment, 1);
               if (context.mounted) {
                 ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(content: Text(ok ? '投票成功' : '投票失败')),
+                  SnackBar(content: Text(ok ? s.sb_vote_success : s.sb_vote_failed)),
                 );
               }
             },
-            child: const Row(
+            child: Row(
               children: [
-                Icon(Icons.thumb_up_outlined, size: 20),
-                SizedBox(width: 12),
-                Text('赞成票'),
+                const Icon(Icons.thumb_up_outlined, size: 20),
+                const SizedBox(width: 12),
+                Text(s.sb_upvote),
               ],
             ),
           ),
@@ -57,15 +59,15 @@ class SBDetailDialog extends StatelessWidget {
               final ok = await provider.voteOnSegment(segment, 0);
               if (context.mounted) {
                 ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(content: Text(ok ? '投票成功' : '投票失败')),
+                  SnackBar(content: Text(ok ? s.sb_vote_success : s.sb_vote_failed)),
                 );
               }
             },
-            child: const Row(
+            child: Row(
               children: [
-                Icon(Icons.thumb_down_outlined, size: 20),
-                SizedBox(width: 12),
-                Text('反对票'),
+                const Icon(Icons.thumb_down_outlined, size: 20),
+                const SizedBox(width: 12),
+                Text(s.sb_downvote),
               ],
             ),
           ),
@@ -74,11 +76,11 @@ class SBDetailDialog extends StatelessWidget {
               Navigator.of(ctx).pop();
               _showCategoryDialog(context, provider, segment);
             },
-            child: const Row(
+            child: Row(
               children: [
-                Icon(Icons.category_outlined, size: 20),
-                SizedBox(width: 12),
-                Text('更改类别'),
+                const Icon(Icons.category_outlined, size: 20),
+                const SizedBox(width: 12),
+                Text(s.sb_change_category),
               ],
             ),
           ),
@@ -92,10 +94,11 @@ class SBDetailDialog extends StatelessWidget {
     SponsorBlockProvider provider,
     SegmentModel segment,
   ) {
+    final s = S.of(context);
     showDialog(
       context: context,
       builder: (ctx) => SimpleDialog(
-        title: const Text('选择新类别'),
+        title: Text(s.sb_select_new_category),
         children: SegmentType.values.map((cat) {
           final color = provider.getColor(cat);
           return SimpleDialogOption(
@@ -104,7 +107,11 @@ class SBDetailDialog extends StatelessWidget {
               final ok = await provider.changeCategory(segment, cat);
               if (context.mounted) {
                 ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(content: Text(ok ? '修改类别成功' : '修改类别失败')),
+                  SnackBar(
+                    content: Text(
+                      ok ? s.sb_category_updated : s.sb_category_update_failed,
+                    ),
+                  ),
                 );
               }
             },
@@ -136,10 +143,11 @@ class SBDetailDialog extends StatelessWidget {
     final isDesktop =
         PlatformUtils.isDesktop || FluentTheme.isFluent(context);
 
+    final s = S.of(context);
     final listContent = segments.isEmpty
-        ? const Padding(
-            padding: EdgeInsets.symmetric(vertical: 24.0),
-            child: Center(child: Text('当前曲目无空降片段数据')),
+        ? Padding(
+            padding: const EdgeInsets.symmetric(vertical: 24.0),
+            child: Center(child: Text(s.sb_no_segments)),
           )
         : ListView.separated(
             shrinkWrap: !isDesktop,
@@ -167,14 +175,14 @@ class SBDetailDialog extends StatelessWidget {
                   style: const TextStyle(fontWeight: FontWeight.w500),
                 ),
                 subtitle: Text(
-                  '${_formatMs(seg.segment.$1)} 至 ${_formatMs(seg.segment.$2)} · ${seg.skipType.label}',
+                  '${_formatMs(seg.segment.$1)} - ${_formatMs(seg.segment.$2)} · ${seg.skipType.label}',
                   style: TextStyle(
                     fontSize: 12,
                     color: theme.colorScheme.outline,
                   ),
                 ),
                 trailing: IconButton(
-                  tooltip: isShowOnly ? '跳至此片段' : '跳过此片段',
+                  tooltip: isShowOnly ? s.sb_jump_to_segment : s.sb_skip_segment,
                   icon: Icon(
                     isShowOnly ? Icons.my_location : Icons.skip_next,
                     size: 20,
@@ -203,11 +211,11 @@ class SBDetailDialog extends StatelessWidget {
     }
 
     return AlertDialog(
-      title: const Row(
+      title: Row(
         children: [
-          Icon(Icons.shield_outlined),
-          SizedBox(width: 8),
-          Text('空降片段信息'),
+          const Icon(Icons.shield_outlined),
+          const SizedBox(width: 8),
+          Text(s.sb_segment_info),
         ],
       ),
       content: SizedBox(
@@ -217,7 +225,7 @@ class SBDetailDialog extends StatelessWidget {
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: const Text('关闭'),
+          child: Text(s.common_close),
         ),
       ],
     );

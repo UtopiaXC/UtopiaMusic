@@ -10,7 +10,9 @@ import 'package:utopia_music/utils/log.dart';
 const String _tag = "TIMER_DIALOG";
 
 class TimerDialog extends StatefulWidget {
-  const TimerDialog({super.key});
+  final ScrollController? scrollController;
+
+  const TimerDialog({super.key, this.scrollController});
 
   @override
   State<TimerDialog> createState() => _TimerDialogState();
@@ -92,51 +94,52 @@ class _TimerDialogState extends State<TimerDialog>
     ).isLiveMode;
     final body = Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16.0),
-      child: SizedBox(
-        height: 400,
-        child: Column(
-          children: [
-            SizedBox(height: isDesktop ? 8 : 16),
-            CheckboxListTile(
-              enabled: !isLiveMode,
-              value: isLiveMode ? false : _stopAfterCurrent,
-              onChanged: isLiveMode
-                  ? null
-                  : (value) {
-                      setState(() {
-                        _stopAfterCurrent = value ?? false;
-                      });
-                    },
-              title: Text(
-                S.of(context).weight_player_timer_stop_at_end_message,
-              ),
+      child: Column(
+        children: [
+          if (isDesktop) const SizedBox(height: 8),
+          CheckboxListTile(
+            enabled: !isLiveMode,
+            value: isLiveMode ? false : _stopAfterCurrent,
+            onChanged: isLiveMode
+                ? null
+                : (value) {
+                    setState(() {
+                      _stopAfterCurrent = value ?? false;
+                    });
+                  },
+            title: Text(
+              S.of(context).weight_player_timer_stop_at_end_message,
             ),
-            TabBar(
+          ),
+          TabBar(
+            controller: _tabController,
+            tabs: [
+              Tab(text: S.of(context).weight_player_timer_discount_stop),
+              Tab(text: S.of(context).weight_player_timer_timestamp_stop),
+            ],
+          ),
+          Expanded(
+            child: TabBarView(
               controller: _tabController,
-              tabs: [
-                Tab(text: S.of(context).weight_player_timer_discount_stop),
-                Tab(text: S.of(context).weight_player_timer_timestamp_stop),
-              ],
+              children: [_buildCountdownTab(), _buildSpecificTimeTab()],
             ),
-            Expanded(
-              child: TabBarView(
-                controller: _tabController,
-                children: [_buildCountdownTab(), _buildSpecificTimeTab()],
-              ),
-            ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
     if (isDesktop) {
-      return Material(type: MaterialType.transparency, child: body);
+      return Material(
+        type: MaterialType.transparency,
+        child: SizedBox(height: 400, child: body),
+      );
     }
-    return SafeArea(child: body);
+    return SafeArea(top: false, child: body);
   }
 
   Widget _buildCountdownTab() {
     Log.v(_tag, "_buildCountdownTab");
     return ListView(
+      controller: widget.scrollController,
       children: [
         ListTile(
           title: Text('15 ${S.of(context).time_minute}'),

@@ -10,7 +10,7 @@ import 'package:utopia_music/providers/auth_provider.dart';
 import 'package:utopia_music/providers/player_provider.dart';
 import 'package:utopia_music/theme/fluent_theme.dart';
 import 'package:utopia_music/utils/platform_utils.dart';
-import 'package:utopia_music/widgets/common/liquid_glass_container.dart';
+import 'package:utopia_music/widgets/common/liquid_glass_controls.dart';
 import 'package:utopia_music/widgets/fluent/fluent_widgets.dart';
 import 'package:utopia_music/widgets/song_list/song_list_item.dart';
 import 'package:html_unescape/html_unescape.dart';
@@ -21,8 +21,14 @@ import 'package:utopia_music/generated/l10n.dart';
 class SpaceSheet extends StatefulWidget {
   final int mid;
   final LiveApi? liveApi;
+  final ScrollController? scrollController;
 
-  const SpaceSheet({super.key, required this.mid, this.liveApi});
+  const SpaceSheet({
+    super.key,
+    required this.mid,
+    this.liveApi,
+    this.scrollController,
+  });
 
   @override
   State<SpaceSheet> createState() => _SpaceSheetState();
@@ -407,17 +413,12 @@ class _SpaceSheetState extends State<SpaceSheet>
         children: [
           Padding(
             padding: EdgeInsets.only(
-              top: isDesktop ? 8.0 : 16.0,
+              top: isDesktop ? 8.0 : 0.0,
               left: 8.0,
               right: 8.0,
             ),
             child: Row(
               children: [
-                if (!isDesktop)
-                  IconButton(
-                    icon: const Icon(Icons.keyboard_arrow_down),
-                    onPressed: () => Navigator.pop(context),
-                  ),
                 const Spacer(),
                 IconButton(
                   icon: const Icon(Icons.open_in_new, size: 18),
@@ -460,24 +461,9 @@ class _SpaceSheetState extends State<SpaceSheet>
       );
     }
 
-    if (isDesktop) {
-      return Material(
-        type: MaterialType.transparency,
-        child: buildBody(_desktopScrollController),
-      );
-    }
-
-    return DraggableScrollableSheet(
-      initialChildSize: 0.9,
-      minChildSize: 0.5,
-      maxChildSize: 0.95,
-      builder: (context, scrollController) {
-        return LiquidGlassSheetSurface(
-          fallbackColor: colorScheme.surface,
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(22)),
-          child: buildBody(scrollController),
-        );
-      },
+    return Material(
+      type: MaterialType.transparency,
+      child: buildBody(widget.scrollController ?? _desktopScrollController),
     );
   }
 
@@ -746,7 +732,7 @@ class _SpaceSheetState extends State<SpaceSheet>
               else
                 const SizedBox(),
 
-              DropdownButton<String>(
+              LiquidGlassDropdown<String>(
                 value: _videoOrder,
                 items: [
                   DropdownMenuItem(
@@ -767,7 +753,6 @@ class _SpaceSheetState extends State<SpaceSheet>
                   }
                 },
                 underline: const SizedBox(),
-                icon: const Icon(Icons.sort),
               ),
             ],
           ),
@@ -933,10 +918,17 @@ class _SpaceSheetState extends State<SpaceSheet>
                               desktopTitle: playlist.title,
                               maxWidth: 680,
                               maxHeight: 700,
+                              mobileMinChildSize: 0.72,
                               builder: (context) => OnlinePlaylistDetailSheet(
                                 playlistInfo: playlist,
                                 isCollection: isCollection,
                               ),
+                              mobileScrollableBuilder: (context, sc) =>
+                                  OnlinePlaylistDetailSheet(
+                                    playlistInfo: playlist,
+                                    isCollection: isCollection,
+                                    scrollController: sc,
+                                  ),
                             );
                           },
                         );
@@ -1011,10 +1003,17 @@ class _SpaceSheetState extends State<SpaceSheet>
                       desktopTitle: playlist.title,
                       maxWidth: 680,
                       maxHeight: 700,
+                      mobileMinChildSize: 0.72,
                       builder: (context) => OnlinePlaylistDetailSheet(
                         playlistInfo: playlist,
                         isCollection: false,
                       ),
+                      mobileScrollableBuilder: (context, sc) =>
+                          OnlinePlaylistDetailSheet(
+                            playlistInfo: playlist,
+                            isCollection: false,
+                            scrollController: sc,
+                          ),
                     );
                   },
                 );
@@ -1075,10 +1074,17 @@ class _SpaceSheetState extends State<SpaceSheet>
                       desktopTitle: playlist.title,
                       maxWidth: 680,
                       maxHeight: 700,
+                      mobileMinChildSize: 0.72,
                       builder: (context) => OnlinePlaylistDetailSheet(
                         playlistInfo: playlist,
                         isCollection: true,
                       ),
+                      mobileScrollableBuilder: (context, sc) =>
+                          OnlinePlaylistDetailSheet(
+                            playlistInfo: playlist,
+                            isCollection: true,
+                            scrollController: sc,
+                          ),
                     );
                   },
                 );

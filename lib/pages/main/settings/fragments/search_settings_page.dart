@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:utopia_music/pages/main/settings/widgets/settings_widgets.dart';
 import 'package:utopia_music/providers/settings_provider.dart';
+import 'package:utopia_music/widgets/common/liquid_glass_controls.dart';
 import 'package:utopia_music/widgets/common/liquid_glass_switch.dart';
 import 'package:utopia_music/generated/l10n.dart';
 
@@ -74,42 +75,38 @@ class SearchSettingsPage extends StatelessWidget {
       text: provider.searchHistoryLimit.toString(),
     );
 
-    showDialog(
+    showAdaptiveConfirmDialog(
       context: context,
-      builder: (context) {
-        return AlertDialog(
-          title: Text(
-            S.of(context).pages_settings_tag_search_local_history_limit,
-          ),
-          content: TextField(
-            controller: controller,
-            keyboardType: TextInputType.number,
-            autofocus: true,
-            decoration: InputDecoration(
-              labelText: S.of(context).common_limitation,
-              hintText:
-                  "${S.of(context).common_please_input}${S.of(context).common_int}",
-              border: OutlineInputBorder(),
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context),
-              child: Text(S.of(context).common_cancel),
-            ),
-            TextButton(
-              onPressed: () {
-                final int? limit = int.tryParse(controller.text);
-                if (limit != null && limit > 0) {
-                  provider.setSearchHistoryLimit(limit);
-                  Navigator.pop(context);
-                }
-              },
-              child: Text(S.of(context).common_confirm),
-            ),
-          ],
-        );
-      },
+      title: Text(
+        S.of(context).pages_settings_tag_search_local_history_limit,
+      ),
+      content: TextField(
+        controller: controller,
+        keyboardType: TextInputType.number,
+        autofocus: true,
+        decoration: InputDecoration(
+          labelText: S.of(context).common_limitation,
+          hintText:
+              "${S.of(context).common_please_input}${S.of(context).common_int}",
+          border: const OutlineInputBorder(),
+        ),
+      ),
+      actionsBuilder: (dialogContext) => [
+        LiquidGlassActionButton.text(
+          onPressed: () => Navigator.pop(dialogContext),
+          label: Text(S.of(dialogContext).common_cancel),
+        ),
+        LiquidGlassActionButton.primary(
+          onPressed: () {
+            final int? limit = int.tryParse(controller.text);
+            if (limit != null && limit > 0) {
+              provider.setSearchHistoryLimit(limit);
+              Navigator.pop(dialogContext);
+            }
+          },
+          label: Text(S.of(dialogContext).common_confirm),
+        ),
+      ],
     );
   }
 }

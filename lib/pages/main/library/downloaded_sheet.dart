@@ -8,6 +8,8 @@ import 'package:utopia_music/services/download_manager.dart';
 import 'package:utopia_music/utils/quality_utils.dart';
 import 'package:utopia_music/widgets/song_list/add_to_playlist_sheet.dart';
 import 'package:utopia_music/widgets/common/liquid_glass_container.dart';
+import 'package:utopia_music/widgets/common/liquid_glass_controls.dart';
+import 'package:utopia_music/widgets/common/mobile_bottom_sheet.dart';
 import 'package:utopia_music/widgets/fluent/fluent_widgets.dart';
 import 'package:utopia_music/widgets/video/video_detail.dart';
 import 'package:utopia_music/providers/player_provider.dart';
@@ -17,11 +19,13 @@ import 'package:utopia_music/generated/l10n.dart';
 class DownloadedSheet extends StatefulWidget {
   final bool asPage;
   final bool showAppBar;
+  final ScrollController? scrollController;
 
   const DownloadedSheet({
     super.key,
     this.asPage = false,
     this.showAppBar = true,
+    this.scrollController,
   });
 
   @override
@@ -132,22 +136,20 @@ class DownloadedSheetState extends State<DownloadedSheet> {
   }
 
   Future<void> _handleDeleteAll() async {
-    final confirm = await showDialog<bool>(
+    final confirm = await showAdaptiveConfirmDialog(
       context: context,
-      builder: (context) => AlertDialog(
-        title: Text(S.of(context).pages_library_download_delete_all),
-        content: Text(S.of(context).pages_library_download_delete_all_confirm),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: Text(S.of(context).common_cancel),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: Text(S.of(context).pages_library_download_action_delete),
-          ),
-        ],
-      ),
+      title: Text(S.of(context).pages_library_download_delete_all),
+      content: Text(S.of(context).pages_library_download_delete_all_confirm),
+      actionsBuilder: (dialogContext) => [
+        LiquidGlassActionButton.text(
+          onPressed: () => Navigator.pop(dialogContext, false),
+          label: Text(S.of(dialogContext).common_cancel),
+        ),
+        LiquidGlassActionButton.primary(
+          onPressed: () => Navigator.pop(dialogContext, true),
+          label: Text(S.of(dialogContext).pages_library_download_action_delete),
+        ),
+      ],
     );
 
     if (confirm == true) {
@@ -159,22 +161,20 @@ class DownloadedSheetState extends State<DownloadedSheet> {
   }
 
   Future<void> _handlePauseAll() async {
-    final confirm = await showDialog<bool>(
+    final confirm = await showAdaptiveConfirmDialog(
       context: context,
-      builder: (context) => AlertDialog(
-        title: Text(S.of(context).pages_library_download_pause_all),
-        content: Text(S.of(context).pages_library_download_pause_all_confirm),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: Text(S.of(context).common_cancel),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: Text(S.of(context).play_control_pause),
-          ),
-        ],
-      ),
+      title: Text(S.of(context).pages_library_download_pause_all),
+      content: Text(S.of(context).pages_library_download_pause_all_confirm),
+      actionsBuilder: (dialogContext) => [
+        LiquidGlassActionButton.text(
+          onPressed: () => Navigator.pop(dialogContext, false),
+          label: Text(S.of(dialogContext).common_cancel),
+        ),
+        LiquidGlassActionButton.primary(
+          onPressed: () => Navigator.pop(dialogContext, true),
+          label: Text(S.of(dialogContext).play_control_pause),
+        ),
+      ],
     );
 
     if (confirm == true) {
@@ -184,22 +184,20 @@ class DownloadedSheetState extends State<DownloadedSheet> {
   }
 
   Future<void> _handleResumeAll() async {
-    final confirm = await showDialog<bool>(
+    final confirm = await showAdaptiveConfirmDialog(
       context: context,
-      builder: (context) => AlertDialog(
-        title: Text(S.of(context).pages_library_download_resume_all),
-        content: Text(S.of(context).pages_library_download_resume_all_confirm),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: Text(S.of(context).common_cancel),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: Text(S.of(context).play_control_resume),
-          ),
-        ],
-      ),
+      title: Text(S.of(context).pages_library_download_resume_all),
+      content: Text(S.of(context).pages_library_download_resume_all_confirm),
+      actionsBuilder: (dialogContext) => [
+        LiquidGlassActionButton.text(
+          onPressed: () => Navigator.pop(dialogContext, false),
+          label: Text(S.of(dialogContext).common_cancel),
+        ),
+        LiquidGlassActionButton.primary(
+          onPressed: () => Navigator.pop(dialogContext, true),
+          label: Text(S.of(dialogContext).play_control_resume),
+        ),
+      ],
     );
 
     if (confirm == true) {
@@ -247,7 +245,10 @@ class DownloadedSheetState extends State<DownloadedSheet> {
       desktopTitle: S.of(context).weight_song_list_add_to_local,
       maxWidth: 460,
       maxHeight: 520,
+      mobileMinChildSize: 0.55,
       builder: (context) => AddToPlaylistSheet(song: song),
+      mobileScrollableBuilder: (context, scrollController) =>
+          AddToPlaylistSheet(song: song, scrollController: scrollController),
     );
   }
 
@@ -269,34 +270,13 @@ class DownloadedSheetState extends State<DownloadedSheet> {
       );
       return;
     }
-    showModalBottomSheet(
+    showMobileBottomSheet(
       context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (context) => Stack(
-        children: [
-          Positioned.fill(
-            child: GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTap: () => Navigator.pop(context),
-            ),
-          ),
-          DraggableScrollableSheet(
-            initialChildSize: 0.9,
-            minChildSize: 0.5,
-            maxChildSize: 0.95,
-            builder: (context, scrollController) {
-              return ClipRRect(
-                borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
-                child: VideoDetailPage(
-                  bvid: bvid,
-                  simplified: false,
-                  scrollController: scrollController,
-                ),
-              );
-            },
-          ),
-        ],
+      minChildSize: 0.72,
+      builder: (context, scrollController) => VideoDetailPage(
+        bvid: bvid,
+        simplified: false,
+        scrollController: scrollController,
       ),
     );
   }
@@ -341,9 +321,21 @@ class DownloadedSheetState extends State<DownloadedSheet> {
       return const Center(child: CircularProgressIndicator());
     }
     if (_allDownloads.isEmpty) {
-      return Center(child: Text(S.of(context).pages_library_download_empty));
+      return ListView(
+        controller: widget.scrollController,
+        physics: const AlwaysScrollableScrollPhysics(),
+        children: [
+          SizedBox(
+            height: 240,
+            child: Center(
+              child: Text(S.of(context).pages_library_download_empty),
+            ),
+          ),
+        ],
+      );
     }
     return ListView(
+      controller: widget.scrollController,
       children: [
         if (downloading.isNotEmpty)
           _buildSectionHeader(
@@ -468,40 +460,27 @@ class DownloadedSheetState extends State<DownloadedSheet> {
       );
     }
 
-    final double maxHeight = MediaQuery.of(context).size.height * 0.85;
-    return LiquidGlassSheetSurface(
-      fallbackColor: Theme.of(context).scaffoldBackgroundColor,
-      borderRadius: const BorderRadius.vertical(top: Radius.circular(22)),
-      child: ConstrainedBox(
-        constraints: BoxConstraints(maxHeight: maxHeight),
-        child: Column(
-          children: [
-            Padding(
-              padding: const EdgeInsets.all(16.0),
-              child: Row(
-                children: [
-                  IconButton(
-                    icon: const Icon(Icons.keyboard_arrow_down),
-                    onPressed: () => Navigator.pop(context),
-                  ),
-                  const SizedBox(width: 8),
-                  Text(
-                    S.of(context).pages_library_download_manager,
-                    style: const TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  const Spacer(),
-                  ...actions,
-                ],
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+          child: Row(
+            children: [
+              Text(
+                S.of(context).pages_library_download_manager,
+                style: const TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.bold,
+                ),
               ),
-            ),
-            const Divider(height: 1),
-            Expanded(child: body),
-          ],
+              const Spacer(),
+              ...actions,
+            ],
+          ),
         ),
-      ),
+        const Divider(height: 1),
+        Expanded(child: body),
+      ],
     );
   }
 
@@ -674,26 +653,30 @@ class DownloadedSheetState extends State<DownloadedSheet> {
         children: [
           // Quick action buttons
           if (status == 1)
-            IconButton(
+            LiquidGlassIconButton(
+              size: 34,
               icon: const Icon(Icons.pause, size: 20),
               tooltip: S.of(context).play_control_pause,
               onPressed: () => _pauseDownload(bvid, cid),
             )
           else if (status == 2)
-            IconButton(
+            LiquidGlassIconButton(
+              size: 34,
               icon: const Icon(Icons.play_arrow, size: 20),
               tooltip: S.of(context).play_control_resume,
               onPressed: () => _resumeDownload(bvid, cid),
             )
           else if (status == 4)
-            IconButton(
+            LiquidGlassIconButton(
+              size: 34,
               icon: const Icon(Icons.refresh, size: 20),
               tooltip: S.of(context).common_retry,
               onPressed: () => _retryDownload(bvid, cid),
             ),
           if (trailingInfo != null) trailingInfo,
-          PopupMenuButton<String>(
+          LiquidGlassPopupMenuButton<String>(
             icon: const Icon(Icons.more_vert),
+            compact: true,
             onSelected: (value) {
               final song = Song(
                 title: title,

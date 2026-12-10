@@ -210,7 +210,6 @@ class _DesktopSidebarState extends State<DesktopSidebar> {
     final bool isMusicMode = Provider.of<SettingsProvider>(
       context,
     ).enableMusicPlayerMode;
-    final bool isZh = Localizations.localeOf(context).languageCode == 'zh';
     final categories = discoverProvider.visibleCategories;
     final activeSection =
         widget.activeMusicSection ?? MusicDiscoverSection.curated;
@@ -218,26 +217,27 @@ class _DesktopSidebarState extends State<DesktopSidebar> {
     final bool isSideMode = widget.navPosition == DesktopNavPosition.side;
     final double width = isSideMode && _collapsed ? 56 : 210;
 
+    final s = S.of(context);
     final musicNavItems = <(MusicDiscoverSection, IconData, String)>[
       (
         MusicDiscoverSection.curated,
         Icons.auto_awesome_outlined,
-        isZh ? '精选音乐' : 'For You',
+        s.discover_tab_for_you,
       ),
       (
         MusicDiscoverSection.hot,
         Icons.local_fire_department_outlined,
-        isZh ? '热歌精选' : 'Hot Hits',
+        s.discover_section_hot_title,
       ),
       (
         MusicDiscoverSection.newMusic,
         Icons.album_outlined,
-        isZh ? '新歌分区' : 'New Music',
+        s.discover_new_tab_music_zone,
       ),
       (
         MusicDiscoverSection.podcasts,
         Icons.podcasts_outlined,
-        isZh ? '播客电台' : 'Podcasts',
+        s.discover_tab_podcasts,
       ),
     ];
 
@@ -325,7 +325,7 @@ class _DesktopSidebarState extends State<DesktopSidebar> {
                 ],
                 if (widget.selectedIndex == 0 && (!_collapsed || !isSideMode)) ...[
                   if (isMusicMode) ...[
-                    _SectionLabel(label: isZh ? '发现音乐' : 'Music'),
+                    _SectionLabel(label: S.of(context).desktop_sidebar_music_section),
                     for (final item in musicNavItems)
                       _FluentNavItem(
                         icon: item.$2,
@@ -334,7 +334,7 @@ class _DesktopSidebarState extends State<DesktopSidebar> {
                         onTap: () => widget.onSelectMusicSection?.call(item.$1),
                       ),
                     const SizedBox(height: 10),
-                    _SectionLabel(label: isZh ? 'B站频道' : 'Channels'),
+                    _SectionLabel(label: S.of(context).desktop_sidebar_channels_section),
                     for (final item in biliChannelItems)
                       _FluentNavItem(
                         icon: item.$2,

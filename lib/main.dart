@@ -19,6 +19,7 @@ import 'package:utopia_music/providers/discover_provider.dart';
 import 'package:utopia_music/providers/sponsor_block_provider.dart';
 import 'package:just_audio_media_kit/just_audio_media_kit.dart';
 import 'package:just_audio_background/just_audio_background.dart';
+import 'package:liquid_glass_easy/liquid_glass_easy.dart' as lge;
 import 'package:utopia_music/connection/utils/request.dart';
 import 'package:utopia_music/connection/utils/wbi.dart';
 import 'package:utopia_music/services/download_manager.dart';
@@ -106,6 +107,10 @@ void main(List<String> args) async {
   await BackgroundPlaybackService().init();
   await AudioPlaybackOptimizer().init();
   await DownloadManager().init();
+
+  if (kIsWeb || (!Platform.isWindows && !Platform.isLinux && !Platform.isMacOS)) {
+    unawaited(lge.LiquidGlassShaders.ensureLoaded().catchError((_) {}));
+  }
 
   runApp(
     MultiProvider(

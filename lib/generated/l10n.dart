@@ -1194,10 +1194,10 @@ class S {
     );
   }
 
-  /// `Automatically skip unavailable resources (copyright/paid) and play next`
+  /// `Auto-skip and remove unavailable tracks`
   String get pages_settings_tag_player_codec_clear_unavailable_description {
     return Intl.message(
-      'Automatically skip unavailable resources (copyright/paid) and play next',
+      'Auto-skip and remove unavailable tracks',
       name: 'pages_settings_tag_player_codec_clear_unavailable_description',
       desc: '',
       args: [],
@@ -1224,10 +1224,10 @@ class S {
     );
   }
 
-  /// `Restore playback progress on restart`
+  /// `Restore playback position on launch`
   String get pages_settings_tag_player_control_save_progress_description {
     return Intl.message(
-      'Restore playback progress on restart',
+      'Restore playback position on launch',
       name: 'pages_settings_tag_player_control_save_progress_description',
       desc: '',
       args: [],
@@ -1244,10 +1244,10 @@ class S {
     );
   }
 
-  /// `Auto play on startup if playing when exited`
+  /// `Resume playback if playing on exit`
   String get pages_settings_tag_player_control_auto_play_description {
     return Intl.message(
-      'Auto play on startup if playing when exited',
+      'Resume playback if playing on exit',
       name: 'pages_settings_tag_player_control_auto_play_description',
       desc: '',
       args: [],
@@ -1264,10 +1264,10 @@ class S {
     );
   }
 
-  /// `Skip video details when tapping a list song and enter playback logic directly`
+  /// `Play directly on track tap`
   String get pages_settings_tag_player_control_quick_play_description {
     return Intl.message(
-      'Skip video details when tapping a list song and enter playback logic directly',
+      'Play directly on track tap',
       name: 'pages_settings_tag_player_control_quick_play_description',
       desc: '',
       args: [],
@@ -1284,11 +1284,11 @@ class S {
     );
   }
 
-  /// `Execute preset replacement action directly without showing the options dialog`
+  /// `Skip queue replace prompt`
   String
   get pages_settings_tag_player_control_quick_playlist_replace_description {
     return Intl.message(
-      'Execute preset replacement action directly without showing the options dialog',
+      'Skip queue replace prompt',
       name:
           'pages_settings_tag_player_control_quick_playlist_replace_description',
       desc: '',
@@ -1316,10 +1316,10 @@ class S {
     );
   }
 
-  /// `Automatically fetch recommended video and replace playlist`
+  /// `Auto-load next video recommendations`
   String get pages_settings_tag_player_auto_next_suggest_description {
     return Intl.message(
-      'Automatically fetch recommended video and replace playlist',
+      'Auto-load next video recommendations',
       name: 'pages_settings_tag_player_auto_next_suggest_description',
       desc: '',
       args: [],
@@ -1406,10 +1406,10 @@ class S {
     );
   }
 
-  /// `Are you sure to delete all cached songs and reset statistics?\nThis will require re-downloading all songs.`
+  /// `Delete all cached tracks and reset stats?`
   String get pages_settings_tag_download_cache_clear_cache_description {
     return Intl.message(
-      'Are you sure to delete all cached songs and reset statistics?\nThis will require re-downloading all songs.',
+      'Delete all cached tracks and reset stats?',
       name: 'pages_settings_tag_download_cache_clear_cache_description',
       desc: '',
       args: [],
@@ -1436,10 +1436,10 @@ class S {
     );
   }
 
-  /// `Are you sure to delete all downloaded songs? This cannot be undone.`
+  /// `Delete all downloaded tracks? This cannot be undone.`
   String get pages_settings_tag_download_download_clear_downloaded_description {
     return Intl.message(
-      'Are you sure to delete all downloaded songs? This cannot be undone.',
+      'Delete all downloaded tracks? This cannot be undone.',
       name: 'pages_settings_tag_download_download_clear_downloaded_description',
       desc: '',
       args: [],
@@ -1546,10 +1546,10 @@ class S {
     );
   }
 
-  /// `This will clean all image and database cache, confirm?`
+  /// `Clear image and page caches?`
   String get pages_settings_tag_download_other_cache_clean_description_dialog {
     return Intl.message(
-      'This will clean all image and database cache, confirm?',
+      'Clear image and page caches?',
       name: 'pages_settings_tag_download_other_cache_clean_description_dialog',
       desc: '',
       args: [],
@@ -1696,10 +1696,10 @@ class S {
     );
   }
 
-  /// `Resume playback from Bilibili history`
+  /// `Resume from cloud history`
   String get pages_settings_tag_network_play_history_location_description {
     return Intl.message(
-      'Resume playback from Bilibili history',
+      'Resume from cloud history',
       name: 'pages_settings_tag_network_play_history_location_description',
       desc: '',
       args: [],
@@ -1736,10 +1736,10 @@ class S {
     );
   }
 
-  /// `Report progress after specified time to avoid invalid requests`
+  /// `Delay before reporting progress`
   String get pages_settings_tag_network_play_history_report_delay_description {
     return Intl.message(
-      'Report progress after specified time to avoid invalid requests',
+      'Delay before reporting progress',
       name: 'pages_settings_tag_network_play_history_report_delay_description',
       desc: '',
       args: [],
@@ -2046,10 +2046,10 @@ class S {
     );
   }
 
-  /// `Completely reset the app to initial state?\nThis will clear ALL data (downloads, cache, login info, settings, etc.) and restart the app.`
+  /// `Erase all data and settings, then restart?`
   String get pages_settings_tag_general_initial_reset_app_alert_message {
     return Intl.message(
-      'Completely reset the app to initial state?\nThis will clear ALL data (downloads, cache, login info, settings, etc.) and restart the app.',
+      'Erase all data and settings, then restart?',
       name: 'pages_settings_tag_general_initial_reset_app_alert_message',
       desc: '',
       args: [],
@@ -2426,10 +2426,10 @@ class S {
     );
   }
 
-  /// `If enabled, switching to the next video will automatically fetch recommendations and replace the current playlist.\n\nThis conflicts with loop mode. Enabling this will disable loop mode and take over the playlist.`
+  /// `Auto-fetch recommendations and replace queue on track change (disables loop mode).`
   String get weight_video_detail_enable_auto_continue_message {
     return Intl.message(
-      'If enabled, switching to the next video will automatically fetch recommendations and replace the current playlist.\n\nThis conflicts with loop mode. Enabling this will disable loop mode and take over the playlist.',
+      'Auto-fetch recommendations and replace queue on track change (disables loop mode).',
       name: 'weight_video_detail_enable_auto_continue_message',
       desc: '',
       args: [],
@@ -2911,10 +2911,10 @@ class S {
     );
   }
 
-  /// `Available qualities are fetched from API based on login status, premium status, and source. It does not mean only these qualities exist.\nDownloaded songs only use the quality at download time.`
+  /// `Available quality depends on account and source; downloads keep saved quality.`
   String get weight_player_audio_quilty_for_this_message {
     return Intl.message(
-      'Available qualities are fetched from API based on login status, premium status, and source. It does not mean only these qualities exist.\nDownloaded songs only use the quality at download time.',
+      'Available quality depends on account and source; downloads keep saved quality.',
       name: 'weight_player_audio_quilty_for_this_message',
       desc: '',
       args: [],
@@ -4106,10 +4106,10 @@ class S {
     );
   }
 
-  /// `The requested resource has stopped playing due to network issues, copyright problems, or the video being unplayable.\n\nAutomatically skip and clean up invalid resources thereafter?`
+  /// `This resource is unplayable. Auto-skip and clean up invalid tracks?`
   String get dialog_source_invalid_description {
     return Intl.message(
-      'The requested resource has stopped playing due to network issues, copyright problems, or the video being unplayable.\n\nAutomatically skip and clean up invalid resources thereafter?',
+      'This resource is unplayable. Auto-skip and clean up invalid tracks?',
       name: 'dialog_source_invalid_description',
       desc: '',
       args: [],
@@ -4136,10 +4136,10 @@ class S {
     );
   }
 
-  /// `Frosted glass surfaces and floating navigation`
+  /// `Redesign UI with iOS 26 Liquid Glass`
   String get pages_settings_appearance_liquid_glass_desc {
     return Intl.message(
-      'Frosted glass surfaces and floating navigation',
+      'Redesign UI with iOS 26 Liquid Glass',
       name: 'pages_settings_appearance_liquid_glass_desc',
       desc: '',
       args: [],
@@ -4396,10 +4396,10 @@ class S {
     );
   }
 
-  /// `Switch between top navigation bar and left sidebar rail`
+  /// `Switch between top and side navigation`
   String get desktop_nav_position_desc {
     return Intl.message(
-      'Switch between top navigation bar and left sidebar rail',
+      'Switch between top and side navigation',
       name: 'desktop_nav_position_desc',
       desc: '',
       args: [],
@@ -4436,10 +4436,10 @@ class S {
     );
   }
 
-  /// `Adjust text and control scaling (80%–150%)`
+  /// `Scale UI and text (80%–150%)`
   String get desktop_ui_scale_desc {
     return Intl.message(
-      'Adjust text and control scaling (80%–150%)',
+      'Scale UI and text (80%–150%)',
       name: 'desktop_ui_scale_desc',
       desc: '',
       args: [],
@@ -4466,10 +4466,10 @@ class S {
     );
   }
 
-  /// `Keep the main window above other desktop windows`
+  /// `Keep window above others`
   String get desktop_always_on_top_desc {
     return Intl.message(
-      'Keep the main window above other desktop windows',
+      'Keep window above others',
       name: 'desktop_always_on_top_desc',
       desc: '',
       args: [],
@@ -4486,10 +4486,10 @@ class S {
     );
   }
 
-  /// `Hide to the system tray and keep playing when closing the window`
+  /// `Minimize to tray on close and keep playing`
   String get desktop_minimize_to_tray_desc {
     return Intl.message(
-      'Hide to the system tray and keep playing when closing the window',
+      'Minimize to tray on close and keep playing',
       name: 'desktop_minimize_to_tray_desc',
       desc: '',
       args: [],
@@ -4516,10 +4516,10 @@ class S {
     );
   }
 
-  /// `Show a floating transparent subtitle overlay even when minimized to tray`
+  /// `Show floating transparent lyrics overlay`
   String get desktop_lyrics_enable_desc {
     return Intl.message(
-      'Show a floating transparent subtitle overlay even when minimized to tray',
+      'Show floating transparent lyrics overlay',
       name: 'desktop_lyrics_enable_desc',
       desc: '',
       args: [],
@@ -4536,10 +4536,10 @@ class S {
     );
   }
 
-  /// `Pass mouse clicks through the overlay; unlock from the player bar or tray`
+  /// `Pass clicks through; unlock from bar or tray`
   String get desktop_lyrics_lock_desc {
     return Intl.message(
-      'Pass mouse clicks through the overlay; unlock from the player bar or tray',
+      'Pass clicks through; unlock from bar or tray',
       name: 'desktop_lyrics_lock_desc',
       desc: '',
       args: [],
@@ -4669,6 +4669,1271 @@ class S {
   /// `Volume`
   String get desktop_volume {
     return Intl.message('Volume', name: 'desktop_volume', desc: '', args: []);
+  }
+
+  /// `Legacy UI`
+  String get pages_settings_appearance_legacy_ui {
+    return Intl.message(
+      'Legacy UI',
+      name: 'pages_settings_appearance_legacy_ui',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Use the legacy UI from v1.0.0 and earlier`
+  String get pages_settings_appearance_legacy_ui_desc {
+    return Intl.message(
+      'Use the legacy UI from v1.0.0 and earlier',
+      name: 'pages_settings_appearance_legacy_ui_desc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `For You`
+  String get discover_tab_for_you {
+    return Intl.message(
+      'For You',
+      name: 'discover_tab_for_you',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Hot`
+  String get discover_tab_hot {
+    return Intl.message('Hot', name: 'discover_tab_hot', desc: '', args: []);
+  }
+
+  /// `New`
+  String get discover_tab_new {
+    return Intl.message('New', name: 'discover_tab_new', desc: '', args: []);
+  }
+
+  /// `Podcasts`
+  String get discover_tab_podcasts {
+    return Intl.message(
+      'Podcasts',
+      name: 'discover_tab_podcasts',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Channels`
+  String get discover_tab_channels {
+    return Intl.message(
+      'Channels',
+      name: 'discover_tab_channels',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Hot Hits`
+  String get discover_section_hot_title {
+    return Intl.message(
+      'Hot Hits',
+      name: 'discover_section_hot_title',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Top Bilibili music`
+  String get discover_section_hot_subtitle {
+    return Intl.message(
+      'Top Bilibili music',
+      name: 'discover_section_hot_subtitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Music Roam`
+  String get discover_section_roam_title {
+    return Intl.message(
+      'Music Roam',
+      name: 'discover_section_roam_title',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Fresh & region picks`
+  String get discover_section_roam_subtitle {
+    return Intl.message(
+      'Fresh & region picks',
+      name: 'discover_section_roam_subtitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Talks & radio`
+  String get discover_section_podcasts_subtitle {
+    return Intl.message(
+      'Talks & radio',
+      name: 'discover_section_podcasts_subtitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Bili Feed`
+  String get discover_section_bili_feed_title {
+    return Intl.message(
+      'Bili Feed',
+      name: 'discover_section_bili_feed_title',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Personalized feed`
+  String get discover_section_bili_feed_subtitle {
+    return Intl.message(
+      'Personalized feed',
+      name: 'discover_section_bili_feed_subtitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `New Releases & Music Zone`
+  String get discover_section_new_zone {
+    return Intl.message(
+      'New Releases & Music Zone',
+      name: 'discover_section_new_zone',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Pick`
+  String get discover_badge_music_pick {
+    return Intl.message(
+      'Pick',
+      name: 'discover_badge_music_pick',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Featured Podcasts`
+  String get discover_featured_podcasts {
+    return Intl.message(
+      'Featured Podcasts',
+      name: 'discover_featured_podcasts',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Featured`
+  String get discover_featured {
+    return Intl.message(
+      'Featured',
+      name: 'discover_featured',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `{count}0k plays`
+  String discover_views_ten_thousand(Object count) {
+    return Intl.message(
+      '${count}0k plays',
+      name: 'discover_views_ten_thousand',
+      desc: '',
+      args: [count],
+    );
+  }
+
+  /// `{count} plays`
+  String discover_views_count(Object count) {
+    return Intl.message(
+      '$count plays',
+      name: 'discover_views_count',
+      desc: '',
+      args: [count],
+    );
+  }
+
+  /// `Play All ({count})`
+  String discover_play_all_count(Object count) {
+    return Intl.message(
+      'Play All ($count)',
+      name: 'discover_play_all_count',
+      desc: '',
+      args: [count],
+    );
+  }
+
+  /// `New Debuts`
+  String get discover_new_tab_debut {
+    return Intl.message(
+      'New Debuts',
+      name: 'discover_new_tab_debut',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Music Zone`
+  String get discover_new_tab_music_zone {
+    return Intl.message(
+      'Music Zone',
+      name: 'discover_new_tab_music_zone',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Kichiku Zone`
+  String get discover_new_tab_kichiku_zone {
+    return Intl.message(
+      'Kichiku Zone',
+      name: 'discover_new_tab_kichiku_zone',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Radio`
+  String get discover_podcast_radio {
+    return Intl.message(
+      'Radio',
+      name: 'discover_podcast_radio',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Tech & Culture`
+  String get discover_podcast_tech_culture {
+    return Intl.message(
+      'Tech & Culture',
+      name: 'discover_podcast_tech_culture',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `ACG Talk`
+  String get discover_podcast_acg {
+    return Intl.message(
+      'ACG Talk',
+      name: 'discover_podcast_acg',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Storytelling`
+  String get discover_podcast_storytelling {
+    return Intl.message(
+      'Storytelling',
+      name: 'discover_podcast_storytelling',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Audiobooks`
+  String get discover_podcast_audiobooks {
+    return Intl.message(
+      'Audiobooks',
+      name: 'discover_podcast_audiobooks',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Last read here, tap to refresh`
+  String get discover_refresh_last_read {
+    return Intl.message(
+      'Last read here, tap to refresh',
+      name: 'discover_refresh_last_read',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Music`
+  String get desktop_sidebar_music_section {
+    return Intl.message(
+      'Music',
+      name: 'desktop_sidebar_music_section',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Channels`
+  String get desktop_sidebar_channels_section {
+    return Intl.message(
+      'Channels',
+      name: 'desktop_sidebar_channels_section',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Search`
+  String get common_search {
+    return Intl.message('Search', name: 'common_search', desc: '', args: []);
+  }
+
+  /// `Load More`
+  String get common_load_more {
+    return Intl.message(
+      'Load More',
+      name: 'common_load_more',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Window Close Action`
+  String get desktop_close_action {
+    return Intl.message(
+      'Window Close Action',
+      name: 'desktop_close_action',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Choose what happens when closing the window`
+  String get desktop_close_action_desc {
+    return Intl.message(
+      'Choose what happens when closing the window',
+      name: 'desktop_close_action_desc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Ask`
+  String get desktop_close_action_ask {
+    return Intl.message(
+      'Ask',
+      name: 'desktop_close_action_ask',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Tray`
+  String get desktop_close_action_tray {
+    return Intl.message(
+      'Tray',
+      name: 'desktop_close_action_tray',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Exit`
+  String get desktop_close_action_exit {
+    return Intl.message(
+      'Exit',
+      name: 'desktop_close_action_exit',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Tap to sign in`
+  String get common_tap_to_login {
+    return Intl.message(
+      'Tap to sign in',
+      name: 'common_tap_to_login',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Clone`
+  String get common_clone {
+    return Intl.message('Clone', name: 'common_clone', desc: '', args: []);
+  }
+
+  /// `Select All`
+  String get common_select_all {
+    return Intl.message(
+      'Select All',
+      name: 'common_select_all',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Deselect All`
+  String get common_deselect_all {
+    return Intl.message(
+      'Deselect All',
+      name: 'common_deselect_all',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Reset`
+  String get common_reset {
+    return Intl.message('Reset', name: 'common_reset', desc: '', args: []);
+  }
+
+  /// `Add`
+  String get common_add {
+    return Intl.message('Add', name: 'common_add', desc: '', args: []);
+  }
+
+  /// `Cancel the sleep timer?`
+  String get player_confirm_cancel_timer {
+    return Intl.message(
+      'Cancel the sleep timer?',
+      name: 'player_confirm_cancel_timer',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Download All Parts`
+  String get video_detail_download_all_parts {
+    return Intl.message(
+      'Download All Parts',
+      name: 'video_detail_download_all_parts',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Download All Tracks`
+  String get video_detail_download_all_tracks {
+    return Intl.message(
+      'Download All Tracks',
+      name: 'video_detail_download_all_tracks',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Download all {count} items?`
+  String video_detail_download_all_confirm(Object count) {
+    return Intl.message(
+      'Download all $count items?',
+      name: 'video_detail_download_all_confirm',
+      desc: '',
+      args: [count],
+    );
+  }
+
+  /// `Added {count} items to download queue`
+  String video_detail_added_to_queue_count(Object count) {
+    return Intl.message(
+      'Added $count items to download queue',
+      name: 'video_detail_added_to_queue_count',
+      desc: '',
+      args: [count],
+    );
+  }
+
+  /// `Download Parts ({selected}/{total})`
+  String video_detail_download_parts_title(Object selected, Object total) {
+    return Intl.message(
+      'Download Parts ($selected/$total)',
+      name: 'video_detail_download_parts_title',
+      desc: '',
+      args: [selected, total],
+    );
+  }
+
+  /// `Select parts`
+  String get video_detail_select_parts_hint {
+    return Intl.message(
+      'Select parts',
+      name: 'video_detail_select_parts_hint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Download Selected ({count})`
+  String video_detail_download_selected_count(Object count) {
+    return Intl.message(
+      'Download Selected ($count)',
+      name: 'video_detail_download_selected_count',
+      desc: '',
+      args: [count],
+    );
+  }
+
+  /// `Saved multi-part collection locally`
+  String get collection_saved_locally {
+    return Intl.message(
+      'Saved multi-part collection locally',
+      name: 'collection_saved_locally',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Replaced queue in order with loop enabled`
+  String get collection_replaced_ordered {
+    return Intl.message(
+      'Replaced queue in order with loop enabled',
+      name: 'collection_replaced_ordered',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Replace Queue in Order`
+  String get collection_replace_ordered {
+    return Intl.message(
+      'Replace Queue in Order',
+      name: 'collection_replace_ordered',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Update Local`
+  String get collection_update_local_parts {
+    return Intl.message(
+      'Update Local',
+      name: 'collection_update_local_parts',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Save Locally`
+  String get collection_save_local_parts {
+    return Intl.message(
+      'Save Locally',
+      name: 'collection_save_local_parts',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `No subtitles available`
+  String get subtitle_none_available {
+    return Intl.message(
+      'No subtitles available',
+      name: 'subtitle_none_available',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Switch Subtitle`
+  String get subtitle_switch_title {
+    return Intl.message(
+      'Switch Subtitle',
+      name: 'subtitle_switch_title',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `No danmaku`
+  String get danmaku_none {
+    return Intl.message('No danmaku', name: 'danmaku_none', desc: '', args: []);
+  }
+
+  /// `Danmaku List`
+  String get danmaku_list_title {
+    return Intl.message(
+      'Danmaku List',
+      name: 'danmaku_list_title',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Danmaku Filter & Cloud Sync`
+  String get danmaku_filter_title {
+    return Intl.message(
+      'Danmaku Filter & Cloud Sync',
+      name: 'danmaku_filter_title',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Filter Settings`
+  String get danmaku_filter_settings {
+    return Intl.message(
+      'Filter Settings',
+      name: 'danmaku_filter_settings',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Search danmaku...`
+  String get danmaku_search_hint {
+    return Intl.message(
+      'Search danmaku...',
+      name: 'danmaku_search_hint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Merge duplicates`
+  String get danmaku_merge_duplicates {
+    return Intl.message(
+      'Merge duplicates',
+      name: 'danmaku_merge_duplicates',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `No matching danmaku`
+  String get danmaku_no_match {
+    return Intl.message(
+      'No matching danmaku',
+      name: 'danmaku_no_match',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Block this text`
+  String get danmaku_block_text {
+    return Intl.message(
+      'Block this text',
+      name: 'danmaku_block_text',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Block sender`
+  String get danmaku_block_sender {
+    return Intl.message(
+      'Block sender',
+      name: 'danmaku_block_sender',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Merge Duplicate On-Screen Danmaku`
+  String get danmaku_merge_on_screen {
+    return Intl.message(
+      'Merge Duplicate On-Screen Danmaku',
+      name: 'danmaku_merge_on_screen',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Combine identical on-screen danmaku`
+  String get danmaku_merge_on_screen_desc {
+    return Intl.message(
+      'Combine identical on-screen danmaku',
+      name: 'danmaku_merge_on_screen_desc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Sync Bilibili Cloud Blocklist`
+  String get danmaku_sync_cloud {
+    return Intl.message(
+      'Sync Bilibili Cloud Blocklist',
+      name: 'danmaku_sync_cloud',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Synced {count} cloud rules`
+  String danmaku_sync_cloud_count(Object count) {
+    return Intl.message(
+      'Synced $count cloud rules',
+      name: 'danmaku_sync_cloud_count',
+      desc: '',
+      args: [count],
+    );
+  }
+
+  /// `Sync account blocklist rules`
+  String get danmaku_sync_cloud_desc {
+    return Intl.message(
+      'Sync account blocklist rules',
+      name: 'danmaku_sync_cloud_desc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Cloud rules synced`
+  String get danmaku_sync_cloud_done {
+    return Intl.message(
+      'Cloud rules synced',
+      name: 'danmaku_sync_cloud_done',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Sync failed, please log in first`
+  String get danmaku_sync_cloud_login_required {
+    return Intl.message(
+      'Sync failed, please log in first',
+      name: 'danmaku_sync_cloud_login_required',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Sync Cloud Rules Now`
+  String get danmaku_sync_cloud_now {
+    return Intl.message(
+      'Sync Cloud Rules Now',
+      name: 'danmaku_sync_cloud_now',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Block Scroll`
+  String get danmaku_block_scroll {
+    return Intl.message(
+      'Block Scroll',
+      name: 'danmaku_block_scroll',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Block Top`
+  String get danmaku_block_top {
+    return Intl.message(
+      'Block Top',
+      name: 'danmaku_block_top',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Block Bottom`
+  String get danmaku_block_bottom {
+    return Intl.message(
+      'Block Bottom',
+      name: 'danmaku_block_bottom',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Block Colored`
+  String get danmaku_block_color {
+    return Intl.message(
+      'Block Colored',
+      name: 'danmaku_block_color',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Add blocked keyword`
+  String get danmaku_add_keyword_hint {
+    return Intl.message(
+      'Add blocked keyword',
+      name: 'danmaku_add_keyword_hint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Local Blocked Keywords`
+  String get danmaku_local_keywords {
+    return Intl.message(
+      'Local Blocked Keywords',
+      name: 'danmaku_local_keywords',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Blocked Senders ({count})`
+  String danmaku_blocked_senders_count(Object count) {
+    return Intl.message(
+      'Blocked Senders ($count)',
+      name: 'danmaku_blocked_senders_count',
+      desc: '',
+      args: [count],
+    );
+  }
+
+  /// `Bilibili SponsorBlock`
+  String get sb_title {
+    return Intl.message(
+      'Bilibili SponsorBlock',
+      name: 'sb_title',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Enable SponsorBlock`
+  String get sb_enable {
+    return Intl.message(
+      'Enable SponsorBlock',
+      name: 'sb_enable',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Auto-skip sponsors, intros, and outros`
+  String get sb_enable_desc {
+    return Intl.message(
+      'Auto-skip sponsors, intros, and outros',
+      name: 'sb_enable_desc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `SponsorBlock Settings`
+  String get sb_settings {
+    return Intl.message(
+      'SponsorBlock Settings',
+      name: 'sb_settings',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Configure skip rules, categories, and colors`
+  String get sb_settings_desc {
+    return Intl.message(
+      'Configure skip rules, categories, and colors',
+      name: 'sb_settings_desc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Segment Info`
+  String get sb_segment_info {
+    return Intl.message(
+      'Segment Info',
+      name: 'sb_segment_info',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Skip: {category}`
+  String sb_skip_prompt(Object category) {
+    return Intl.message(
+      'Skip: $category',
+      name: 'sb_skip_prompt',
+      desc: '',
+      args: [category],
+    );
+  }
+
+  /// `Minimum Segment Duration`
+  String get sb_min_duration {
+    return Intl.message(
+      'Minimum Segment Duration',
+      name: 'sb_min_duration',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Ignore segments shorter than this`
+  String get sb_min_duration_desc {
+    return Intl.message(
+      'Ignore segments shorter than this',
+      name: 'sb_min_duration_desc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Seconds`
+  String get sb_input_seconds {
+    return Intl.message(
+      'Seconds',
+      name: 'sb_input_seconds',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `User ID`
+  String get sb_user_id {
+    return Intl.message('User ID', name: 'sb_user_id', desc: '', args: []);
+  }
+
+  /// `At least 30 characters`
+  String get sb_user_id_hint {
+    return Intl.message(
+      'At least 30 characters',
+      name: 'sb_user_id_hint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `User ID must be at least 30 characters`
+  String get sb_user_id_min_error {
+    return Intl.message(
+      'User ID must be at least 30 characters',
+      name: 'sb_user_id_min_error',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Random`
+  String get sb_random {
+    return Intl.message('Random', name: 'sb_random', desc: '', args: []);
+  }
+
+  /// `Not generated`
+  String get sb_not_generated {
+    return Intl.message(
+      'Not generated',
+      name: 'sb_not_generated',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Server URL`
+  String get sb_server_url {
+    return Intl.message(
+      'Server URL',
+      name: 'sb_server_url',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Server Status`
+  String get sb_server_status {
+    return Intl.message(
+      'Server Status',
+      name: 'sb_server_status',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Tap to test server connection`
+  String get sb_server_status_desc {
+    return Intl.message(
+      'Tap to test server connection',
+      name: 'sb_server_status_desc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Checking...`
+  String get sb_status_checking {
+    return Intl.message(
+      'Checking...',
+      name: 'sb_status_checking',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Online`
+  String get sb_status_ok {
+    return Intl.message('Online', name: 'sb_status_ok', desc: '', args: []);
+  }
+
+  /// `Error`
+  String get sb_status_error {
+    return Intl.message('Error', name: 'sb_status_error', desc: '', args: []);
+  }
+
+  /// `Reset Category Defaults`
+  String get sb_reset_categories {
+    return Intl.message(
+      'Reset Category Defaults',
+      name: 'sb_reset_categories',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Category defaults restored`
+  String get sb_reset_categories_done {
+    return Intl.message(
+      'Category defaults restored',
+      name: 'sb_reset_categories_done',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Show Skip Toast`
+  String get sb_show_skip_toast {
+    return Intl.message(
+      'Show Skip Toast',
+      name: 'sb_show_skip_toast',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Show toast when auto-skipping`
+  String get sb_show_skip_toast_desc {
+    return Intl.message(
+      'Show toast when auto-skipping',
+      name: 'sb_show_skip_toast_desc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Track Skip Stats`
+  String get sb_track_skip_count {
+    return Intl.message(
+      'Track Skip Stats',
+      name: 'sb_track_skip_count',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Send skip counts to server`
+  String get sb_track_skip_count_desc {
+    return Intl.message(
+      'Send skip counts to server',
+      name: 'sb_track_skip_count_desc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Contributions & Stats`
+  String get sb_user_stats {
+    return Intl.message(
+      'Contributions & Stats',
+      name: 'sb_user_stats',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Loading stats...`
+  String get sb_user_stats_loading {
+    return Intl.message(
+      'Loading stats...',
+      name: 'sb_user_stats_loading',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Tap to load stats`
+  String get sb_user_stats_tap {
+    return Intl.message(
+      'Tap to load stats',
+      name: 'sb_user_stats_tap',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Categories & Actions`
+  String get sb_categories_section {
+    return Intl.message(
+      'Categories & Actions',
+      name: 'sb_categories_section',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Choose Action`
+  String get sb_choose_action {
+    return Intl.message(
+      'Choose Action',
+      name: 'sb_choose_action',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Set Color - {category}`
+  String sb_set_color_title(Object category) {
+    return Intl.message(
+      'Set Color - $category',
+      name: 'sb_set_color_title',
+      desc: '',
+      args: [category],
+    );
+  }
+
+  /// `Advanced`
+  String get sb_advanced_section {
+    return Intl.message(
+      'Advanced',
+      name: 'sb_advanced_section',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `About SponsorBlock`
+  String get sb_about {
+    return Intl.message(
+      'About SponsorBlock',
+      name: 'sb_about',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Vote & Edit - {category}`
+  String sb_vote_title(Object category) {
+    return Intl.message(
+      'Vote & Edit - $category',
+      name: 'sb_vote_title',
+      desc: '',
+      args: [category],
+    );
+  }
+
+  /// `Vote submitted`
+  String get sb_vote_success {
+    return Intl.message(
+      'Vote submitted',
+      name: 'sb_vote_success',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Vote failed`
+  String get sb_vote_failed {
+    return Intl.message(
+      'Vote failed',
+      name: 'sb_vote_failed',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Upvote`
+  String get sb_upvote {
+    return Intl.message('Upvote', name: 'sb_upvote', desc: '', args: []);
+  }
+
+  /// `Downvote`
+  String get sb_downvote {
+    return Intl.message('Downvote', name: 'sb_downvote', desc: '', args: []);
+  }
+
+  /// `Change Category`
+  String get sb_change_category {
+    return Intl.message(
+      'Change Category',
+      name: 'sb_change_category',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Select New Category`
+  String get sb_select_new_category {
+    return Intl.message(
+      'Select New Category',
+      name: 'sb_select_new_category',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Category updated`
+  String get sb_category_updated {
+    return Intl.message(
+      'Category updated',
+      name: 'sb_category_updated',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Failed to update category`
+  String get sb_category_update_failed {
+    return Intl.message(
+      'Failed to update category',
+      name: 'sb_category_update_failed',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `No SponsorBlock segments for this track`
+  String get sb_no_segments {
+    return Intl.message(
+      'No SponsorBlock segments for this track',
+      name: 'sb_no_segments',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Jump to segment`
+  String get sb_jump_to_segment {
+    return Intl.message(
+      'Jump to segment',
+      name: 'sb_jump_to_segment',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Skip segment`
+  String get sb_skip_segment {
+    return Intl.message(
+      'Skip segment',
+      name: 'sb_skip_segment',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Low Power Mode`
+  String get pages_settings_appearance_liquid_glass_low_power {
+    return Intl.message(
+      'Low Power Mode',
+      name: 'pages_settings_appearance_liquid_glass_low_power',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Reduce glass effects to ease rendering load`
+  String get pages_settings_appearance_liquid_glass_low_power_desc {
+    return Intl.message(
+      'Reduce glass effects to ease rendering load',
+      name: 'pages_settings_appearance_liquid_glass_low_power_desc',
+      desc: '',
+      args: [],
+    );
   }
 }
 

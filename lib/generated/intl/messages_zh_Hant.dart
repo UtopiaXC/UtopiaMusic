@@ -1,5 +1,5 @@
 // DO NOT EDIT. This is code generated via package:intl/generate_localized.dart
-// This is a library.png that provides messages for a zh_Hant locale. All the
+// This is a library that provides messages for a zh_Hant locale. All the
 // messages from the main program should be duplicated here with the same
 // function name.
 
@@ -20,18 +20,58 @@ typedef String MessageIfAbsent(String messageStr, List<dynamic> args);
 class MessageLookup extends MessageLookupByLibrary {
   String get localeName => 'zh_Hant';
 
-  static String m0(title) => "尚無${title}，請前往 Bilibili 建立。";
+  static String m0(count) => "已封鎖發送者 (${count})";
 
-  static String m1(title) => "確定要將「${title}」複製為本機歌單嗎？";
+  static String m1(count) => "已同步 ${count} 條雲端規則";
 
-  static String m2(error) => "複製失敗：${error}";
+  static String m2(count) => "播放全部 (${count})";
 
-  static String m3(title) => "確定要將「${title}」從此收藏夾移除嗎？";
+  static String m3(count) => "${count}播放";
 
-  static String m4(title) => "確定要刪除歌單「${title}」嗎？";
+  static String m4(count) => "${count}萬播放";
+
+  static String m5(title) => "尚無${title}，請前往 Bilibili 建立。";
+
+  static String m6(title) => "確定要將「${title}」複製為本機歌單嗎？";
+
+  static String m7(error) => "複製失敗：${error}";
+
+  static String m8(title) => "確定要將「${title}」從此收藏夾移除嗎？";
+
+  static String m9(title) => "確定要刪除歌單「${title}」嗎？";
+
+  static String m10(category) => "設定顏色 - ${category}";
+
+  static String m11(category) => "跳過: ${category}";
+
+  static String m12(category) => "投票與修正 - ${category}";
+
+  static String m13(count) => "已新增 ${count} 項到下載佇列";
+
+  static String m14(count) => "確定要下載全部 ${count} 項嗎？";
+
+  static String m15(selected, total) => "下載分P (${selected}/${total})";
+
+  static String m16(count) => "下載已選 (${count})";
 
   final messages = _notInlinedMessages(_notInlinedMessages);
   static Map<String, Function> _notInlinedMessages(_) => <String, Function>{
+    "collection_replace_ordered": MessageLookupByLibrary.simpleMessage(
+      "順序替換目前播放清單",
+    ),
+    "collection_replaced_ordered": MessageLookupByLibrary.simpleMessage(
+      "已順序替換播放清單並開啟列表循環",
+    ),
+    "collection_save_local_parts": MessageLookupByLibrary.simpleMessage(
+      "儲存至本機分P",
+    ),
+    "collection_saved_locally": MessageLookupByLibrary.simpleMessage(
+      "已儲存分P合集至本機",
+    ),
+    "collection_update_local_parts": MessageLookupByLibrary.simpleMessage(
+      "更新本機分P",
+    ),
+    "common_add": MessageLookupByLibrary.simpleMessage("新增"),
     "common_ai_subtitle": MessageLookupByLibrary.simpleMessage("AI / 字幕"),
     "common_alert": MessageLookupByLibrary.simpleMessage("警告"),
     "common_at_bottom": MessageLookupByLibrary.simpleMessage("已無更多資料"),
@@ -40,6 +80,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "common_author": MessageLookupByLibrary.simpleMessage("UtopiaXC"),
     "common_cancel": MessageLookupByLibrary.simpleMessage("取消"),
     "common_clean": MessageLookupByLibrary.simpleMessage("清除"),
+    "common_clone": MessageLookupByLibrary.simpleMessage("複製"),
     "common_close": MessageLookupByLibrary.simpleMessage("關閉"),
     "common_collection": MessageLookupByLibrary.simpleMessage("合集"),
     "common_collection_and_parts": MessageLookupByLibrary.simpleMessage(
@@ -54,6 +95,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "common_create": MessageLookupByLibrary.simpleMessage("建立"),
     "common_custom": MessageLookupByLibrary.simpleMessage("自訂"),
     "common_danmuku": MessageLookupByLibrary.simpleMessage("彈幕"),
+    "common_deselect_all": MessageLookupByLibrary.simpleMessage("取消全選"),
     "common_detail": MessageLookupByLibrary.simpleMessage("詳細資訊"),
     "common_disable": MessageLookupByLibrary.simpleMessage("停用"),
     "common_done": MessageLookupByLibrary.simpleMessage("完成"),
@@ -67,6 +109,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "common_int": MessageLookupByLibrary.simpleMessage("整數"),
     "common_intro": MessageLookupByLibrary.simpleMessage("簡介"),
     "common_limitation": MessageLookupByLibrary.simpleMessage("上限"),
+    "common_load_more": MessageLookupByLibrary.simpleMessage("載入更多"),
     "common_loaded_failed": MessageLookupByLibrary.simpleMessage("載入失敗"),
     "common_local_song_list": MessageLookupByLibrary.simpleMessage("本機歌單"),
     "common_lyrics": MessageLookupByLibrary.simpleMessage("歌詞"),
@@ -93,12 +136,16 @@ class MessageLookup extends MessageLookupByLibrary {
     "common_refresh": MessageLookupByLibrary.simpleMessage("重新整理"),
     "common_replace": MessageLookupByLibrary.simpleMessage("取代"),
     "common_replace_playlist": MessageLookupByLibrary.simpleMessage("取代播放清單"),
+    "common_reset": MessageLookupByLibrary.simpleMessage("重設"),
     "common_retract": MessageLookupByLibrary.simpleMessage("收合"),
     "common_retry": MessageLookupByLibrary.simpleMessage("重試"),
     "common_save_in_bilibili_favourite_folder":
         MessageLookupByLibrary.simpleMessage("儲存至 Bilibili 收藏夾"),
+    "common_search": MessageLookupByLibrary.simpleMessage("搜尋"),
+    "common_select_all": MessageLookupByLibrary.simpleMessage("全選"),
     "common_subscribe": MessageLookupByLibrary.simpleMessage("追蹤"),
     "common_succeed": MessageLookupByLibrary.simpleMessage("成功"),
+    "common_tap_to_login": MessageLookupByLibrary.simpleMessage("點擊登入"),
     "common_time": MessageLookupByLibrary.simpleMessage("時間"),
     "common_tips": MessageLookupByLibrary.simpleMessage("提示"),
     "common_title": MessageLookupByLibrary.simpleMessage("Utopia Music"),
@@ -119,9 +166,56 @@ class MessageLookup extends MessageLookupByLibrary {
     "connection_error_update_no_release": MessageLookupByLibrary.simpleMessage(
       "尚無發佈版本",
     ),
+    "danmaku_add_keyword_hint": MessageLookupByLibrary.simpleMessage(
+      "新增本機封鎖關鍵詞",
+    ),
+    "danmaku_block_bottom": MessageLookupByLibrary.simpleMessage("封鎖底部"),
+    "danmaku_block_color": MessageLookupByLibrary.simpleMessage("封鎖彩色"),
+    "danmaku_block_scroll": MessageLookupByLibrary.simpleMessage("封鎖滾動"),
+    "danmaku_block_sender": MessageLookupByLibrary.simpleMessage("封鎖該發送者"),
+    "danmaku_block_text": MessageLookupByLibrary.simpleMessage("封鎖此彈幕文字"),
+    "danmaku_block_top": MessageLookupByLibrary.simpleMessage("封鎖頂部"),
+    "danmaku_blocked_senders_count": m0,
+    "danmaku_filter_settings": MessageLookupByLibrary.simpleMessage("彈幕封鎖設定"),
+    "danmaku_filter_title": MessageLookupByLibrary.simpleMessage("彈幕封鎖與雲端同步"),
+    "danmaku_list_title": MessageLookupByLibrary.simpleMessage("彈幕列表"),
+    "danmaku_local_keywords": MessageLookupByLibrary.simpleMessage("本機封鎖關鍵詞"),
+    "danmaku_merge_duplicates": MessageLookupByLibrary.simpleMessage("合併重複彈幕"),
+    "danmaku_merge_on_screen": MessageLookupByLibrary.simpleMessage(
+      "合併同螢幕相同彈幕",
+    ),
+    "danmaku_merge_on_screen_desc": MessageLookupByLibrary.simpleMessage(
+      "合併同螢幕重複彈幕",
+    ),
+    "danmaku_no_match": MessageLookupByLibrary.simpleMessage("無符合彈幕"),
+    "danmaku_none": MessageLookupByLibrary.simpleMessage("沒有彈幕"),
+    "danmaku_search_hint": MessageLookupByLibrary.simpleMessage("搜尋彈幕內容..."),
+    "danmaku_sync_cloud": MessageLookupByLibrary.simpleMessage("同步 B 站雲端封鎖詞"),
+    "danmaku_sync_cloud_count": m1,
+    "danmaku_sync_cloud_desc": MessageLookupByLibrary.simpleMessage(
+      "同步帳號封鎖詞、正則與使用者",
+    ),
+    "danmaku_sync_cloud_done": MessageLookupByLibrary.simpleMessage(
+      "雲端彈幕規則已同步",
+    ),
+    "danmaku_sync_cloud_login_required": MessageLookupByLibrary.simpleMessage(
+      "同步失敗，請先登入 B 站帳號",
+    ),
+    "danmaku_sync_cloud_now": MessageLookupByLibrary.simpleMessage(
+      "立即同步雲端封鎖規則",
+    ),
     "desktop_always_on_top": MessageLookupByLibrary.simpleMessage("視窗置頂"),
     "desktop_always_on_top_desc": MessageLookupByLibrary.simpleMessage(
-      "讓主視窗始終顯示於其他桌面視窗上方",
+      "保持視窗置頂",
+    ),
+    "desktop_close_action": MessageLookupByLibrary.simpleMessage("關閉主視窗行為"),
+    "desktop_close_action_ask": MessageLookupByLibrary.simpleMessage("每次詢問"),
+    "desktop_close_action_desc": MessageLookupByLibrary.simpleMessage(
+      "點擊關閉按鈕時的行為",
+    ),
+    "desktop_close_action_exit": MessageLookupByLibrary.simpleMessage("結束程式"),
+    "desktop_close_action_tray": MessageLookupByLibrary.simpleMessage(
+      "最小化到系統匣",
     ),
     "desktop_context_add_queue": MessageLookupByLibrary.simpleMessage("加入播放佇列"),
     "desktop_context_copied": MessageLookupByLibrary.simpleMessage("已複製連結至剪貼簿"),
@@ -139,14 +233,14 @@ class MessageLookup extends MessageLookupByLibrary {
     "desktop_lyrics_color": MessageLookupByLibrary.simpleMessage("桌面歌詞顏色"),
     "desktop_lyrics_enable": MessageLookupByLibrary.simpleMessage("開啟桌面歌詞"),
     "desktop_lyrics_enable_desc": MessageLookupByLibrary.simpleMessage(
-      "顯示懸浮透明歌詞視窗，即使最小化至系統匣仍保持同步",
+      "顯示桌面透明懸浮歌詞",
     ),
     "desktop_lyrics_font_size": MessageLookupByLibrary.simpleMessage(
       "桌面歌詞字體大小",
     ),
     "desktop_lyrics_lock": MessageLookupByLibrary.simpleMessage("鎖定桌面歌詞（滑鼠穿透）"),
     "desktop_lyrics_lock_desc": MessageLookupByLibrary.simpleMessage(
-      "讓滑鼠點擊穿透歌詞視窗；可從播放列或系統匣解除鎖定",
+      "鎖定後滑鼠穿透，可在系統匣或播放列解鎖",
     ),
     "desktop_lyrics_opacity": MessageLookupByLibrary.simpleMessage("桌面歌詞不透明度"),
     "desktop_lyrics_section": MessageLookupByLibrary.simpleMessage("桌面歌詞"),
@@ -154,17 +248,23 @@ class MessageLookup extends MessageLookupByLibrary {
       "關閉時最小化至系統匣",
     ),
     "desktop_minimize_to_tray_desc": MessageLookupByLibrary.simpleMessage(
-      "關閉主視窗時隱藏至系統匣並繼續於背景播放",
+      "關閉視窗時最小化到系統匣並繼續播放",
     ),
     "desktop_nav_position": MessageLookupByLibrary.simpleMessage("導覽列位置"),
     "desktop_nav_position_desc": MessageLookupByLibrary.simpleMessage(
-      "在頂部導覽列與左側邊欄之間切換",
+      "切換頂部或側邊導覽",
     ),
     "desktop_nav_position_side": MessageLookupByLibrary.simpleMessage("側邊"),
     "desktop_nav_position_top": MessageLookupByLibrary.simpleMessage("頂部"),
     "desktop_player_lyrics": MessageLookupByLibrary.simpleMessage("歌詞"),
     "desktop_player_speed": MessageLookupByLibrary.simpleMessage("播放速度"),
+    "desktop_sidebar_channels_section": MessageLookupByLibrary.simpleMessage(
+      "B站頻道",
+    ),
     "desktop_sidebar_downloads": MessageLookupByLibrary.simpleMessage("下載管理"),
+    "desktop_sidebar_music_section": MessageLookupByLibrary.simpleMessage(
+      "發現音樂",
+    ),
     "desktop_sidebar_my_music": MessageLookupByLibrary.simpleMessage("我的音樂"),
     "desktop_sidebar_playlists": MessageLookupByLibrary.simpleMessage("歌單"),
     "desktop_top_back": MessageLookupByLibrary.simpleMessage("返回"),
@@ -174,14 +274,62 @@ class MessageLookup extends MessageLookupByLibrary {
     "desktop_tray_show_hide": MessageLookupByLibrary.simpleMessage("顯示 / 隱藏視窗"),
     "desktop_ui_scale": MessageLookupByLibrary.simpleMessage("介面縮放"),
     "desktop_ui_scale_desc": MessageLookupByLibrary.simpleMessage(
-      "調整文字與控制項顯示比例（80%–150%）",
+      "縮放文字與控制項（80%–150%）",
     ),
     "desktop_ui_scale_reset": MessageLookupByLibrary.simpleMessage("重設"),
     "desktop_volume": MessageLookupByLibrary.simpleMessage("音量"),
     "dialog_source_invalid": MessageLookupByLibrary.simpleMessage("資源無效"),
     "dialog_source_invalid_description": MessageLookupByLibrary.simpleMessage(
-      "所請求的資源因網路問題、版權限制或影片無法播放而停止播放。\n\n往後是否自動略過並清理無效資源？",
+      "目前資源無法播放，是否自動跳過並清理無效資源？",
     ),
+    "discover_badge_music_pick": MessageLookupByLibrary.simpleMessage("音樂精選"),
+    "discover_featured": MessageLookupByLibrary.simpleMessage("熱門精選"),
+    "discover_featured_podcasts": MessageLookupByLibrary.simpleMessage("精選播客"),
+    "discover_new_tab_debut": MessageLookupByLibrary.simpleMessage("新歌首發"),
+    "discover_new_tab_kichiku_zone": MessageLookupByLibrary.simpleMessage(
+      "鬼畜分區",
+    ),
+    "discover_new_tab_music_zone": MessageLookupByLibrary.simpleMessage("音樂分區"),
+    "discover_play_all_count": m2,
+    "discover_podcast_acg": MessageLookupByLibrary.simpleMessage("ACG雜談"),
+    "discover_podcast_audiobooks": MessageLookupByLibrary.simpleMessage("有聲書"),
+    "discover_podcast_radio": MessageLookupByLibrary.simpleMessage("故事電台"),
+    "discover_podcast_storytelling": MessageLookupByLibrary.simpleMessage(
+      "相聲評書",
+    ),
+    "discover_podcast_tech_culture": MessageLookupByLibrary.simpleMessage(
+      "科技人文",
+    ),
+    "discover_refresh_last_read": MessageLookupByLibrary.simpleMessage(
+      "上次看到這裡，點擊重新整理",
+    ),
+    "discover_section_bili_feed_subtitle": MessageLookupByLibrary.simpleMessage(
+      "個性首頁與動態",
+    ),
+    "discover_section_bili_feed_title": MessageLookupByLibrary.simpleMessage(
+      "B站推薦",
+    ),
+    "discover_section_hot_subtitle": MessageLookupByLibrary.simpleMessage(
+      "B站高熱度音樂榜",
+    ),
+    "discover_section_hot_title": MessageLookupByLibrary.simpleMessage("熱歌精選"),
+    "discover_section_new_zone": MessageLookupByLibrary.simpleMessage(
+      "新歌與音樂分區推薦",
+    ),
+    "discover_section_podcasts_subtitle": MessageLookupByLibrary.simpleMessage(
+      "有聲電台長音訊",
+    ),
+    "discover_section_roam_subtitle": MessageLookupByLibrary.simpleMessage(
+      "新歌首發與音樂區",
+    ),
+    "discover_section_roam_title": MessageLookupByLibrary.simpleMessage("音樂漫遊"),
+    "discover_tab_channels": MessageLookupByLibrary.simpleMessage("B站頻道"),
+    "discover_tab_for_you": MessageLookupByLibrary.simpleMessage("精選"),
+    "discover_tab_hot": MessageLookupByLibrary.simpleMessage("熱歌"),
+    "discover_tab_new": MessageLookupByLibrary.simpleMessage("新歌"),
+    "discover_tab_podcasts": MessageLookupByLibrary.simpleMessage("播客"),
+    "discover_views_count": m3,
+    "discover_views_ten_thousand": m4,
     "item_options_add_to_play_list": MessageLookupByLibrary.simpleMessage(
       "新增至播放清單",
     ),
@@ -264,7 +412,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "pages_library_category_empty_local": MessageLookupByLibrary.simpleMessage(
       "尚無本機歌單",
     ),
-    "pages_library_category_empty_online": m0,
+    "pages_library_category_empty_online": m5,
     "pages_library_category_empty_parts": MessageLookupByLibrary.simpleMessage(
       "尚無本機分P合集，您可在播放分P影片時將其儲存至本機分P清單。",
     ),
@@ -320,8 +468,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "pages_library_download_status_queued":
         MessageLookupByLibrary.simpleMessage("佇列中"),
     "pages_library_online_clone": MessageLookupByLibrary.simpleMessage("複製歌單"),
-    "pages_library_online_clone_confirm": m1,
-    "pages_library_online_clone_failed": m2,
+    "pages_library_online_clone_confirm": m6,
+    "pages_library_online_clone_failed": m7,
     "pages_library_online_clone_success": MessageLookupByLibrary.simpleMessage(
       "已複製至本機歌單",
     ),
@@ -366,11 +514,11 @@ class MessageLookup extends MessageLookupByLibrary {
     "pages_library_online_remove_video": MessageLookupByLibrary.simpleMessage(
       "移除影片",
     ),
-    "pages_library_online_remove_video_confirm": m3,
+    "pages_library_online_remove_video_confirm": m8,
     "pages_library_playlist_create": MessageLookupByLibrary.simpleMessage(
       "建立歌單",
     ),
-    "pages_library_playlist_delete_confirm": m4,
+    "pages_library_playlist_delete_confirm": m9,
     "pages_library_playlist_desc": MessageLookupByLibrary.simpleMessage(
       "說明（選填）",
     ),
@@ -446,10 +594,19 @@ class MessageLookup extends MessageLookupByLibrary {
     "pages_settings_appearance_global": MessageLookupByLibrary.simpleMessage(
       "全域",
     ),
+    "pages_settings_appearance_legacy_ui": MessageLookupByLibrary.simpleMessage(
+      "舊版 UI",
+    ),
+    "pages_settings_appearance_legacy_ui_desc":
+        MessageLookupByLibrary.simpleMessage("使用1.0.0及以前版本的舊UI"),
     "pages_settings_appearance_liquid_glass":
         MessageLookupByLibrary.simpleMessage("液態玻璃"),
     "pages_settings_appearance_liquid_glass_desc":
-        MessageLookupByLibrary.simpleMessage("霧面玻璃表面與懸浮導覽列"),
+        MessageLookupByLibrary.simpleMessage("使用iOS26液態玻璃設計語言重構UI"),
+    "pages_settings_appearance_liquid_glass_low_power":
+        MessageLookupByLibrary.simpleMessage("低消耗模式"),
+    "pages_settings_appearance_liquid_glass_low_power_desc":
+        MessageLookupByLibrary.simpleMessage("降低玻璃效果減少渲染壓力"),
     "pages_settings_appearance_monet_active":
         MessageLookupByLibrary.simpleMessage("正在使用系統桌布配色"),
     "pages_settings_appearance_monet_color":
@@ -530,9 +687,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "pages_settings_tag_download_cache_clear_cache_cleared":
         MessageLookupByLibrary.simpleMessage("快取已清除"),
     "pages_settings_tag_download_cache_clear_cache_description":
-        MessageLookupByLibrary.simpleMessage(
-          "確定要刪除所有已快取的歌曲檔案並重設統計資料嗎？\n這將需要重新下載所有歌曲。",
-        ),
+        MessageLookupByLibrary.simpleMessage("刪除所有快取曲目並重設統計？"),
     "pages_settings_tag_download_cache_used":
         MessageLookupByLibrary.simpleMessage("已使用"),
     "pages_settings_tag_download_clear": MessageLookupByLibrary.simpleMessage(
@@ -545,13 +700,13 @@ class MessageLookup extends MessageLookupByLibrary {
     "pages_settings_tag_download_download_clear_downloaded_cleared":
         MessageLookupByLibrary.simpleMessage("已清除所有下載"),
     "pages_settings_tag_download_download_clear_downloaded_description":
-        MessageLookupByLibrary.simpleMessage("確定要刪除所有已下載的歌曲嗎？此操作無法復原。"),
+        MessageLookupByLibrary.simpleMessage("刪除所有已下載曲目？此操作無法復原。"),
     "pages_settings_tag_download_other_cache_cannot_less_than_10":
         MessageLookupByLibrary.simpleMessage("快取大小不可小於 10MB"),
     "pages_settings_tag_download_other_cache_clean_cleaned":
         MessageLookupByLibrary.simpleMessage("已清除"),
     "pages_settings_tag_download_other_cache_clean_description_dialog":
-        MessageLookupByLibrary.simpleMessage("這將清除所有圖片與資料庫快取，確定要繼續嗎？"),
+        MessageLookupByLibrary.simpleMessage("清除圖片與頁面快取？"),
     "pages_settings_tag_download_other_cache_clean_dialog":
         MessageLookupByLibrary.simpleMessage("清除其他快取"),
     "pages_settings_tag_download_other_limitation_description":
@@ -610,9 +765,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "pages_settings_tag_general_initial_reset_app":
         MessageLookupByLibrary.simpleMessage("重設應用程式"),
     "pages_settings_tag_general_initial_reset_app_alert_message":
-        MessageLookupByLibrary.simpleMessage(
-          "確定要將應用程式完全重設為初始狀態嗎？\n這將清除所有資料（包含下載項目、快取、登入資訊、設定等）並重新啟動應用程式。",
-        ),
+        MessageLookupByLibrary.simpleMessage("清空所有資料與設定並重啟應用？"),
     "pages_settings_tag_general_initial_reset_settings":
         MessageLookupByLibrary.simpleMessage("重設設定"),
     "pages_settings_tag_general_initial_reset_settings_alert_message":
@@ -638,13 +791,13 @@ class MessageLookup extends MessageLookupByLibrary {
     "pages_settings_tag_network_play_history_location":
         MessageLookupByLibrary.simpleMessage("同步線上觀看進度"),
     "pages_settings_tag_network_play_history_location_description":
-        MessageLookupByLibrary.simpleMessage("從 Bilibili 觀看紀錄恢復播放進度"),
+        MessageLookupByLibrary.simpleMessage("從雲端歷史恢復進度"),
     "pages_settings_tag_network_play_history_report":
         MessageLookupByLibrary.simpleMessage("回報觀看紀錄"),
     "pages_settings_tag_network_play_history_report_delay":
         MessageLookupByLibrary.simpleMessage("回報延遲"),
     "pages_settings_tag_network_play_history_report_delay_description":
-        MessageLookupByLibrary.simpleMessage("於播放指定時間後才回報進度，避免產生大量無效請求"),
+        MessageLookupByLibrary.simpleMessage("播放開始後延遲上報進度"),
     "pages_settings_tag_network_play_history_report_description":
         MessageLookupByLibrary.simpleMessage("將播放紀錄同步至 Bilibili"),
     "pages_settings_tag_network_request_delay":
@@ -658,7 +811,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "pages_settings_tag_player_auto_next_suggest":
         MessageLookupByLibrary.simpleMessage("推薦連播"),
     "pages_settings_tag_player_auto_next_suggest_description":
-        MessageLookupByLibrary.simpleMessage("自動取得推薦影片並取代播放清單"),
+        MessageLookupByLibrary.simpleMessage("切歌時自動載入推薦列表"),
     "pages_settings_tag_player_auto_next_suggest_dialog_msg":
         MessageLookupByLibrary.simpleMessage(
           "若啟用推薦連播，切換至下一部影片時將自動取得推薦影片並取代目前的播放清單。\n\n此功能與循環模式互斥，啟用後將會停用循環模式並接管播放清單。",
@@ -669,9 +822,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "pages_settings_tag_player_codec_clear_unavailable":
         MessageLookupByLibrary.simpleMessage("自動略過無法播放的資源"),
     "pages_settings_tag_player_codec_clear_unavailable_description":
-        MessageLookupByLibrary.simpleMessage(
-          "遇到版權限制或充電專屬影片等無法播放的資源時，自動略過並播放下一首",
-        ),
+        MessageLookupByLibrary.simpleMessage("自動跳過並清理無效資源"),
     "pages_settings_tag_player_codec_online_default_quality":
         MessageLookupByLibrary.simpleMessage("預設線上播放音質"),
     "pages_settings_tag_player_comment": MessageLookupByLibrary.simpleMessage(
@@ -687,19 +838,19 @@ class MessageLookup extends MessageLookupByLibrary {
     "pages_settings_tag_player_control_auto_play":
         MessageLookupByLibrary.simpleMessage("自動播放"),
     "pages_settings_tag_player_control_auto_play_description":
-        MessageLookupByLibrary.simpleMessage("若結束應用程式時仍在播放，啟動時將自動繼續播放"),
+        MessageLookupByLibrary.simpleMessage("退出時若正在播放，啟動後繼續"),
     "pages_settings_tag_player_control_quick_play":
         MessageLookupByLibrary.simpleMessage("快速播放"),
     "pages_settings_tag_player_control_quick_play_description":
-        MessageLookupByLibrary.simpleMessage("點擊清單曲目時略過影片詳細資訊，直接進入播放操作"),
+        MessageLookupByLibrary.simpleMessage("點擊曲目直接播放"),
     "pages_settings_tag_player_control_quick_playlist_replace":
         MessageLookupByLibrary.simpleMessage("快速取代播放清單"),
     "pages_settings_tag_player_control_quick_playlist_replace_description":
-        MessageLookupByLibrary.simpleMessage("不顯示選項對話方塊，直接以預設方式取代播放清單"),
+        MessageLookupByLibrary.simpleMessage("跳過替換列表確認彈窗"),
     "pages_settings_tag_player_control_save_progress":
         MessageLookupByLibrary.simpleMessage("儲存播放進度"),
     "pages_settings_tag_player_control_save_progress_description":
-        MessageLookupByLibrary.simpleMessage("重新開啟應用程式時恢復上次的播放進度"),
+        MessageLookupByLibrary.simpleMessage("重啟後恢復上次播放進度"),
     "pages_settings_tag_search": MessageLookupByLibrary.simpleMessage("搜尋"),
     "pages_settings_tag_search_local_history":
         MessageLookupByLibrary.simpleMessage("本機搜尋紀錄"),
@@ -748,6 +899,66 @@ class MessageLookup extends MessageLookupByLibrary {
     "play_control_previous": MessageLookupByLibrary.simpleMessage("上一首"),
     "play_control_resume": MessageLookupByLibrary.simpleMessage("繼續播放"),
     "play_control_stop": MessageLookupByLibrary.simpleMessage("停止"),
+    "player_confirm_cancel_timer": MessageLookupByLibrary.simpleMessage(
+      "是否關閉定時器？",
+    ),
+    "sb_about": MessageLookupByLibrary.simpleMessage("關於小電視空降助手"),
+    "sb_advanced_section": MessageLookupByLibrary.simpleMessage("進階設定"),
+    "sb_categories_section": MessageLookupByLibrary.simpleMessage("片段類型與行為"),
+    "sb_category_update_failed": MessageLookupByLibrary.simpleMessage("修改類別失敗"),
+    "sb_category_updated": MessageLookupByLibrary.simpleMessage("修改類別成功"),
+    "sb_change_category": MessageLookupByLibrary.simpleMessage("變更類別"),
+    "sb_choose_action": MessageLookupByLibrary.simpleMessage("選擇行為"),
+    "sb_downvote": MessageLookupByLibrary.simpleMessage("反對票"),
+    "sb_enable": MessageLookupByLibrary.simpleMessage("啟用小電視空降助手"),
+    "sb_enable_desc": MessageLookupByLibrary.simpleMessage("自動跳過贊助、片頭片尾等片段"),
+    "sb_input_seconds": MessageLookupByLibrary.simpleMessage("輸入秒數"),
+    "sb_jump_to_segment": MessageLookupByLibrary.simpleMessage("跳至此片段"),
+    "sb_min_duration": MessageLookupByLibrary.simpleMessage("最短片段時長"),
+    "sb_min_duration_desc": MessageLookupByLibrary.simpleMessage("忽略短於此時長的片段"),
+    "sb_no_segments": MessageLookupByLibrary.simpleMessage("目前曲目無空降片段資料"),
+    "sb_not_generated": MessageLookupByLibrary.simpleMessage("未產生"),
+    "sb_random": MessageLookupByLibrary.simpleMessage("隨機"),
+    "sb_reset_categories": MessageLookupByLibrary.simpleMessage("恢復分類預設設定"),
+    "sb_reset_categories_done": MessageLookupByLibrary.simpleMessage(
+      "已恢復預設跳過設定",
+    ),
+    "sb_segment_info": MessageLookupByLibrary.simpleMessage("空降片段資訊"),
+    "sb_select_new_category": MessageLookupByLibrary.simpleMessage("選擇新類別"),
+    "sb_server_status": MessageLookupByLibrary.simpleMessage("伺服器狀態"),
+    "sb_server_status_desc": MessageLookupByLibrary.simpleMessage("點擊測試伺服器連線"),
+    "sb_server_url": MessageLookupByLibrary.simpleMessage("伺服器位址"),
+    "sb_set_color_title": m10,
+    "sb_settings": MessageLookupByLibrary.simpleMessage("空降助手詳細設定"),
+    "sb_settings_desc": MessageLookupByLibrary.simpleMessage("設定跳過行為、類別、顏色與統計"),
+    "sb_show_skip_toast": MessageLookupByLibrary.simpleMessage("顯示跳過提示"),
+    "sb_show_skip_toast_desc": MessageLookupByLibrary.simpleMessage(
+      "自動跳過時彈出提示",
+    ),
+    "sb_skip_prompt": m11,
+    "sb_skip_segment": MessageLookupByLibrary.simpleMessage("跳過此片段"),
+    "sb_status_checking": MessageLookupByLibrary.simpleMessage("檢測中..."),
+    "sb_status_error": MessageLookupByLibrary.simpleMessage("異常"),
+    "sb_status_ok": MessageLookupByLibrary.simpleMessage("正常"),
+    "sb_title": MessageLookupByLibrary.simpleMessage("小電視空降助手"),
+    "sb_track_skip_count": MessageLookupByLibrary.simpleMessage("跳過次數統計"),
+    "sb_track_skip_count_desc": MessageLookupByLibrary.simpleMessage(
+      "向伺服器發送跳過統計",
+    ),
+    "sb_upvote": MessageLookupByLibrary.simpleMessage("贊成票"),
+    "sb_user_id": MessageLookupByLibrary.simpleMessage("使用者 ID"),
+    "sb_user_id_hint": MessageLookupByLibrary.simpleMessage("至少 30 個字元"),
+    "sb_user_id_min_error": MessageLookupByLibrary.simpleMessage(
+      "使用者 ID 至少需要 30 個字元",
+    ),
+    "sb_user_stats": MessageLookupByLibrary.simpleMessage("您的貢獻與統計"),
+    "sb_user_stats_loading": MessageLookupByLibrary.simpleMessage(
+      "正在載入統計資料...",
+    ),
+    "sb_user_stats_tap": MessageLookupByLibrary.simpleMessage("點擊取得貢獻資訊"),
+    "sb_vote_failed": MessageLookupByLibrary.simpleMessage("投票失敗"),
+    "sb_vote_success": MessageLookupByLibrary.simpleMessage("投票成功"),
+    "sb_vote_title": m12,
     "sheet_option_append_to_end": MessageLookupByLibrary.simpleMessage(
       "加入至清單尾端",
     ),
@@ -762,6 +973,8 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "sheet_option_replace_play_list_by_song_list":
         MessageLookupByLibrary.simpleMessage("以目前清單取代播放清單並播放"),
+    "subtitle_none_available": MessageLookupByLibrary.simpleMessage("沒有可切換的字幕"),
+    "subtitle_switch_title": MessageLookupByLibrary.simpleMessage("切換字幕"),
     "subtitle_type_ai": MessageLookupByLibrary.simpleMessage("AI"),
     "subtitle_type_ai_summary": MessageLookupByLibrary.simpleMessage("AI 摘要"),
     "subtitle_type_manual": MessageLookupByLibrary.simpleMessage("人工"),
@@ -796,6 +1009,19 @@ class MessageLookup extends MessageLookupByLibrary {
       "目前已是最新版本",
     ),
     "util_update_checking": MessageLookupByLibrary.simpleMessage("正在檢查更新..."),
+    "video_detail_added_to_queue_count": m13,
+    "video_detail_download_all_confirm": m14,
+    "video_detail_download_all_parts": MessageLookupByLibrary.simpleMessage(
+      "下載全部分P",
+    ),
+    "video_detail_download_all_tracks": MessageLookupByLibrary.simpleMessage(
+      "下載全部曲目",
+    ),
+    "video_detail_download_parts_title": m15,
+    "video_detail_download_selected_count": m16,
+    "video_detail_select_parts_hint": MessageLookupByLibrary.simpleMessage(
+      "請選擇分P",
+    ),
     "weight_login_cookie": MessageLookupByLibrary.simpleMessage("Cookie 登入"),
     "weight_login_cookie_hint": MessageLookupByLibrary.simpleMessage(
       "請從瀏覽器複製完整的 Cookie 字串並貼上至下方。",
@@ -855,9 +1081,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "可用音質",
     ),
     "weight_player_audio_quilty_for_this_message":
-        MessageLookupByLibrary.simpleMessage(
-          "可用音質係依您的登入狀態、大會員資格及音源條件向 API 取得，不代表該曲目僅支援這些音質。\n已下載的曲目僅能使用下載當下的音質。",
-        ),
+        MessageLookupByLibrary.simpleMessage("可用音質取決於帳號與音源；已下載曲目僅保留下載音質。"),
     "weight_player_audio_quilty_for_this_using":
         MessageLookupByLibrary.simpleMessage("目前使用"),
     "weight_player_audio_quilty_no_available":
@@ -965,9 +1189,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "weight_video_detail_download_downloaded":
         MessageLookupByLibrary.simpleMessage("已下載"),
     "weight_video_detail_enable_auto_continue_message":
-        MessageLookupByLibrary.simpleMessage(
-          "若啟用推薦連播，切換至下一部影片時將自動取得推薦影片並取代目前的播放清單。\n\n此功能與循環模式互斥，啟用後將會停用循環模式並接管播放清單。",
-        ),
+        MessageLookupByLibrary.simpleMessage("切歌時自動取得推薦並接管播放清單（開啟後將停用循環模式）。"),
     "weight_video_detail_enable_auto_continue_title":
         MessageLookupByLibrary.simpleMessage("啟用推薦連播"),
     "weight_video_detail_more_comments": MessageLookupByLibrary.simpleMessage(

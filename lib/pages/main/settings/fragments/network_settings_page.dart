@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:utopia_music/pages/main/settings/widgets/settings_widgets.dart';
 import 'package:utopia_music/providers/settings_provider.dart';
+import 'package:utopia_music/widgets/common/liquid_glass_controls.dart';
 import 'package:utopia_music/widgets/common/liquid_glass_switch.dart';
 import 'package:utopia_music/generated/l10n.dart';
 
@@ -34,7 +35,7 @@ class NetworkSettingsPage extends StatelessWidget {
                       .of(context)
                       .pages_settings_tag_network_interface_request_retry_description,
                 ),
-                trailing: DropdownButton<int>(
+                trailing: LiquidGlassDropdown<int>(
                   value: settingsProvider.maxRetries,
                   underline: const SizedBox(),
                   alignment: Alignment.centerRight,
@@ -62,7 +63,7 @@ class NetworkSettingsPage extends StatelessWidget {
                       .of(context)
                       .pages_settings_tag_network_request_delay_description,
                 ),
-                trailing: DropdownButton<int>(
+                trailing: LiquidGlassDropdown<int>(
                   value: settingsProvider.requestDelay,
                   underline: const SizedBox(),
                   alignment: Alignment.centerRight,
@@ -128,7 +129,7 @@ class NetworkSettingsPage extends StatelessWidget {
                         .of(context)
                         .pages_settings_tag_network_play_history_report_delay_description,
                   ),
-                  trailing: DropdownButton<int>(
+                  trailing: LiquidGlassDropdown<int>(
                     value: settingsProvider.historyReportDelay,
                     underline: const SizedBox(),
                     alignment: Alignment.centerRight,
