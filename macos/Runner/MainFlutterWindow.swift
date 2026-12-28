@@ -428,8 +428,9 @@ final class MacDesktopBridge: NSObject {
       if let args = call.arguments as? [String: Any] {
         let primary = (args["primary"] as? String) ?? ""
         let secondary = (args["secondary"] as? String) ?? ""
+        let progress = CGFloat((args["progress"] as? Double) ?? 0.0)
         let isPlaying = (args["isPlaying"] as? Bool) ?? false
-        lyricsPanel?.updateLyric(primary: primary, secondary: secondary, isPlaying: isPlaying)
+        lyricsPanel?.updateLyric(primary: primary, secondary: secondary, progress: progress, isPlaying: isPlaying)
       }
       result(nil)
     case "updateStyle":
@@ -482,9 +483,10 @@ final class LyricsOverlayPanel: NSPanel {
     overlayView.needsDisplay = true
   }
 
-  func updateLyric(primary: String, secondary: String, isPlaying: Bool) {
+  func updateLyric(primary: String, secondary: String, progress: CGFloat, isPlaying: Bool) {
     overlayView.primaryText = primary.isEmpty ? "Utopia Music" : primary
     overlayView.secondaryText = secondary
+    overlayView.progress = min(max(progress, 0.0), 1.0)
     overlayView.isPlaying = isPlaying
     overlayView.needsDisplay = true
   }
@@ -511,6 +513,7 @@ final class LyricsOverlayView: NSView {
   var isPlaying = false
   var primaryText = "Utopia Music"
   var secondaryText = ""
+  var progress: CGFloat = 0.0
   var fontSize: CGFloat = 26.0
   var textColor: NSColor = .white
 
@@ -632,17 +635,44 @@ final class LyricsOverlayView: NSView {
     para.alignment = .center
     para.lineBreakMode = .byTruncatingTail
 
+    let primaryFont = NSFont.systemFont(ofSize: fontSize, weight: .bold)
     let primaryAttrs: [NSAttributedString.Key: Any] = [
-      .font: NSFont.systemFont(ofSize: fontSize, weight: .bold),
+      .font: primaryFont,
       .foregroundColor: textColor,
       .shadow: shadow,
       .paragraphStyle: para,
     ]
     let primaryY: CGFloat = secondaryText.isEmpty ? 30 : 42
-    NSString(string: primaryText).draw(
-      in: NSRect(x: 16, y: primaryY, width: bounds.width - 32, height: fontSize + 14),
-      withAttributes: primaryAttrs
-    )
+    let availW: CGFloat = bounds.width - 32
+    let measureAttrs: [NSAttributedString.Key: Any] = [.font: primaryFont]
+    let naturalWidth = (primaryText as NSString).size(withAttributes: measureAttrs).width
+
+    if naturalWidth > availW + 2 {
+      let clipRect = NSRect(x: 16, y: primaryY - 4, width: availW, height: fontSize + 20)
+      NSGraphicsContext.saveGraphicsState()
+      NSBezierPath(rect: clipRect).addClip()
+      let scrollT = min(max((progress - 0.12) / 0.76, 0.0), 1.0)
+      let drawX = 16 - (naturalWidth - availW) * scrollT
+      let scrollPara = NSMutableParagraphStyle()
+      scrollPara.alignment = .left
+      scrollPara.lineBreakMode = .byClipping
+      let scrollAttrs: [NSAttributedString.Key: Any] = [
+        .font: primaryFont,
+        .foregroundColor: textColor,
+        .shadow: shadow,
+        .paragraphStyle: scrollPara,
+      ]
+      NSString(string: primaryText).draw(
+        in: NSRect(x: drawX, y: primaryY, width: naturalWidth + 24, height: fontSize + 14),
+        withAttributes: scrollAttrs
+      )
+      NSGraphicsContext.restoreGraphicsState()
+    } else {
+      NSString(string: primaryText).draw(
+        in: NSRect(x: 16, y: primaryY, width: availW, height: fontSize + 14),
+        withAttributes: primaryAttrs
+      )
+    }
 
     if !secondaryText.isEmpty {
       let subAttrs: [NSAttributedString.Key: Any] = [

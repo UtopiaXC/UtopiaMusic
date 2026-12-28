@@ -791,6 +791,18 @@ class MessageLookup extends MessageLookupByLibrary {
         MessageLookupByLibrary.simpleMessage(
           "Réduire les effets de verre pour alléger le rendu",
         ),
+    "pages_settings_appearance_liquid_glass_quality":
+        MessageLookupByLibrary.simpleMessage("Qualité Liquid Glass"),
+    "pages_settings_appearance_liquid_glass_quality_balanced":
+        MessageLookupByLibrary.simpleMessage("Équilibré (Défaut)"),
+    "pages_settings_appearance_liquid_glass_quality_desc":
+        MessageLookupByLibrary.simpleMessage(
+          "Ajuster la lisibilité, les effets optiques et l\'autonomie",
+        ),
+    "pages_settings_appearance_liquid_glass_quality_high":
+        MessageLookupByLibrary.simpleMessage("Haute qualité"),
+    "pages_settings_appearance_liquid_glass_quality_low":
+        MessageLookupByLibrary.simpleMessage("Économie"),
     "pages_settings_appearance_monet_active":
         MessageLookupByLibrary.simpleMessage(
           "Utilise la palette du fond d\'écran système",

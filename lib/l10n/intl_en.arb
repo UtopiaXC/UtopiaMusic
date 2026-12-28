@@ -619,5 +619,10 @@
   "sb_jump_to_segment": "Jump to segment",
   "sb_skip_segment": "Skip segment",
   "pages_settings_appearance_liquid_glass_low_power": "Low Power Mode",
-  "pages_settings_appearance_liquid_glass_low_power_desc": "Reduce glass effects to ease rendering load"
+  "pages_settings_appearance_liquid_glass_low_power_desc": "Reduce glass effects to ease rendering load",
+  "pages_settings_appearance_liquid_glass_quality": "Liquid Glass Quality",
+  "pages_settings_appearance_liquid_glass_quality_desc": "Balance frosted readability, optical effects, and battery life",
+  "pages_settings_appearance_liquid_glass_quality_low": "Power Saving",
+  "pages_settings_appearance_liquid_glass_quality_balanced": "Balanced (Default)",
+  "pages_settings_appearance_liquid_glass_quality_high": "High Quality"
 }

@@ -1,7 +1,9 @@
 import 'dart:convert';
 import 'package:dio/dio.dart';
 import 'package:utopia_music/connection/utils/api.dart';
+import 'package:utopia_music/connection/utils/constants.dart';
 import 'package:utopia_music/connection/utils/request.dart';
+import 'package:utopia_music/connection/video/search.dart';
 import 'package:utopia_music/models/subtitle.dart';
 import 'package:utopia_music/utils/log.dart';
 
@@ -9,34 +11,86 @@ const String _tag = "SUBTITLE_API";
 
 class SubtitleApi {
   int _cachedUpMid = 0;
+  int _resolvedCid = 0;
+  bool _requiresLogin = false;
 
   Future<SubtitleResult> getSubtitleResult(String bvid, int cid) async {
     Log.v(_tag, "Fetching subtitles for $bvid / $cid");
     _cachedUpMid = 0;
+    _resolvedCid = 0;
+    _requiresLogin = false;
 
     List<SubtitleTrack> tracks = await _fetchTracksFromViewApi(bvid, cid);
 
+    int effectiveCid = cid > 0 ? cid : _resolvedCid;
+
     if (tracks.isEmpty) {
-      Log.d(_tag, "View API failed, trying Player API");
-      tracks = await _fetchTracksFromPlayerApi(bvid, cid);
+      Log.d(_tag, "View API failed or empty, trying Player API");
+      if (effectiveCid <= 0 && bvid.isNotEmpty) {
+        try {
+          effectiveCid = await SearchApi().fetchCid(bvid);
+        } catch (e) {
+          Log.w(_tag, "Failed to resolve CID for player subtitle API: $e");
+        }
+      }
+      if (effectiveCid > 0) {
+        tracks = await _fetchTracksFromPlayerApi(bvid, effectiveCid);
+      }
     }
 
     if (tracks.isNotEmpty) {
-      await _loadTrackContent(tracks[0]);
-      return SubtitleResult(tracks: tracks, selectedIndex: 0);
+      int preferredIndex = tracks.indexWhere(
+        (t) => t.type == SubtitleType.manual,
+      );
+      if (preferredIndex == -1) preferredIndex = 0;
+
+      await _loadTrackContent(tracks[preferredIndex]);
+      if ((tracks[preferredIndex].cachedItems == null ||
+              tracks[preferredIndex].cachedItems!.isEmpty) &&
+          tracks.length > 1) {
+        for (int i = 0; i < tracks.length; i++) {
+          if (i == preferredIndex) continue;
+          await _loadTrackContent(tracks[i]);
+          if (tracks[i].cachedItems != null &&
+              tracks[i].cachedItems!.isNotEmpty) {
+            preferredIndex = i;
+            break;
+          }
+        }
+      }
+      return SubtitleResult(tracks: tracks, selectedIndex: preferredIndex);
+    }
+
+    if (_requiresLogin) {
+      Log.w(
+        _tag,
+        "Subtitles require login for $bvid / $effectiveCid (need_login_subtitle=true)",
+      );
+      return SubtitleResult(tracks: [], requiresLogin: true);
     }
 
     Log.d(_tag, "No subtitle tracks found, trying AI conclusion");
-    final aiItems = await _fetchAiConclusion(bvid, cid, _cachedUpMid);
-    if (aiItems.isNotEmpty) {
-      return SubtitleResult(
-        tracks: [],
-        hasAiConclusion: true,
-        aiConclusionItems: aiItems,
+    if (effectiveCid <= 0 && bvid.isNotEmpty) {
+      try {
+        effectiveCid = await SearchApi().fetchCid(bvid);
+      } catch (_) {}
+    }
+    if (effectiveCid > 0) {
+      final aiItems = await _fetchAiConclusion(
+        bvid,
+        effectiveCid,
+        _cachedUpMid,
       );
+      if (aiItems.isNotEmpty) {
+        return SubtitleResult(
+          tracks: [],
+          hasAiConclusion: true,
+          aiConclusionItems: aiItems,
+        );
+      }
     }
 
-    return SubtitleResult(tracks: []);
+    return SubtitleResult(tracks: [], requiresLogin: _requiresLogin);
   }
 
   Future<List<SubtitleItem>> getSubtitles(String bvid, int cid) async {
@@ -48,6 +102,12 @@ class SubtitleApi {
     await _loadTrackContent(track);
   }
 
+  String _normalizeSubtitleUrl(String url) {
+    if (url.startsWith('//')) return 'https:$url';
+    if (url.startsWith('http://')) return url.replaceFirst('http://', 'https://');
+    return url;
+  }
+
   Future<List<SubtitleTrack>> _fetchTracksFromViewApi(
     String bvid,
     int cid,
@@ -56,21 +116,33 @@ class SubtitleApi {
       final data = await Request().get(
         Api.urlVideoDetail,
         baseUrl: Api.urlBase,
-        params: {'bvid': bvid, 'cid': cid},
-        useWbi: true,
+        params: {'bvid': bvid, if (cid > 0) 'cid': cid},
+        options: Options(
+          headers: {'Referer': 'https://www.bilibili.com/video/$bvid/'},
+        ),
+        suppressErrorDialog: true,
       );
 
-      if (data != null && data['data'] != null) {
-        final owner = data['data']['owner'];
-        if (owner != null) {
-          _cachedUpMid = owner['mid'] ?? 0;
+      if (data is Map && data['code'] == 0 && data['data'] is Map) {
+        final payload = data['data'] as Map;
+        final rawCid = payload['cid'];
+        if (rawCid is num && rawCid.toInt() > 0) {
+          _resolvedCid = rawCid.toInt();
+        }
+        final owner = payload['owner'];
+        if (owner is Map) {
+          _cachedUpMid = (owner['mid'] as num?)?.toInt() ?? 0;
           Log.v(_tag, "Captured UpMid: $_cachedUpMid");
         }
 
-        final subtitleData = data['data']?['subtitle'];
-        if (subtitleData != null) {
+        final subtitleData = payload['subtitle'];
+        if (subtitleData is Map) {
           return _parseViewApiTracks(subtitleData['list']);
         }
+      } else if (data is Map && data['code'] != 0) {
+        Log.w(_tag, "View API returned code ${data['code']} for $bvid");
+      } else if (data is String) {
+        Log.w(_tag, "View API returned non-JSON response for $bvid");
       }
     } catch (e) {
       Log.w(_tag, "View API error: $e");
@@ -82,22 +154,50 @@ class SubtitleApi {
     String bvid,
     int cid,
   ) async {
-    try {
-      final data = await Request().get(
-        '/x/player/wbi/v2',
-        baseUrl: Api.urlBase,
-        params: {'bvid': bvid, 'cid': cid},
-        useWbi: true,
-      );
+    final options = Options(
+      headers: {'Referer': 'https://www.bilibili.com/video/$bvid/'},
+    );
+    for (final endpoint in const [
+      (path: '/x/player/wbi/v2', useWbi: true),
+      (path: '/x/player/v2', useWbi: false),
+    ]) {
+      try {
+        final data = await Request().get(
+          endpoint.path,
+          baseUrl: Api.urlBase,
+          params: {'bvid': bvid, 'cid': cid},
+          useWbi: endpoint.useWbi,
+          options: options,
+          suppressErrorDialog: true,
+        );
 
-      if (data != null && data['data'] != null) {
-        final subData = data['data']['subtitle'];
-        if (subData != null) {
-          return _parsePlayerApiTracks(subData['subtitles']);
+        if (data is Map && data['code'] == 0 && data['data'] is Map) {
+          final payload = data['data'] as Map;
+          if (payload['need_login_subtitle'] == true) {
+            _requiresLogin = true;
+          }
+          final subData = payload['subtitle'];
+          if (subData is Map) {
+            final parsed = _parsePlayerApiTracks(subData['subtitles']);
+            if (parsed.isNotEmpty) {
+              return parsed;
+            }
+          }
+          if (_requiresLogin) {
+            return [];
+          }
+        } else if (data is Map && data['code'] == -101) {
+          _requiresLogin = true;
+          return [];
+        } else if (data is Map && data['code'] != 0) {
+          Log.w(
+            _tag,
+            "Player API ${endpoint.path} returned code ${data['code']} for $bvid",
+          );
         }
+      } catch (e) {
+        Log.w(_tag, "Player API ${endpoint.path} error: $e");
       }
-    } catch (e) {
-      Log.w(_tag, "Player API error: $e");
     }
     return [];
   }
@@ -110,13 +210,14 @@ class SubtitleApi {
     final tracks = <SubtitleTrack>[];
 
     for (var item in list) {
-      if (item['subtitle_url'] == null ||
-          item['subtitle_url'].toString().isEmpty) {
+      if (item is! Map) continue;
+      final rawUrl = item['subtitle_url']?.toString() ?? '';
+      if (rawUrl.isEmpty) {
+        _requiresLogin = true;
         continue;
       }
 
-      String url = item['subtitle_url'];
-      if (url.startsWith('//')) url = 'https:$url';
+      final String url = _normalizeSubtitleUrl(rawUrl);
       final bool isAi = _isAiSubtitle(item, url);
       final String lan = item['lan'] ?? '';
 
@@ -165,13 +266,14 @@ class SubtitleApi {
     final tracks = <SubtitleTrack>[];
 
     for (var item in list) {
-      if (item['subtitle_url'] == null ||
-          item['subtitle_url'].toString().isEmpty) {
+      if (item is! Map) continue;
+      final rawUrl = item['subtitle_url']?.toString() ?? '';
+      if (rawUrl.isEmpty) {
+        _requiresLogin = true;
         continue;
       }
 
-      String url = item['subtitle_url'];
-      if (url.startsWith('//')) url = 'https:$url';
+      final String url = _normalizeSubtitleUrl(rawUrl);
 
       final bool isAi = _isAiSubtitle(item, url);
       final String lan = item['lan'] ?? '';
@@ -201,8 +303,27 @@ class SubtitleApi {
 
     try {
       Log.v(_tag, "Loading content for track: ${track.shortName}");
-      final dio = Dio();
-      final response = await dio.get(track.subtitleUrl);
+      final dio = Dio(
+        BaseOptions(
+          connectTimeout: const Duration(seconds: 10),
+          receiveTimeout: const Duration(seconds: 10),
+          validateStatus: (status) => status != null && status < 500,
+          headers: {
+            'User-Agent': HttpConstants.userAgent,
+            'Referer': HttpConstants.referer,
+          },
+        ),
+      );
+      var response = await dio.get(track.subtitleUrl);
+      if (response.statusCode == 403) {
+        response = await Dio(
+          BaseOptions(
+            connectTimeout: const Duration(seconds: 10),
+            receiveTimeout: const Duration(seconds: 10),
+            validateStatus: (status) => status != null && status < 500,
+          ),
+        ).get(track.subtitleUrl);
+      }
 
       if (response.statusCode == 200) {
         dynamic bodyData;
@@ -216,18 +337,32 @@ class SubtitleApi {
 
         if (bodyData is List) {
           Log.v(_tag, "Loaded ${bodyData.length} subtitle lines");
-          track.cachedItems = bodyData.map((item) {
-            return SubtitleItem(
-              from: (item['from'] ?? 0.0).toDouble(),
-              to: (item['to'] ?? 0.0).toDouble(),
-              content: item['content'] ?? '',
+          final parsed = <SubtitleItem>[];
+          for (final item in bodyData) {
+            if (item is! Map) continue;
+            final cleaned = SubtitleItem.cleanLyricText(
+              item['content']?.toString() ?? '',
             );
-          }).toList();
+            if (cleaned.isEmpty) continue;
+            parsed.add(
+              SubtitleItem(
+                from: (item['from'] as num?)?.toDouble() ?? 0.0,
+                to: (item['to'] as num?)?.toDouble() ?? 0.0,
+                content: cleaned,
+              ),
+            );
+          }
+          track.cachedItems = parsed;
         }
+      } else {
+        Log.w(
+          _tag,
+          "Subtitle CDN returned HTTP ${response.statusCode} for ${track.shortName}",
+        );
       }
     } catch (e) {
       Log.w(_tag, "Error loading track content: $e");
-      track.cachedItems = [];
+      track.cachedItems = null;
     }
   }
 
@@ -247,7 +382,7 @@ class SubtitleApi {
         suppressErrorDialog: true,
       );
 
-      if (data != null && data['code'] == 0) {
+      if (data is Map && data['code'] == 0) {
         final modelResult = data['data']?['model_result'];
         if (modelResult != null && (modelResult['result_type'] ?? 0) > 0) {
           Log.v(_tag, "AI Result Type: ${modelResult['result_type']}");
@@ -260,11 +395,15 @@ class SubtitleApi {
               final partSubtitle = subtitleGroup['part_subtitle'];
               if (partSubtitle is List) {
                 for (var item in partSubtitle) {
+                  final cleaned = SubtitleItem.cleanLyricText(
+                    item['content']?.toString() ?? '',
+                  );
+                  if (cleaned.isEmpty) continue;
                   items.add(
                     SubtitleItem(
                       from: (item['start_timestamp'] ?? 0.0).toDouble(),
                       to: (item['end_timestamp'] ?? 0.0).toDouble(),
-                      content: item['content'] ?? '',
+                      content: cleaned,
                     ),
                   );
                 }
@@ -319,10 +458,16 @@ class SubtitleApi {
             "No AI model result found (result_type: ${modelResult?['result_type']})",
           );
         }
+      } else if (data is Map && data['code'] == -101) {
+        _requiresLogin = true;
+        Log.w(
+          _tag,
+          "Cannot access AI API (code: -101), this interface needs login",
+        );
       } else {
         Log.w(
           _tag,
-          "Cannot access AI API (code: ${data?['code']}), this interface needs login",
+          "Cannot access AI API (code: ${data is Map ? data['code'] : 'non-JSON'})",
         );
       }
     } catch (e) {

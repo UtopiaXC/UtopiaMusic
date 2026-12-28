@@ -17,6 +17,7 @@ class HistoryManager {
 
   Timer? _timer;
   int _reportCounter = 0;
+  int _saveCounter = 0;
   bool _saveProgress = true;
   Song? _trackingSong;
 
@@ -61,6 +62,7 @@ class HistoryManager {
 
   void _resetCounter() {
     Log.v(_tag, "_resetCounter");
+    _saveCounter = 0;
     final context = navigatorKey.currentContext;
     if (context != null) {
       final settings = Provider.of<SettingsProvider>(context, listen: false);
@@ -73,7 +75,11 @@ class HistoryManager {
   Future<void> _tick(Song song) async {
     // Log.v(_tag, "_tick, song: ${song.title}");
     if (_saveProgress) {
-      _saveCurrentProgress();
+      _saveCounter++;
+      if (_saveCounter >= 10) {
+        _saveCounter = 0;
+        _saveCurrentProgress();
+      }
     }
 
     final context = navigatorKey.currentContext;

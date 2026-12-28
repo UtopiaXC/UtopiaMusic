@@ -325,7 +325,8 @@ class _FluentFullPlayerState extends State<FluentFullPlayer> {
                           builder: (context, durSnap) {
                             final duration = durSnap.data ?? Duration.zero;
                             return StreamBuilder<Duration>(
-                              stream: playerProvider.player.positionStream,
+                              stream: playerProvider.coarsePositionStream,
+                              initialData: playerProvider.player.position,
                               builder: (context, posSnap) {
                                 final position = posSnap.data ?? Duration.zero;
                                 final maxSec = duration.inSeconds.toDouble();

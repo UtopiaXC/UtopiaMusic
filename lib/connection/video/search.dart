@@ -245,6 +245,7 @@ class SearchApi {
       danmakuCount: item['video_review'] is int
           ? item['video_review'] as int
           : null,
+      isCharging: Song.detectChargingFlag(item),
     );
   }
 

@@ -194,6 +194,35 @@ class PlaySettingsPage extends StatelessWidget {
                   playerProvider.setAutoSkipInvalid(value);
                 },
               ),
+              if (playerProvider.autoSkipInvalid) ...[
+                Padding(
+                  padding: const EdgeInsets.only(left: 16.0),
+                  child: LiquidGlassSwitchListTile(
+                    title: const Text('跳过未解锁充电视频'),
+                    subtitle: const Text('未充电仅试看时跳过，不从播放列表中永久移除'),
+                    value: playerProvider.skipChargingInvalid,
+                    onChanged: playerProvider.setSkipChargingInvalid,
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.only(left: 16.0),
+                  child: LiquidGlassSwitchListTile(
+                    title: const Text('跳过地区限制视频'),
+                    subtitle: const Text('仅限其他地区（如中国大陆）时跳过，不永久移除'),
+                    value: playerProvider.skipRegionLockedInvalid,
+                    onChanged: playerProvider.setSkipRegionLockedInvalid,
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.only(left: 16.0),
+                  child: LiquidGlassSwitchListTile(
+                    title: const Text('跳过已删除或失效视频'),
+                    subtitle: const Text('稿件被删除、隐藏或版权下架时跳过并清理'),
+                    value: playerProvider.skipDeletedInvalid,
+                    onChanged: playerProvider.setSkipDeletedInvalid,
+                  ),
+                ),
+              ],
             ],
           ),
           SettingsGroup(

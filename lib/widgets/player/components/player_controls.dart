@@ -369,103 +369,124 @@ class PlayerControls extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 16),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-          children: [
-            _wrapGlassControl(
-              isLiquidGlass: isLiquidGlass,
-              size: 42,
-              child: IconButton(
-                padding: EdgeInsets.zero,
-                onPressed: onShuffle,
-                icon: _getLoopModeIcon(context),
-                color: _getLoopModeColor(context),
-                tooltip: S.of(context).weight_play_control_label_switch_paly_mode,
-              ),
-            ),
-            _wrapGlassControl(
-              isLiquidGlass: isLiquidGlass,
-              size: 48,
-              child: IconButton(
-                padding: EdgeInsets.zero,
-                onPressed: onPrevious,
-                icon: const Icon(Icons.skip_previous_rounded, size: 34),
-                tooltip: S.of(context).play_control_previous,
-              ),
-            ),
-            isLiquidGlass
-                ? LiquidGlassContainer(
-                    width: 68,
-                    height: 68,
-                    borderRadius: BorderRadius.circular(34),
-                    refractionStrength: 22.0,
-                    blurSigma: 2.0,
-                    highlightStrength: 1.0,
-                    touch: const lge.LiquidGlassTouch.flexing(
-                      lge.LiquidGlassFlex(holdScale: 0.06, tapScale: 0.08, stretch: 10),
-                    ),
-                    child: IconButton(
-                      onPressed: isLoading ? null : onPlayPause,
-                      icon: isLoading
-                          ? const SizedBox(
-                              width: 24,
-                              height: 24,
-                              child: CircularProgressIndicator(strokeWidth: 2.5),
-                            )
-                          : Icon(
-                              showPlayIcon
-                                  ? Icons.play_arrow_rounded
-                                  : Icons.pause_rounded,
-                              size: 36,
-                              color: Theme.of(context).colorScheme.onSurface,
-                            ),
-                    ),
-                  )
-                : Container(
-                    width: 64,
-                    height: 64,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: Theme.of(context).colorScheme.primaryContainer,
-                    ),
-                    child: IconButton(
-                      onPressed: isLoading ? null : onPlayPause,
-                      icon: isLoading
-                          ? const SizedBox(
-                              width: 24,
-                              height: 24,
-                              child: CircularProgressIndicator(strokeWidth: 2.5),
-                            )
-                          : Icon(
-                              showPlayIcon ? Icons.play_arrow : Icons.pause,
-                              size: 32,
-                              color: Theme.of(
-                                context,
-                              ).colorScheme.onPrimaryContainer,
-                            ),
-                    ),
+        Builder(
+          builder: (context) {
+            final Widget transportRow = Row(
+              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+              children: [
+                _wrapGlassControl(
+                  isLiquidGlass: isLiquidGlass,
+                  size: 42,
+                  child: IconButton(
+                    padding: EdgeInsets.zero,
+                    onPressed: onShuffle,
+                    icon: _getLoopModeIcon(context),
+                    color: _getLoopModeColor(context),
+                    tooltip: S
+                        .of(context)
+                        .weight_play_control_label_switch_paly_mode,
                   ),
-            _wrapGlassControl(
-              isLiquidGlass: isLiquidGlass,
-              size: 48,
-              child: IconButton(
-                padding: EdgeInsets.zero,
-                onPressed: onNext,
-                icon: const Icon(Icons.skip_next_rounded, size: 34),
-                tooltip: S.of(context).play_control_next,
-              ),
-            ),
-            _wrapGlassControl(
-              isLiquidGlass: isLiquidGlass,
-              size: 42,
-              child: IconButton(
-                padding: EdgeInsets.zero,
-                onPressed: onPlaylist,
-                icon: const Icon(Icons.playlist_play),
-                tooltip: S.of(context).weight_play_list_label_name,
-              ),
-            ),
-          ],
+                ),
+                _wrapGlassControl(
+                  isLiquidGlass: isLiquidGlass,
+                  size: 48,
+                  child: IconButton(
+                    padding: EdgeInsets.zero,
+                    onPressed: onPrevious,
+                    icon: const Icon(Icons.skip_previous_rounded, size: 34),
+                    tooltip: S.of(context).play_control_previous,
+                  ),
+                ),
+                isLiquidGlass
+                    ? LiquidGlassContainer(
+                        width: 68,
+                        height: 68,
+                        borderRadius: BorderRadius.circular(34),
+                        refractionStrength: 20.0,
+                        blurSigma: 5.5,
+                        highlightStrength: 0.9,
+                        touch: const lge.LiquidGlassTouch.flexing(
+                          lge.LiquidGlassFlex(
+                            holdScale: 0.06,
+                            tapScale: 0.08,
+                            stretch: 10,
+                          ),
+                        ),
+                        child: IconButton(
+                          onPressed: isLoading ? null : onPlayPause,
+                          icon: isLoading
+                              ? const SizedBox(
+                                  width: 24,
+                                  height: 24,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2.5,
+                                  ),
+                                )
+                              : Icon(
+                                  showPlayIcon
+                                      ? Icons.play_arrow_rounded
+                                      : Icons.pause_rounded,
+                                  size: 36,
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .onSurface,
+                                ),
+                        ),
+                      )
+                    : Container(
+                        width: 64,
+                        height: 64,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: Theme.of(context).colorScheme.primaryContainer,
+                        ),
+                        child: IconButton(
+                          onPressed: isLoading ? null : onPlayPause,
+                          icon: isLoading
+                              ? const SizedBox(
+                                  width: 24,
+                                  height: 24,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2.5,
+                                  ),
+                                )
+                              : Icon(
+                                  showPlayIcon
+                                      ? Icons.play_arrow
+                                      : Icons.pause,
+                                  size: 32,
+                                  color: Theme.of(
+                                    context,
+                                  ).colorScheme.onPrimaryContainer,
+                                ),
+                        ),
+                      ),
+                _wrapGlassControl(
+                  isLiquidGlass: isLiquidGlass,
+                  size: 48,
+                  child: IconButton(
+                    padding: EdgeInsets.zero,
+                    onPressed: onNext,
+                    icon: const Icon(Icons.skip_next_rounded, size: 34),
+                    tooltip: S.of(context).play_control_next,
+                  ),
+                ),
+                _wrapGlassControl(
+                  isLiquidGlass: isLiquidGlass,
+                  size: 42,
+                  child: IconButton(
+                    padding: EdgeInsets.zero,
+                    onPressed: onPlaylist,
+                    icon: const Icon(Icons.playlist_play),
+                    tooltip: S.of(context).weight_play_list_label_name,
+                  ),
+                ),
+              ],
+            );
+            return isLiquidGlass
+                ? lge.LiquidGlassBatch(child: transportRow)
+                : transportRow;
+          },
         ),
       ],
     );

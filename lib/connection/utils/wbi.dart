@@ -1,6 +1,8 @@
+import 'dart:async';
 import 'dart:convert';
 import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:utopia_music/connection/utils/api.dart';
 import 'package:utopia_music/connection/utils/request.dart';
 import 'package:utopia_music/utils/log.dart';
@@ -8,16 +10,20 @@ import 'package:utopia_music/utils/log.dart';
 const String _tag = "WBI_UTIL";
 
 class WbiUtil {
+  static const String _imgKeyPref = 'wbi_img_key';
+  static const String _subKeyPref = 'wbi_sub_key';
+  static const String _updatedAtPref = 'wbi_updated_at';
+
   static String? _imgKey;
   static String? _subKey;
   static DateTime? _lastRefreshTime;
+  static DateTime? _cooldownUntil;
+  static bool _loadedFromDisk = false;
 
   static const Duration _keyValidDuration = Duration(minutes: 30);
+  static const Duration _failCooldown = Duration(seconds: 30);
 
-  static bool _isRefreshing = false;
-
-  static int _refreshFailCount = 0;
-  static const int _maxRefreshRetries = 3;
+  static Completer<void>? _refreshCompleter;
 
   static const List<int> _mixinKeyEncTab = [
     46,
@@ -93,6 +99,47 @@ class WbiUtil {
     return DateTime.now().difference(_lastRefreshTime!) > _keyValidDuration;
   }
 
+  static Future<void> _loadCachedKeysIfNeeded() async {
+    if (_loadedFromDisk) return;
+    _loadedFromDisk = true;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final img = prefs.getString(_imgKeyPref);
+      final sub = prefs.getString(_subKeyPref);
+      final ts = prefs.getInt(_updatedAtPref);
+      if (img != null &&
+          img.isNotEmpty &&
+          sub != null &&
+          sub.isNotEmpty &&
+          ts != null) {
+        final updatedAt = DateTime.fromMillisecondsSinceEpoch(ts);
+        if (DateTime.now().difference(updatedAt) <= _keyValidDuration) {
+          _imgKey = img;
+          _subKey = sub;
+          _lastRefreshTime = updatedAt;
+        }
+      }
+    } catch (_) {}
+  }
+
+  static Future<void> _persistKeys(String img, String sub, DateTime ts) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(_imgKeyPref, img);
+      await prefs.setString(_subKeyPref, sub);
+      await prefs.setInt(_updatedAtPref, ts.millisecondsSinceEpoch);
+    } catch (_) {}
+  }
+
+  static Future<void> _clearPersistedKeys() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.remove(_imgKeyPref);
+      await prefs.remove(_subKeyPref);
+      await prefs.remove(_updatedAtPref);
+    } catch (_) {}
+  }
+
   static Future<Map<String, dynamic>> signParams(
     Map<String, dynamic> params,
   ) async {
@@ -116,33 +163,37 @@ class WbiUtil {
   }
 
   static Future<void> _ensureKeys({bool force = false}) async {
-    if (!force && !_isKeyExpired()) {
+    if (!force) {
+      await _loadCachedKeysIfNeeded();
+      if (!_isKeyExpired()) {
+        return;
+      }
+      final cooldown = _cooldownUntil;
+      if (cooldown != null && DateTime.now().isBefore(cooldown)) {
+        return;
+      }
+    }
+
+    final pending = _refreshCompleter;
+    if (pending != null) {
+      await pending.future;
       return;
     }
 
-    if (_isRefreshing) {
-      while (_isRefreshing) {
-        await Future.delayed(const Duration(milliseconds: 100));
-      }
-      if (!_isKeyExpired()) return;
-    }
-
-    _isRefreshing = true;
+    final completer = Completer<void>();
+    _refreshCompleter = completer;
 
     try {
       await _fetchKeys();
-      _refreshFailCount = 0;
+      _cooldownUntil = null;
     } catch (e) {
-      _refreshFailCount++;
-      Log.e(_tag, "Failed to fetch WBI keys (attempt $_refreshFailCount)", e);
-
-      if (_refreshFailCount < _maxRefreshRetries) {
-        await Future.delayed(Duration(seconds: _refreshFailCount * 2));
-        _isRefreshing = false;
-        return await _ensureKeys(force: true);
-      }
+      _cooldownUntil = DateTime.now().add(_failCooldown);
+      Log.w(_tag, "Failed to fetch WBI keys (cooldown 30s): $e");
     } finally {
-      _isRefreshing = false;
+      _refreshCompleter = null;
+      if (!completer.isCompleted) {
+        completer.complete();
+      }
     }
   }
 
@@ -153,16 +204,23 @@ class WbiUtil {
       suppressErrorDialog: true,
     );
 
-    if (data != null &&
-        data['data'] != null &&
-        data['data']['wbi_img'] != null) {
-      final wbiImg = data['data']['wbi_img'];
-      final imgUrl = wbiImg['img_url'] as String;
-      final subUrl = wbiImg['sub_url'] as String;
+    if (data is Map &&
+        data['data'] is Map &&
+        data['data']['wbi_img'] is Map) {
+      final wbiImg = data['data']['wbi_img'] as Map;
+      final imgUrl = wbiImg['img_url']?.toString() ?? '';
+      final subUrl = wbiImg['sub_url']?.toString() ?? '';
+      if (imgUrl.isEmpty || subUrl.isEmpty) {
+        throw Exception("Empty WBI URLs");
+      }
 
-      _imgKey = imgUrl.split('/').last.split('.').first;
-      _subKey = subUrl.split('/').last.split('.').first;
-      _lastRefreshTime = DateTime.now();
+      final now = DateTime.now();
+      final imgKey = imgUrl.split('/').last.split('.').first;
+      final subKey = subUrl.split('/').last.split('.').first;
+      _imgKey = imgKey;
+      _subKey = subKey;
+      _lastRefreshTime = now;
+      await _persistKeys(imgKey, subKey, now);
 
       Log.i(_tag, "WBI Keys refreshed successfully");
     } else {
@@ -175,7 +233,8 @@ class WbiUtil {
     _imgKey = null;
     _subKey = null;
     _lastRefreshTime = null;
-    _refreshFailCount = 0;
+    _cooldownUntil = null;
+    await _clearPersistedKeys();
     await _ensureKeys(force: true);
   }
 

@@ -62,29 +62,59 @@ class LiquidGlassContainer extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final bool lowPower = AppTheme.isLiquidGlassLowPower(context);
+    final LiquidGlassQuality quality = AppTheme.liquidGlassQualityOf(context);
+    final bool isLowPower = quality == LiquidGlassQuality.lowPower;
+    final bool isHigh = quality == LiquidGlassQuality.high;
 
     final Color resolvedTint =
         tintColor ??
-        (highContrastScrim
-            ? (isDark
-                  ? const Color(0xFF1A1B20).withValues(alpha: lowPower ? 0.64 : 0.54)
-                  : Colors.white.withValues(alpha: lowPower ? 0.58 : 0.44))
-            : (isDark
-                  ? Colors.white.withValues(alpha: 0.09)
-                  : Colors.white.withValues(alpha: 0.18)));
+        AppTheme.frostedGlassBase(context, highContrast: highContrastScrim);
 
-    final double defaultBlur = highContrastScrim ? 3.2 : 1.6;
-    final double resolvedBlur = lowPower
-        ? math.min(blurSigma ?? (highContrastScrim ? 1.5 : 0.0), 1.5)
-        : (blurSigma ?? defaultBlur);
-    final double resolvedRefractionIndex =
-        (1.0 + (refractionStrength / 100.0)).clamp(1.02, 1.32);
-    final double resolvedRefractionWidth = lowPower
-        ? bezelWidth.clamp(6.0, 14.0)
-        : bezelWidth.clamp(8.0, 26.0);
-    final double resolvedDispersion =
-        lowPower ? 0.0 : (chromaticAberration * 1.1).clamp(0.0, 5.0);
+    final double resolvedBlur;
+    final double resolvedRefractionIndex;
+    final double resolvedRefractionWidth;
+    final double resolvedDispersion;
+    final double resolvedHighlight;
+    final bool effectiveLiteGlass;
+
+    switch (quality) {
+      case LiquidGlassQuality.lowPower:
+        effectiveLiteGlass = true;
+        resolvedBlur = math.min(
+          blurSigma ?? (highContrastScrim ? 1.5 : 0.0),
+          1.5,
+        );
+        resolvedRefractionIndex =
+            (1.0 + (refractionStrength / 180.0)).clamp(1.01, 1.12);
+        resolvedRefractionWidth = bezelWidth.clamp(4.0, 10.0);
+        resolvedDispersion = 0.0;
+        resolvedHighlight = highlightStrength * 0.65;
+        break;
+      case LiquidGlassQuality.balanced:
+        effectiveLiteGlass = liteGlass;
+        resolvedBlur = (blurSigma ?? (highContrastScrim ? 7.5 : 5.0)).clamp(
+          2.0,
+          9.0,
+        );
+        resolvedRefractionIndex =
+            (1.0 + ((refractionStrength * 0.52) / 100.0)).clamp(1.02, 1.13);
+        resolvedRefractionWidth = (bezelWidth * 0.72).clamp(6.0, 15.0);
+        resolvedDispersion = 0.0;
+        resolvedHighlight = highlightStrength * 0.72;
+        break;
+      case LiquidGlassQuality.high:
+        effectiveLiteGlass = liteGlass;
+        resolvedBlur = (blurSigma ?? (highContrastScrim ? 14.0 : 8.5)).clamp(
+          3.5,
+          18.0,
+        );
+        resolvedRefractionIndex =
+            (1.0 + ((refractionStrength * 1.08) / 100.0)).clamp(1.04, 1.32);
+        resolvedRefractionWidth = bezelWidth.clamp(10.0, 26.0);
+        resolvedDispersion = (chromaticAberration * 1.2).clamp(1.2, 5.0);
+        resolvedHighlight = highlightStrength * 1.05;
+        break;
+    }
 
     final Widget innerChild = Material(
       type: MaterialType.transparency,
@@ -93,19 +123,29 @@ class LiquidGlassContainer extends StatelessWidget {
     );
 
     final double cornerRadius = _resolveRadius();
-    final lge.LiquidGlassShadow? glassShadow = (lowPower && !elevated)
-        ? null
+    final lge.LiquidGlassShadow? glassShadow = isLowPower
+        ? (elevated
+              ? lge.LiquidGlassShadow(
+                  blur: 10.0,
+                  opacity: isDark ? 0.24 : 0.08,
+                  color: Colors.black,
+                  cornerRadius: cornerRadius,
+                )
+              : null)
         : (shadow != null
               ? lge.LiquidGlassShadow(
-                  blur: (shadow!.blurRadius * 0.5).clamp(2.0, 18.0),
+                  blur: (shadow!.blurRadius * (isHigh ? 0.65 : 0.45)).clamp(
+                    2.0,
+                    18.0,
+                  ),
                   opacity: shadow!.color.a.clamp(0.05, 0.35),
                   color: shadow!.color,
                   cornerRadius: cornerRadius,
                 )
               : (elevated
                     ? lge.LiquidGlassShadow(
-                        blur: lowPower ? 10.0 : 14.0,
-                        opacity: isDark ? 0.28 : 0.09,
+                        blur: isHigh ? 16.0 : 12.0,
+                        opacity: isDark ? 0.30 : 0.10,
                         color: Colors.black,
                         cornerRadius: cornerRadius,
                       )
@@ -113,8 +153,9 @@ class LiquidGlassContainer extends StatelessWidget {
 
     // LiquidGlassLens wraps `touch` in LayoutBuilder + SizedBox.fromSize(constraints.biggest),
     // which expands unsized containers to fill loose parents like ListTile.trailing.
+    // Restrict spring touch tickers to High Quality mode to minimize idle/tap overhead.
     final lge.LiquidGlassTouch? effectiveTouch =
-        (!lowPower && width != null && height != null) ? touch : null;
+        (isHigh && width != null && height != null) ? touch : null;
 
     Widget glassWidget = lge.LiquidGlassLens(
       touch: effectiveTouch,
@@ -124,24 +165,30 @@ class LiquidGlassContainer extends StatelessWidget {
         ),
         specular: lge.LiquidGlassLight.specular(
           angle: 39,
-          thickness: 5.0,
-          intensity: (highlightStrength * (isDark ? 0.85 : 1.15)).clamp(0.2, 1.6),
-          color: Colors.white.withValues(alpha: isDark ? 0.55 : 0.92),
+          thickness: isHigh ? 5.0 : 3.8,
+          intensity: (resolvedHighlight * (isDark ? 0.72 : 1.0)).clamp(
+            0.2,
+            1.6,
+          ),
+          color: Colors.white.withValues(alpha: isDark ? 0.42 : 0.86),
         ),
         glow: lge.LiquidGlassLight.glow(
           angle: 129,
-          thickness: 9.0,
-          intensity: (highlightStrength * (isDark ? 0.45 : 0.65)).clamp(0.1, 1.0),
-          color: Colors.white.withValues(alpha: isDark ? 0.22 : 0.48),
+          thickness: isHigh ? 9.0 : 6.5,
+          intensity: (resolvedHighlight * (isDark ? 0.38 : 0.56)).clamp(
+            0.1,
+            1.0,
+          ),
+          color: Colors.white.withValues(alpha: isDark ? 0.18 : 0.42),
         ),
         color: resolvedTint,
         blur: resolvedBlur,
         refractionIndex: resolvedRefractionIndex,
         refractionWidth: resolvedRefractionWidth,
         dispersion: resolvedDispersion,
-        saturation: 1.25,
+        saturation: isHigh ? 1.32 : (isLowPower ? 1.08 : 1.16),
         shadow: glassShadow,
-        liteGlass: liteGlass,
+        liteGlass: effectiveLiteGlass,
       ),
       child: innerChild,
     );
@@ -195,19 +242,14 @@ class LiquidGlassIconButton extends StatelessWidget {
       );
     }
 
-    final isDark = Theme.of(context).brightness == Brightness.dark;
     return LiquidGlassContainer(
       width: size,
       height: size,
       borderRadius: BorderRadius.circular(size / 2),
-      blurSigma: 4.0,
-      refractionStrength: 18.0,
+      blurSigma: 5.5,
+      refractionStrength: 16.0,
       bezelWidth: 12.0,
-      tintColor:
-          tintColor ??
-          (isDark
-              ? Colors.white.withValues(alpha: 0.12)
-              : Colors.white.withValues(alpha: 0.50)),
+      tintColor: tintColor ?? AppTheme.frostedGlassBase(context),
       touch: const lge.LiquidGlassTouch.flexing(
         lge.LiquidGlassFlex(holdScale: 0.06, tapScale: 0.08, stretch: 8),
       ),
@@ -243,17 +285,19 @@ class LiquidGlassPill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
     final Color tint = selected
-        ? colorScheme.primary.withValues(alpha: isDark ? 0.30 : 0.18)
-        : (isDark
-              ? Colors.white.withValues(alpha: 0.10)
-              : Colors.white.withValues(alpha: 0.48));
+        ? AppTheme.frostedGlassAccent(
+            context,
+            colorScheme.primary,
+            lightAlpha: 0.20,
+            darkAlpha: 0.30,
+          )
+        : AppTheme.frostedGlassBase(context);
 
     return LiquidGlassContainer(
       height: height,
       borderRadius: BorderRadius.circular(999),
-      blurSigma: 4.0,
+      blurSigma: 5.5,
       refractionStrength: 14.0,
       bezelWidth: 10.0,
       tintColor: tint,
@@ -302,18 +346,15 @@ class LiquidGlassInput extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
     return LiquidGlassContainer(
       height: height,
       margin: margin,
       padding: padding,
       borderRadius: BorderRadius.circular(height / 2),
-      blurSigma: 5.0,
+      blurSigma: 6.0,
       refractionStrength: 16.0,
       bezelWidth: 12.0,
-      tintColor: isDark
-          ? Colors.white.withValues(alpha: 0.10)
-          : Colors.white.withValues(alpha: 0.52),
+      tintColor: AppTheme.frostedGlassBase(context),
       child: child,
     );
   }
@@ -442,7 +483,7 @@ class LiquidGlassSurface extends StatelessWidget {
     }
 
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final bool lowPower = AppTheme.isLiquidGlassLowPower(context);
+    final bool isHigh = AppTheme.isLiquidGlassHighQuality(context);
     final colorScheme = Theme.of(context).colorScheme;
     final double cornerRadius = _resolveRadius();
     final Widget inner = Material(
@@ -451,10 +492,8 @@ class LiquidGlassSurface extends StatelessWidget {
       child: padding != null ? Padding(padding: padding!, child: child) : child,
     );
 
-    if (useRealLens && !lowPower) {
-      final Color lensFill = isDark
-          ? Colors.white.withValues(alpha: 0.08)
-          : Colors.white.withValues(alpha: 0.34);
+    if (useRealLens && isHigh) {
+      final Color lensFill = AppTheme.frostedGlassBase(context);
       Widget lens = lge.LiquidGlassLens(
         style: lge.LiquidGlassStyle(
           shape: lge.LiquidGlassShape.continuousRoundedRectangle(
@@ -463,21 +502,21 @@ class LiquidGlassSurface extends StatelessWidget {
           specular: lge.LiquidGlassLight.specular(
             angle: 39,
             thickness: 4.5,
-            intensity: isDark ? 0.75 : 1.05,
-            color: Colors.white.withValues(alpha: isDark ? 0.45 : 0.88),
+            intensity: isDark ? 0.72 : 1.0,
+            color: Colors.white.withValues(alpha: isDark ? 0.42 : 0.86),
           ),
           glow: lge.LiquidGlassLight.glow(
             angle: 129,
             thickness: 8.0,
-            intensity: isDark ? 0.35 : 0.55,
-            color: Colors.white.withValues(alpha: isDark ? 0.20 : 0.42),
+            intensity: isDark ? 0.32 : 0.50,
+            color: Colors.white.withValues(alpha: isDark ? 0.18 : 0.40),
           ),
           color: lensFill,
-          blur: 2.0,
+          blur: 7.0,
           refractionIndex: 1.14,
           refractionWidth: 14.0,
-          dispersion: 1.4,
-          saturation: 1.18,
+          dispersion: 1.8,
+          saturation: 1.24,
           shadow: lge.LiquidGlassShadow(
             blur: 14.0,
             opacity: isDark ? 0.24 : 0.07,
@@ -494,8 +533,8 @@ class LiquidGlassSurface extends StatelessWidget {
     }
 
     final Color fillTint = Color.alphaBlend(
-      Colors.white.withValues(alpha: isDark ? 0.07 : 0.46),
-      colorScheme.surfaceContainerLow.withValues(alpha: isDark ? 0.56 : 0.62),
+      AppTheme.frostedGlassBase(context).withValues(alpha: isDark ? 0.50 : 0.55),
+      colorScheme.surfaceContainerLow.withValues(alpha: isDark ? 0.82 : 0.84),
     );
 
     Widget lite = DecoratedBox(
@@ -614,10 +653,13 @@ class LiquidGlassSheetSurface extends StatelessWidget {
     }
 
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final bool lowPower = AppTheme.isLiquidGlassLowPower(context);
-    final Color sheetTint = isDark
-        ? const Color(0xFF18191E).withValues(alpha: lowPower ? 0.72 : 0.62)
-        : Colors.white.withValues(alpha: lowPower ? 0.68 : 0.54);
+    final LiquidGlassQuality quality = AppTheme.liquidGlassQualityOf(context);
+    final bool isLowPower = quality == LiquidGlassQuality.lowPower;
+    final bool isHigh = quality == LiquidGlassQuality.high;
+    final Color sheetTint = AppTheme.frostedGlassBase(
+      context,
+      highContrast: true,
+    );
 
     return ClipRRect(
       borderRadius: borderRadius,
@@ -628,22 +670,23 @@ class LiquidGlassSheetSurface extends StatelessWidget {
           ),
           specular: lge.LiquidGlassLight.specular(
             angle: 39,
-            thickness: 4.5,
-            intensity: isDark ? 0.72 : 1.05,
-            color: Colors.white.withValues(alpha: isDark ? 0.45 : 0.90),
+            thickness: isHigh ? 4.5 : 3.5,
+            intensity: isDark ? 0.62 : 0.90,
+            color: Colors.white.withValues(alpha: isDark ? 0.40 : 0.85),
           ),
           glow: lge.LiquidGlassLight.glow(
             angle: 129,
-            thickness: 9.0,
-            intensity: isDark ? 0.35 : 0.55,
-            color: Colors.white.withValues(alpha: isDark ? 0.20 : 0.42),
+            thickness: isHigh ? 9.0 : 6.5,
+            intensity: isDark ? 0.30 : 0.48,
+            color: Colors.white.withValues(alpha: isDark ? 0.18 : 0.38),
           ),
           color: sheetTint,
-          blur: lowPower ? 1.5 : 4.8,
-          refractionIndex: lowPower ? 1.12 : 1.16,
-          refractionWidth: lowPower ? 12.0 : 18.0,
-          dispersion: lowPower ? 0.0 : 2.0,
-          saturation: 1.22,
+          blur: isLowPower ? 1.5 : (isHigh ? 14.0 : 7.5),
+          refractionIndex: isLowPower ? 1.05 : (isHigh ? 1.18 : 1.08),
+          refractionWidth: isLowPower ? 8.0 : (isHigh ? 18.0 : 12.0),
+          dispersion: isHigh ? 2.2 : 0.0,
+          saturation: isHigh ? 1.25 : 1.12,
+          liteGlass: isLowPower,
         ),
         child: Material(
           type: MaterialType.transparency,

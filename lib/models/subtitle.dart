@@ -1,4 +1,3 @@
-import 'package:flutter/cupertino.dart';
 import 'package:utopia_music/main.dart';
 import 'package:utopia_music/generated/l10n.dart';
 
@@ -7,7 +6,22 @@ class SubtitleItem {
   final double to;
   final String content;
 
+  static final RegExp _edgeMusicNotesRegex = RegExp(
+    r'^[\s♪♩♫♬♭♮♯🎵🎶🎼]+|[\s♪♩♫♬♭♮♯🎵🎶🎼]+$',
+  );
+
   SubtitleItem({required this.from, required this.to, required this.content});
+
+  /// Strips leading/trailing Bilibili lyric music note symbols (`♪`, `♫`, etc.)
+  /// and surrounding whitespace on every line, dropping note-only lines.
+  static String cleanLyricText(String raw) {
+    if (raw.isEmpty) return '';
+    return raw
+        .split('\n')
+        .map((line) => line.replaceAll(_edgeMusicNotesRegex, '').trim())
+        .where((line) => line.isNotEmpty)
+        .join('\n');
+  }
 }
 
 enum SubtitleType { manual, ai, aiConclusion }
@@ -65,12 +79,14 @@ class SubtitleResult {
   int selectedIndex;
   final bool hasAiConclusion;
   final List<SubtitleItem>? aiConclusionItems;
+  final bool requiresLogin;
 
   SubtitleResult({
     required this.tracks,
     this.selectedIndex = 0,
     this.hasAiConclusion = false,
     this.aiConclusionItems,
+    this.requiresLogin = false,
   });
 
   SubtitleTrack? get selectedTrack =>

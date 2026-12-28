@@ -454,7 +454,8 @@ class _DesktopPlayerBarState extends State<DesktopPlayerBar> {
                           builder: (context, durationSnap) {
                             final duration = durationSnap.data ?? Duration.zero;
                             return StreamBuilder<Duration>(
-                              stream: playerProvider.player.positionStream,
+                              stream: playerProvider.coarsePositionStream,
+                              initialData: playerProvider.player.position,
                               builder: (context, posSnap) {
                                 final position = posSnap.data ?? Duration.zero;
                                 final maxSeconds = duration.inSeconds

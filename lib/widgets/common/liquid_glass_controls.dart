@@ -314,7 +314,6 @@ class LiquidGlassDropdown<T> extends StatelessWidget {
     }
 
     final bool enabled = onChanged != null && (items?.isNotEmpty ?? false);
-    final isDark = Theme.of(context).brightness == Brightness.dark;
     final colorScheme = Theme.of(context).colorScheme;
 
     return Builder(
@@ -354,13 +353,11 @@ class LiquidGlassDropdown<T> extends StatelessWidget {
           opacity: enabled ? 1.0 : 0.48,
           child: LiquidGlassContainer(
             borderRadius: BorderRadius.circular(18),
-            blurSigma: 1.8,
-            refractionStrength: 18.0,
+            blurSigma: 5.5,
+            refractionStrength: 16.0,
             bezelWidth: 11.0,
             chromaticAberration: 1.6,
-            tintColor: isDark
-                ? Colors.white.withValues(alpha: 0.11)
-                : Colors.white.withValues(alpha: 0.32),
+            tintColor: AppTheme.frostedGlassBase(context),
             touch: enabled
                 ? const lge.LiquidGlassTouch.flexing(
                     lge.LiquidGlassFlex(
@@ -614,30 +611,35 @@ class LiquidGlassActionButton extends StatelessWidget {
     }
 
     final colorScheme = Theme.of(context).colorScheme;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
     final bool enabled = onPressed != null;
 
-    Color? tint;
+    Color tint;
     Color fg;
     switch (variant) {
       case LiquidGlassButtonVariant.primary:
-        tint = colorScheme.primary.withValues(alpha: isDark ? 0.36 : 0.24);
+        tint = AppTheme.frostedGlassAccent(
+          context,
+          colorScheme.primary,
+          lightAlpha: 0.24,
+          darkAlpha: 0.36,
+        );
         fg = colorScheme.primary;
         break;
       case LiquidGlassButtonVariant.tonal:
-        tint = colorScheme.primary.withValues(alpha: isDark ? 0.20 : 0.12);
+        tint = AppTheme.frostedGlassAccent(
+          context,
+          colorScheme.primary,
+          lightAlpha: 0.14,
+          darkAlpha: 0.22,
+        );
         fg = colorScheme.primary;
         break;
       case LiquidGlassButtonVariant.outlined:
-        tint = isDark
-            ? Colors.white.withValues(alpha: 0.10)
-            : Colors.white.withValues(alpha: 0.28);
+        tint = AppTheme.frostedGlassBase(context);
         fg = colorScheme.onSurface;
         break;
       case LiquidGlassButtonVariant.text:
-        tint = isDark
-            ? Colors.white.withValues(alpha: 0.06)
-            : Colors.white.withValues(alpha: 0.20);
+        tint = AppTheme.frostedGlassBase(context);
         fg = colorScheme.primary;
         break;
     }
@@ -722,7 +724,9 @@ class LiquidGlassSliderControl extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (!_useMobileLiquidGlass(context)) {
+    final quality = AppTheme.liquidGlassQualityOf(context);
+    if (!_useMobileLiquidGlass(context) ||
+        quality == LiquidGlassQuality.lowPower) {
       return Slider(
         value: value,
         min: min,
@@ -760,6 +764,7 @@ class LiquidGlassSliderControl extends StatelessWidget {
               maximumValue: safeMax,
               activeColor: resolvedActive,
               inactiveColor: inactiveColor,
+              pixelRatio: quality == LiquidGlassQuality.high ? 1.0 : 0.75,
               onChanged: (v) => onChanged?.call(_snap(v)),
               onChangeStart: (v) => onChangeStart?.call(_snap(v)),
               onChangeEnd: (v) => onChangeEnd?.call(_snap(v)),
@@ -800,18 +805,15 @@ class LiquidGlassSegmentedControl<T> extends StatelessWidget {
     }
 
     final colorScheme = Theme.of(context).colorScheme;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return LiquidGlassContainer(
       borderRadius: BorderRadius.circular(24),
       padding: const EdgeInsets.all(4),
-      blurSigma: 2.0,
-      refractionStrength: 18.0,
+      blurSigma: 5.5,
+      refractionStrength: 16.0,
       bezelWidth: 12.0,
       chromaticAberration: 1.6,
-      tintColor: isDark
-          ? Colors.white.withValues(alpha: 0.09)
-          : Colors.white.withValues(alpha: 0.24),
+      tintColor: AppTheme.frostedGlassBase(context),
       child: Row(
         children: segments.map((s) {
           final isSelected = s.value == selected;
@@ -825,11 +827,14 @@ class LiquidGlassSegmentedControl<T> extends StatelessWidget {
                         horizontal: 10,
                         vertical: 8,
                       ),
-                      blurSigma: 1.6,
-                      refractionStrength: 20.0,
+                      blurSigma: 4.5,
+                      refractionStrength: 16.0,
                       bezelWidth: 10.0,
-                      tintColor: colorScheme.primary.withValues(
-                        alpha: isDark ? 0.30 : 0.18,
+                      tintColor: AppTheme.frostedGlassAccent(
+                        context,
+                        colorScheme.primary,
+                        lightAlpha: 0.18,
+                        darkAlpha: 0.30,
                       ),
                       touch: const lge.LiquidGlassTouch.flexing(
                         lge.LiquidGlassFlex(

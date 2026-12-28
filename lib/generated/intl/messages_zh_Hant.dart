@@ -607,6 +607,16 @@ class MessageLookup extends MessageLookupByLibrary {
         MessageLookupByLibrary.simpleMessage("低消耗模式"),
     "pages_settings_appearance_liquid_glass_low_power_desc":
         MessageLookupByLibrary.simpleMessage("降低玻璃效果減少渲染壓力"),
+    "pages_settings_appearance_liquid_glass_quality":
+        MessageLookupByLibrary.simpleMessage("液態玻璃效果檔位"),
+    "pages_settings_appearance_liquid_glass_quality_balanced":
+        MessageLookupByLibrary.simpleMessage("均衡（預設）"),
+    "pages_settings_appearance_liquid_glass_quality_desc":
+        MessageLookupByLibrary.simpleMessage("調整毛玻璃襯底、折射強度與耗電表現"),
+    "pages_settings_appearance_liquid_glass_quality_high":
+        MessageLookupByLibrary.simpleMessage("高畫質"),
+    "pages_settings_appearance_liquid_glass_quality_low":
+        MessageLookupByLibrary.simpleMessage("省電"),
     "pages_settings_appearance_monet_active":
         MessageLookupByLibrary.simpleMessage("正在使用系統桌布配色"),
     "pages_settings_appearance_monet_color":

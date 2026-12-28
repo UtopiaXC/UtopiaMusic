@@ -180,6 +180,7 @@ struct _DesktopBridge {
   bool lyrics_is_playing = false;
   std::string lyrics_primary = "Utopia Music";
   std::string lyrics_secondary;
+  double lyrics_progress = 0.0;
   double lyrics_font_size = 26.0;
   uint32_t lyrics_color_argb = 0xFFFFFFFF;
   double lyrics_opacity = 0.95;
@@ -829,21 +830,51 @@ static gboolean OnLyricsDraw(GtkWidget* widget, cairo_t* cr, gpointer data) {
   std::string font_str = "Sans Bold " + std::to_string(static_cast<int>(bridge->lyrics_font_size * 0.75));
   PangoFontDescription* desc = pango_font_description_from_string(font_str.c_str());
   pango_layout_set_font_description(layout, desc);
-  pango_layout_set_width(layout, (kLyricsWidth - 36) * PANGO_SCALE);
-  pango_layout_set_ellipsize(layout, PANGO_ELLIPSIZE_END);
-  pango_layout_set_alignment(layout, PANGO_ALIGN_CENTER);
   const std::string primary =
       bridge->lyrics_primary.empty() ? "Utopia Music" : bridge->lyrics_primary;
   pango_layout_set_text(layout, primary.c_str(), -1);
+  pango_layout_set_single_paragraph_mode(layout, TRUE);
+
+  const double avail_w = kLyricsWidth - 36.0;
+  int natural_w = 0;
+  int natural_h = 0;
+  pango_layout_get_pixel_size(layout, &natural_w, &natural_h);
 
   const double primary_y = bridge->lyrics_secondary.empty() ? 38.0 : 30.0;
-  cairo_move_to(cr, 18.0 + 1.0, primary_y + 1.5);
-  cairo_set_source_rgba(cr, 0.04, 0.04, 0.06, a * 0.85);
-  pango_cairo_show_layout(cr, layout);
+  if (natural_w > avail_w + 2.0) {
+    double scroll_t = (bridge->lyrics_progress - 0.12) / 0.76;
+    if (scroll_t < 0.0) scroll_t = 0.0;
+    if (scroll_t > 1.0) scroll_t = 1.0;
+    const double draw_x = 18.0 - (natural_w - avail_w) * scroll_t;
+    pango_layout_set_alignment(layout, PANGO_ALIGN_LEFT);
 
-  cairo_move_to(cr, 18.0, primary_y);
-  cairo_set_source_rgba(cr, r, g, b, a);
-  pango_cairo_show_layout(cr, layout);
+    cairo_save(cr);
+    cairo_rectangle(cr, 18.0, primary_y - 4.0, avail_w,
+                    bridge->lyrics_font_size + 20.0);
+    cairo_clip(cr);
+
+    cairo_move_to(cr, draw_x + 1.0, primary_y + 1.5);
+    cairo_set_source_rgba(cr, 0.04, 0.04, 0.06, a * 0.85);
+    pango_cairo_show_layout(cr, layout);
+
+    cairo_move_to(cr, draw_x, primary_y);
+    cairo_set_source_rgba(cr, r, g, b, a);
+    pango_cairo_show_layout(cr, layout);
+
+    cairo_restore(cr);
+  } else {
+    pango_layout_set_width(layout, static_cast<int>(avail_w * PANGO_SCALE));
+    pango_layout_set_ellipsize(layout, PANGO_ELLIPSIZE_END);
+    pango_layout_set_alignment(layout, PANGO_ALIGN_CENTER);
+
+    cairo_move_to(cr, 18.0 + 1.0, primary_y + 1.5);
+    cairo_set_source_rgba(cr, 0.04, 0.04, 0.06, a * 0.85);
+    pango_cairo_show_layout(cr, layout);
+
+    cairo_move_to(cr, 18.0, primary_y);
+    cairo_set_source_rgba(cr, r, g, b, a);
+    pango_cairo_show_layout(cr, layout);
+  }
 
   pango_font_description_free(desc);
   g_object_unref(layout);
@@ -986,6 +1017,10 @@ static void HandleLyricsMethodCall(FlMethodChannel*,
   } else if (g_strcmp0(method, "updateLyric") == 0) {
     bridge->lyrics_primary = LookupString(args, "primary");
     bridge->lyrics_secondary = LookupString(args, "secondary");
+    double p = LookupDouble(args, "progress", 0.0);
+    if (p < 0.0) p = 0.0;
+    if (p > 1.0) p = 1.0;
+    bridge->lyrics_progress = p;
     bridge->lyrics_is_playing = LookupBool(args, "isPlaying", false);
     if (bridge->lyrics_window && gtk_widget_get_visible(bridge->lyrics_window)) {
       gtk_widget_queue_draw(bridge->lyrics_window);

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:just_audio/just_audio.dart';
 import 'package:provider/provider.dart';
@@ -64,6 +65,8 @@ class _FullPlayerPageState extends State<FullPlayerPage> {
   ColorScheme? _extractedColorScheme;
 
   static final Map<String, Map<String, dynamic>> _detailCache = {};
+  static final Map<String, ColorScheme> _paletteCache = {};
+  static const int _maxPaletteCacheEntries = 24;
   List<Song> _partsList = [];
   List<Song> _collectionList = [];
   String? _collectionTitle;
@@ -120,11 +123,34 @@ class _FullPlayerPageState extends State<FullPlayerPage> {
 
   Future<void> _updatePalette() async {
     if (widget.song.coverUrl.isEmpty) return;
+    final settingsProvider = context.read<SettingsProvider>();
+    if (settingsProvider.playerBackgroundMode != 'gradient') return;
+    final brightness = Theme.of(context).brightness;
+    final cacheKey = '${widget.song.coverUrl}_${brightness.name}';
+    final cached = _paletteCache.remove(cacheKey);
+    if (cached != null) {
+      _paletteCache[cacheKey] = cached;
+      if (mounted) {
+        setState(() {
+          _extractedColorScheme = cached;
+        });
+      }
+      return;
+    }
     try {
+      final optimizedCover = '${widget.song.coverUrl}@100w_100h.webp';
       final scheme = await ColorScheme.fromImageProvider(
-        provider: NetworkImage(widget.song.coverUrl),
-        brightness: Theme.of(context).brightness,
+        provider: ResizeImage(
+          CachedNetworkImageProvider(optimizedCover),
+          width: 48,
+          height: 48,
+        ),
+        brightness: brightness,
       );
+      if (_paletteCache.length >= _maxPaletteCacheEntries) {
+        _paletteCache.remove(_paletteCache.keys.first);
+      }
+      _paletteCache[cacheKey] = scheme;
       if (mounted) {
         setState(() {
           _extractedColorScheme = scheme;
@@ -635,6 +661,9 @@ class _FullPlayerPageState extends State<FullPlayerPage> {
             brightness: Brightness.dark,
             seedColor: settingsProvider.seedColor,
             enableLiquidGlass: settingsProvider.enableLiquidGlass,
+            liquidGlassQuality: settingsProvider.liquidGlassQuality,
+            enableLiquidGlassLowPower:
+                settingsProvider.enableLiquidGlassLowPower,
           )
         : Theme.of(context);
     final bool isLiquidGlass =
@@ -1101,7 +1130,9 @@ class _FullPlayerPageState extends State<FullPlayerPage> {
 
                                     return StreamBuilder<Duration>(
                                       stream:
-                                          playerProvider.player.positionStream,
+                                          playerProvider.coarsePositionStream,
+                                      initialData:
+                                          playerProvider.player.position,
                                       builder: (context, positionSnapshot) {
                                         final position =
                                             positionSnapshot.data ??

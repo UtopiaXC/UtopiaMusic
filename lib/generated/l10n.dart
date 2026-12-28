@@ -5935,6 +5935,56 @@ class S {
       args: [],
     );
   }
+
+  /// `Liquid Glass Quality`
+  String get pages_settings_appearance_liquid_glass_quality {
+    return Intl.message(
+      'Liquid Glass Quality',
+      name: 'pages_settings_appearance_liquid_glass_quality',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Balance frosted readability, optical effects, and battery life`
+  String get pages_settings_appearance_liquid_glass_quality_desc {
+    return Intl.message(
+      'Balance frosted readability, optical effects, and battery life',
+      name: 'pages_settings_appearance_liquid_glass_quality_desc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Power Saving`
+  String get pages_settings_appearance_liquid_glass_quality_low {
+    return Intl.message(
+      'Power Saving',
+      name: 'pages_settings_appearance_liquid_glass_quality_low',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Balanced (Default)`
+  String get pages_settings_appearance_liquid_glass_quality_balanced {
+    return Intl.message(
+      'Balanced (Default)',
+      name: 'pages_settings_appearance_liquid_glass_quality_balanced',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `High Quality`
+  String get pages_settings_appearance_liquid_glass_quality_high {
+    return Intl.message(
+      'High Quality',
+      name: 'pages_settings_appearance_liquid_glass_quality_high',
+      desc: '',
+      args: [],
+    );
+  }
 }
 
 class AppLocalizationDelegate extends LocalizationsDelegate<S> {

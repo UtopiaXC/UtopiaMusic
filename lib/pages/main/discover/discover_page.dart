@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:liquid_glass_easy/liquid_glass_easy.dart' as lge;
 import 'package:provider/provider.dart';
 import 'package:utopia_music/models/song.dart';
 import 'package:utopia_music/utils/log.dart';
@@ -355,155 +356,158 @@ class DiscoverPageState extends State<DiscoverPage>
           child: Column(
             children: [
               if (widget.showHeader) ...[
-                Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 8,
-                  ),
-                  child: GestureDetector(
-                    onTap: _openSearchPage,
-                    child: isLiquidGlass
-                        ? LiquidGlassInput(
-                            height: 42,
-                            padding: const EdgeInsets.symmetric(horizontal: 16),
-                            child: Row(
-                              children: [
-                                Icon(
-                                  Icons.search,
-                                  color: Theme.of(
-                                    context,
-                                  ).colorScheme.onSurfaceVariant,
-                                ),
-                                const SizedBox(width: 8),
-                                Text(
-                                  S.of(context).pages_search_hint_search_input,
-                                  style: TextStyle(
-                                    color: Theme.of(
-                                      context,
-                                    ).colorScheme.onSurfaceVariant,
+                if (isLiquidGlass)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(14, 8, 14, 6),
+                    child: lge.LiquidGlassBatch(
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: AnimatedBuilder(
+                              animation:
+                                  _tabController!.animation ?? _tabController!,
+                              builder: (context, _) {
+                                final int activeIdx =
+                                    (_tabController!.animation?.value ??
+                                            _tabController!.index.toDouble())
+                                        .round()
+                                        .clamp(0, visibleCategories.length - 1);
+                                return SingleChildScrollView(
+                                  scrollDirection: Axis.horizontal,
+                                  physics: const BouncingScrollPhysics(),
+                                  child: Row(
+                                    children: List.generate(
+                                      visibleCategories.length,
+                                      (i) {
+                                        return Padding(
+                                          padding: EdgeInsets.only(
+                                            right:
+                                                i < visibleCategories.length - 1
+                                                    ? 8
+                                                    : 0,
+                                          ),
+                                          child: LiquidGlassPill(
+                                            height: 38,
+                                            selected: activeIdx == i,
+                                            padding: const EdgeInsets.symmetric(
+                                              horizontal: 15,
+                                              vertical: 8,
+                                            ),
+                                            onTap: () {
+                                              _tabController?.animateTo(i);
+                                              handleTabTap(i);
+                                            },
+                                            child: Text(
+                                              _getCategoryTitle(
+                                                context,
+                                                visibleCategories[i],
+                                              ),
+                                              style: const TextStyle(
+                                                fontSize: 14,
+                                              ),
+                                            ),
+                                          ),
+                                        );
+                                      },
+                                    ),
                                   ),
-                                ),
-                              ],
-                            ),
-                          )
-                        : Container(
-                            height: 40,
-                            decoration: BoxDecoration(
-                              color: Theme.of(
-                                context,
-                              ).colorScheme.surfaceContainerHighest,
-                              borderRadius: BorderRadius.circular(20),
-                            ),
-                            padding: const EdgeInsets.symmetric(horizontal: 16),
-                            child: Row(
-                              children: [
-                                Icon(
-                                  Icons.search,
-                                  color: Theme.of(
-                                    context,
-                                  ).colorScheme.onSurfaceVariant,
-                                ),
-                                const SizedBox(width: 8),
-                                Text(
-                                  S.of(context).pages_search_hint_search_input,
-                                  style: TextStyle(
-                                    color: Theme.of(
-                                      context,
-                                    ).colorScheme.onSurfaceVariant,
-                                  ),
-                                ),
-                              ],
+                                );
+                              },
                             ),
                           ),
-                  ),
-                ),
-                // Modern capsule-style TabBar
-                isLiquidGlass
-                    ? LiquidGlassContainer(
-                        height: 42,
-                        margin: const EdgeInsets.symmetric(horizontal: 16),
-                        borderRadius: BorderRadius.circular(21),
-                        refractionStrength: 20.0,
-                        bezelWidth: 16.0,
-                        blurSigma: 12.0,
-                        child: TabBar(
-                          controller: _tabController,
-                          isScrollable: true,
-                          tabAlignment: TabAlignment.start,
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 4,
-                            vertical: 2,
+                          const SizedBox(width: 10),
+                          LiquidGlassIconButton(
+                            size: 40,
+                            onPressed: _openSearchPage,
+                            icon: const Icon(Icons.search_rounded, size: 20),
+                            tooltip: S
+                                .of(context)
+                                .pages_search_hint_search_input,
                           ),
-                          onTap: handleTabTap,
-                          dividerColor: Colors.transparent,
-                          indicator: BoxDecoration(
-                            borderRadius: BorderRadius.circular(18),
-                            color: Theme.of(context).colorScheme.primary,
-                          ),
-                          indicatorSize: TabBarIndicatorSize.tab,
-                          labelPadding: const EdgeInsets.symmetric(
-                            horizontal: 16,
-                          ),
-                          labelColor: Theme.of(context).colorScheme.onPrimary,
-                          unselectedLabelColor: Theme.of(
-                            context,
-                          ).colorScheme.onSurfaceVariant,
-                          splashFactory: NoSplash.splashFactory,
-                          overlayColor: WidgetStateProperty.all(
-                            Colors.transparent,
-                          ),
-                          tabs: visibleCategories
-                              .map(
-                                (type) =>
-                                    Tab(text: _getCategoryTitle(context, type)),
-                              )
-                              .toList(),
-                        ),
-                      )
-                    : Container(
-                        margin: const EdgeInsets.symmetric(horizontal: 16),
+                        ],
+                      ),
+                    ),
+                  )
+                else ...[
+                  Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 8,
+                    ),
+                    child: GestureDetector(
+                      onTap: _openSearchPage,
+                      child: Container(
                         height: 40,
                         decoration: BoxDecoration(
-                          color: Theme.of(context)
-                              .colorScheme
-                              .surfaceContainerHighest
-                              .withValues(alpha: 0.5),
+                          color: Theme.of(
+                            context,
+                          ).colorScheme.surfaceContainerHighest,
                           borderRadius: BorderRadius.circular(20),
                         ),
-                        child: TabBar(
-                          controller: _tabController,
-                          isScrollable: true,
-                          tabAlignment: TabAlignment.start,
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 4,
-                            vertical: 2,
-                          ),
-                          onTap: handleTabTap,
-                          dividerColor: Colors.transparent,
-                          indicator: BoxDecoration(
-                            borderRadius: BorderRadius.circular(18),
-                            color: Theme.of(context).colorScheme.primary,
-                          ),
-                          indicatorSize: TabBarIndicatorSize.tab,
-                          labelPadding: const EdgeInsets.symmetric(
-                            horizontal: 16,
-                          ),
-                          labelColor: Theme.of(context).colorScheme.onPrimary,
-                          unselectedLabelColor: Theme.of(
-                            context,
-                          ).colorScheme.onSurfaceVariant,
-                          splashFactory: NoSplash.splashFactory,
-                          overlayColor: WidgetStateProperty.all(
-                            Colors.transparent,
-                          ),
-                          tabs: visibleCategories
-                              .map(
-                                (type) =>
-                                    Tab(text: _getCategoryTitle(context, type)),
-                              )
-                              .toList(),
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        child: Row(
+                          children: [
+                            Icon(
+                              Icons.search,
+                              color: Theme.of(
+                                context,
+                              ).colorScheme.onSurfaceVariant,
+                            ),
+                            const SizedBox(width: 8),
+                            Text(
+                              S.of(context).pages_search_hint_search_input,
+                              style: TextStyle(
+                                color: Theme.of(
+                                  context,
+                                ).colorScheme.onSurfaceVariant,
+                              ),
+                            ),
+                          ],
                         ),
                       ),
+                    ),
+                  ),
+                  Container(
+                    margin: const EdgeInsets.symmetric(horizontal: 16),
+                    height: 40,
+                    decoration: BoxDecoration(
+                      color: Theme.of(context)
+                          .colorScheme
+                          .surfaceContainerHighest
+                          .withValues(alpha: 0.5),
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: TabBar(
+                      controller: _tabController,
+                      isScrollable: true,
+                      tabAlignment: TabAlignment.start,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 4,
+                        vertical: 2,
+                      ),
+                      onTap: handleTabTap,
+                      dividerColor: Colors.transparent,
+                      indicator: BoxDecoration(
+                        borderRadius: BorderRadius.circular(18),
+                        color: Theme.of(context).colorScheme.primary,
+                      ),
+                      indicatorSize: TabBarIndicatorSize.tab,
+                      labelPadding: const EdgeInsets.symmetric(horizontal: 16),
+                      labelColor: Theme.of(context).colorScheme.onPrimary,
+                      unselectedLabelColor: Theme.of(
+                        context,
+                      ).colorScheme.onSurfaceVariant,
+                      splashFactory: NoSplash.splashFactory,
+                      overlayColor: WidgetStateProperty.all(Colors.transparent),
+                      tabs: visibleCategories
+                          .map(
+                            (type) =>
+                                Tab(text: _getCategoryTitle(context, type)),
+                          )
+                          .toList(),
+                    ),
+                  ),
+                ],
               ],
               Expanded(
                 child: TabBarView(

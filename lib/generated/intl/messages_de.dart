@@ -779,6 +779,18 @@ class MessageLookup extends MessageLookupByLibrary {
         MessageLookupByLibrary.simpleMessage(
           "Glaseffekte reduzieren, um die Renderlast zu senken",
         ),
+    "pages_settings_appearance_liquid_glass_quality":
+        MessageLookupByLibrary.simpleMessage("Liquid-Glass-Qualität"),
+    "pages_settings_appearance_liquid_glass_quality_balanced":
+        MessageLookupByLibrary.simpleMessage("Ausgewogen (Standard)"),
+    "pages_settings_appearance_liquid_glass_quality_desc":
+        MessageLookupByLibrary.simpleMessage(
+          "Lesbarkeit, Brechungseffekte und Akkuverbrauch anpassen",
+        ),
+    "pages_settings_appearance_liquid_glass_quality_high":
+        MessageLookupByLibrary.simpleMessage("Hohe Qualität"),
+    "pages_settings_appearance_liquid_glass_quality_low":
+        MessageLookupByLibrary.simpleMessage("Energiesparen"),
     "pages_settings_appearance_monet_active":
         MessageLookupByLibrary.simpleMessage(
           "Farbpalette des System-Hintergrundbilds aktiv",

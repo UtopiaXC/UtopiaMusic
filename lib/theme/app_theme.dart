@@ -2,11 +2,15 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:utopia_music/theme/fluent_theme.dart';
 
+/// Visual/power quality tier for Liquid Glass rendering.
+enum LiquidGlassQuality { lowPower, balanced, high }
+
 /// Theme extension providing optical styling tokens for Liquid Glass surfaces.
 @immutable
 class LiquidGlassThemeExtension
     extends ThemeExtension<LiquidGlassThemeExtension> {
   final bool enabled;
+  final LiquidGlassQuality quality;
   final bool lowPower;
   final Color glassTint;
   final Color glassSecondaryTint;
@@ -16,16 +20,18 @@ class LiquidGlassThemeExtension
 
   const LiquidGlassThemeExtension({
     required this.enabled,
-    this.lowPower = false,
+    this.quality = LiquidGlassQuality.balanced,
+    bool? lowPower,
     required this.glassTint,
     required this.glassSecondaryTint,
     required this.borderColor,
     required this.highlightColor,
     this.blurSigma = 24.0,
-  });
+  }) : lowPower = lowPower ?? (quality == LiquidGlassQuality.lowPower);
 
   static const LiquidGlassThemeExtension disabled = LiquidGlassThemeExtension(
     enabled: false,
+    quality: LiquidGlassQuality.balanced,
     lowPower: false,
     glassTint: Colors.transparent,
     glassSecondaryTint: Colors.transparent,
@@ -37,6 +43,7 @@ class LiquidGlassThemeExtension
   @override
   LiquidGlassThemeExtension copyWith({
     bool? enabled,
+    LiquidGlassQuality? quality,
     bool? lowPower,
     Color? glassTint,
     Color? glassSecondaryTint,
@@ -44,9 +51,16 @@ class LiquidGlassThemeExtension
     Color? highlightColor,
     double? blurSigma,
   }) {
+    final resolvedQuality = quality ??
+        (lowPower == true
+            ? LiquidGlassQuality.lowPower
+            : (lowPower == false && this.quality == LiquidGlassQuality.lowPower
+                  ? LiquidGlassQuality.balanced
+                  : this.quality));
     return LiquidGlassThemeExtension(
       enabled: enabled ?? this.enabled,
-      lowPower: lowPower ?? this.lowPower,
+      quality: resolvedQuality,
+      lowPower: lowPower ?? (resolvedQuality == LiquidGlassQuality.lowPower),
       glassTint: glassTint ?? this.glassTint,
       glassSecondaryTint: glassSecondaryTint ?? this.glassSecondaryTint,
       borderColor: borderColor ?? this.borderColor,
@@ -63,6 +77,7 @@ class LiquidGlassThemeExtension
     if (other is! LiquidGlassThemeExtension) return this;
     return LiquidGlassThemeExtension(
       enabled: t < 0.5 ? enabled : other.enabled,
+      quality: t < 0.5 ? quality : other.quality,
       lowPower: t < 0.5 ? lowPower : other.lowPower,
       glassTint: Color.lerp(glassTint, other.glassTint, t) ?? glassTint,
       glassSecondaryTint:
@@ -92,11 +107,16 @@ class AppTheme {
     required Color seedColor,
     required bool enableLiquidGlass,
     bool enableLiquidGlassLowPower = false,
+    LiquidGlassQuality? liquidGlassQuality,
     ColorScheme? dynamicScheme,
     String? fontFamily,
     List<String>? fontFamilyFallback,
   }) {
     final bool isDark = brightness == Brightness.dark;
+    final LiquidGlassQuality resolvedQuality = liquidGlassQuality ??
+        (enableLiquidGlassLowPower
+            ? LiquidGlassQuality.lowPower
+            : LiquidGlassQuality.balanced);
     final ColorScheme effectiveScheme =
         dynamicScheme ??
         ColorScheme.fromSeed(
@@ -125,40 +145,67 @@ class AppTheme {
       );
     }
 
-    // Neutral optical glass surfaces: independent of theme/seed colors so
-    // enabling Liquid Glass only changes controls, never the app's color palette.
-    final Color glassSurface = isDark
-        ? Colors.white.withValues(alpha: 0.10)
-        : Colors.white.withValues(alpha: 0.65);
-    final Color glassSecondary = isDark
-        ? Colors.white.withValues(alpha: 0.14)
-        : Colors.white.withValues(alpha: 0.76);
+    // Neutral frosted glass surfaces: white backing in light mode, dark
+    // charcoal backing in dark mode, independent of seed/Monet palette.
+    final Color darkBase = const Color(0xFF15161D);
+    final Color glassSurface = switch (resolvedQuality) {
+      LiquidGlassQuality.lowPower =>
+        isDark
+            ? darkBase.withValues(alpha: 0.76)
+            : Colors.white.withValues(alpha: 0.78),
+      LiquidGlassQuality.balanced =>
+        isDark
+            ? darkBase.withValues(alpha: 0.72)
+            : Colors.white.withValues(alpha: 0.74),
+      LiquidGlassQuality.high =>
+        isDark
+            ? darkBase.withValues(alpha: 0.56)
+            : Colors.white.withValues(alpha: 0.58),
+    };
+    final Color glassSecondary = switch (resolvedQuality) {
+      LiquidGlassQuality.lowPower =>
+        isDark
+            ? darkBase.withValues(alpha: 0.86)
+            : Colors.white.withValues(alpha: 0.88),
+      LiquidGlassQuality.balanced =>
+        isDark
+            ? darkBase.withValues(alpha: 0.84)
+            : Colors.white.withValues(alpha: 0.85),
+      LiquidGlassQuality.high =>
+        isDark
+            ? darkBase.withValues(alpha: 0.74)
+            : Colors.white.withValues(alpha: 0.76),
+    };
     final Color border = isDark
-        ? Colors.white.withValues(alpha: 0.22)
-        : Colors.white.withValues(alpha: 0.85);
+        ? Colors.white.withValues(alpha: 0.18)
+        : Colors.white.withValues(alpha: 0.82);
     final Color highlight = isDark
-        ? Colors.white.withValues(alpha: 0.34)
-        : Colors.white.withValues(alpha: 0.96);
+        ? Colors.white.withValues(alpha: 0.28)
+        : Colors.white.withValues(alpha: 0.94);
 
     final glassExtension = LiquidGlassThemeExtension(
       enabled: true,
-      lowPower: enableLiquidGlassLowPower,
+      quality: resolvedQuality,
+      lowPower: resolvedQuality == LiquidGlassQuality.lowPower,
       glassTint: glassSurface,
       glassSecondaryTint: glassSecondary,
       borderColor: border,
       highlightColor: highlight,
-      blurSigma: 10.0,
+      blurSigma: switch (resolvedQuality) {
+        LiquidGlassQuality.lowPower => 1.5,
+        LiquidGlassQuality.balanced => 5.5,
+        LiquidGlassQuality.high => 12.0,
+      },
     );
 
     final Color tooltipBg = isDark
-        ? const Color(0xFF1F1F24).withValues(alpha: 0.88)
-        : Colors.white.withValues(alpha: 0.90);
-    final Color controlGlassBg = isDark
-        ? Colors.white.withValues(alpha: 0.12)
-        : Colors.white.withValues(alpha: 0.62);
-    final Color activePillBg = isDark
-        ? effectiveScheme.primary.withValues(alpha: 0.28)
-        : effectiveScheme.primary.withValues(alpha: 0.16);
+        ? const Color(0xFF1F1F24).withValues(alpha: 0.92)
+        : Colors.white.withValues(alpha: 0.92);
+    final Color controlGlassBg = glassSurface;
+    final Color activePillBg = Color.alphaBlend(
+      effectiveScheme.primary.withValues(alpha: isDark ? 0.28 : 0.16),
+      glassSurface,
+    );
     final BorderSide specularSide = BorderSide(color: border, width: 0.9);
 
     return ThemeData(
@@ -216,7 +263,7 @@ class AppTheme {
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
-          backgroundColor: controlGlassBg.withValues(alpha: 0.35),
+          backgroundColor: controlGlassBg,
           foregroundColor: effectiveScheme.onSurface,
           side: specularSide,
           shape: RoundedRectangleBorder(
@@ -279,9 +326,7 @@ class AppTheme {
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: isDark
-            ? Colors.white.withValues(alpha: 0.08)
-            : Colors.white.withValues(alpha: 0.45),
+        fillColor: glassSurface,
         isDense: true,
         contentPadding: const EdgeInsets.symmetric(
           horizontal: 16,
@@ -720,9 +765,58 @@ class AppTheme {
         false;
   }
 
+  static LiquidGlassQuality liquidGlassQualityOf(BuildContext context) {
+    final ext = Theme.of(context).extension<LiquidGlassThemeExtension>();
+    if (ext == null || !ext.enabled) return LiquidGlassQuality.balanced;
+    return ext.quality;
+  }
+
   static bool isLiquidGlassLowPower(BuildContext context) {
     final ext = Theme.of(context).extension<LiquidGlassThemeExtension>();
-    return (ext?.enabled ?? false) && (ext?.lowPower ?? false);
+    return (ext?.enabled ?? false) &&
+        (ext?.quality == LiquidGlassQuality.lowPower ||
+            (ext?.lowPower ?? false));
+  }
+
+  static bool isLiquidGlassHighQuality(BuildContext context) {
+    final ext = Theme.of(context).extension<LiquidGlassThemeExtension>();
+    return (ext?.enabled ?? false) && ext?.quality == LiquidGlassQuality.high;
+  }
+
+  /// Frosted neutral backing color for Liquid Glass controls and surfaces:
+  /// white frost in light mode and dark charcoal frost in dark mode.
+  static Color frostedGlassBase(
+    BuildContext context, {
+    bool highContrast = false,
+  }) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final quality = liquidGlassQualityOf(context);
+    final double alpha = switch (quality) {
+      LiquidGlassQuality.lowPower =>
+        highContrast ? (isDark ? 0.86 : 0.88) : (isDark ? 0.76 : 0.78),
+      LiquidGlassQuality.balanced =>
+        highContrast ? (isDark ? 0.84 : 0.85) : (isDark ? 0.72 : 0.74),
+      LiquidGlassQuality.high =>
+        highContrast ? (isDark ? 0.74 : 0.76) : (isDark ? 0.56 : 0.58),
+    };
+    return (isDark ? const Color(0xFF15161D) : Colors.white)
+        .withValues(alpha: alpha);
+  }
+
+  /// Blends an accent color over the current tier's frosted glass backing so
+  /// selected pills and primary buttons stay legible over busy content.
+  static Color frostedGlassAccent(
+    BuildContext context,
+    Color accent, {
+    double lightAlpha = 0.18,
+    double darkAlpha = 0.28,
+    bool highContrast = false,
+  }) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    return Color.alphaBlend(
+      accent.withValues(alpha: isDark ? darkAlpha : lightAlpha),
+      frostedGlassBase(context, highContrast: highContrast),
+    );
   }
 
   static LiquidGlassThemeExtension glassOf(BuildContext context) {

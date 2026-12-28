@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:provider/provider.dart';
 import 'package:utopia_music/connection/live/live_danmaku_service.dart';
 import 'package:utopia_music/connection/subtitles/subtitle_api.dart';
@@ -12,6 +13,7 @@ import 'package:utopia_music/providers/auth_provider.dart';
 import 'package:utopia_music/providers/player_provider.dart';
 import 'package:utopia_music/providers/settings_provider.dart';
 import 'package:utopia_music/services/danmaku/danmaku_service.dart';
+import 'package:utopia_music/services/desktop/desktop_lyrics_service.dart';
 import 'package:utopia_music/theme/app_theme.dart';
 import 'package:utopia_music/theme/fluent_theme.dart';
 import 'package:utopia_music/utils/platform_utils.dart';
@@ -126,6 +128,7 @@ class _LyricsPageState extends State<LyricsPage>
   List<SubtitleItem> _subtitles = [];
   bool _isLoadingSubtitles = false;
   bool _hasSubtitles = false;
+  bool _subtitleRequiresLogin = false;
 
   // Danmaku state
   List<model.DanmakuItem> _rawDanmakus = [];
@@ -142,6 +145,11 @@ class _LyricsPageState extends State<LyricsPage>
   String? _currentSongId;
   int _currentSubtitleIndex = -1;
   bool _autoScroll = true;
+  final ValueNotifier<int> _activeSubtitleIndexNotifier = ValueNotifier<int>(
+    -1,
+  );
+  DateTime _lastLyricSyncAt = DateTime.fromMillisecondsSinceEpoch(0);
+  Timer? _resumeAutoScrollTimer;
 
   final ItemScrollController _itemScrollController = ItemScrollController();
   final ItemPositionsListener _itemPositionsListener =
@@ -149,6 +157,7 @@ class _LyricsPageState extends State<LyricsPage>
 
   Timer? _subtitleTimer;
   Timer? _danmakuTimer;
+  StreamSubscription? _lyricSyncSubscription;
   StreamSubscription? _danmakuSyncSubscription;
   StreamSubscription? _playerStateSubscription;
   StreamSubscription<LiveDanmakuMessage>? _liveDanmakuSubscription;
@@ -170,11 +179,30 @@ class _LyricsPageState extends State<LyricsPage>
       listen: false,
     );
     _settingsProvider = settingsProvider;
+    _lyricSyncSubscription = playerProvider.player.positionStream.listen((
+      position,
+    ) {
+      if (!mounted || _isLiveMode || !_hasSubtitles || _isDragging) return;
+      final now = DateTime.now();
+      if (now.difference(_lastLyricSyncAt).inMilliseconds < 120) return;
+      _lastLyricSyncAt = now;
+      final changed = _calculateSubtitleIndex(position);
+      if (changed) {
+        _activeSubtitleIndexNotifier.value = _currentSubtitleIndex;
+        if (_autoScroll && _currentSubtitleIndex >= 0) {
+          _scrollToCurrentSubtitle(animate: true);
+        }
+      }
+    });
+
     _danmakuSyncSubscription = playerProvider.player.positionStream.listen((
       position,
     ) {
       if (mounted &&
           !_isLiveMode &&
+          widget.song != null &&
+          playerProvider.isPlayerExpanded &&
+          _tabController.index == 1 &&
           playerProvider.isPlaying &&
           !_isDragging) {
         _syncDanmaku(position);
@@ -277,6 +305,8 @@ class _LyricsPageState extends State<LyricsPage>
           ).player.position.inMilliseconds /
           1000.0;
       _resetDanmakuCursor(posSec, seedActive: true);
+    } else if (_tabController.index != 1) {
+      _danmakuController?.pause();
     }
   }
 
@@ -288,10 +318,13 @@ class _LyricsPageState extends State<LyricsPage>
     _danmakuService.removeListener(_onDanmakuFiltersChanged);
     _subtitleTimer?.cancel();
     _danmakuTimer?.cancel();
+    _resumeAutoScrollTimer?.cancel();
+    _lyricSyncSubscription?.cancel();
     _danmakuSyncSubscription?.cancel();
     _playerStateSubscription?.cancel();
     _liveDanmakuSubscription?.cancel();
     _liveDanmakuService.dispose();
+    _activeSubtitleIndexNotifier.dispose();
     _settingsProvider?.removeListener(_updateWakelock);
     WakelockPlus.disable();
     super.dispose();
@@ -305,20 +338,53 @@ class _LyricsPageState extends State<LyricsPage>
       listen: false,
     );
     _settingsProvider = settingsProvider;
-    final enable = playerProvider.isPlaying && settingsProvider.lyricsAlwaysOn;
+    final bool isLyricsVisible =
+        widget.song != null && playerProvider.isPlayerExpanded;
+    final enable =
+        isLyricsVisible &&
+        playerProvider.isPlaying &&
+        settingsProvider.lyricsAlwaysOn;
     WakelockPlus.toggle(enable: enable);
+  }
+
+  void _scrollToCurrentSubtitle({required bool animate, int retries = 1}) {
+    if (!_autoScroll ||
+        _currentSubtitleIndex < 0 ||
+        _currentSubtitleIndex >= _subtitles.length) {
+      return;
+    }
+    final targetIndex = _currentSubtitleIndex + 1;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_autoScroll) return;
+      if (_itemScrollController.isAttached) {
+        if (animate) {
+          _itemScrollController.scrollTo(
+            index: targetIndex,
+            duration: const Duration(milliseconds: 300),
+            curve: Curves.easeInOut,
+            alignment: 0.4,
+          );
+        } else {
+          _itemScrollController.jumpTo(index: targetIndex, alignment: 0.4);
+        }
+      } else if (retries > 0) {
+        _scrollToCurrentSubtitle(animate: animate, retries: retries - 1);
+      }
+    });
   }
 
   void _resetState() {
     Log.v(_tag, "_resetState");
     _subtitleTimer?.cancel();
     _danmakuTimer?.cancel();
+    _resumeAutoScrollTimer?.cancel();
 
     setState(() {
       _subtitleResult = null;
       _subtitles = [];
       _isLoadingSubtitles = !_isLiveMode;
       _hasSubtitles = false;
+      _subtitleRequiresLogin = false;
 
       _rawDanmakus = [];
       _filteredDanmakus = [];
@@ -330,6 +396,7 @@ class _LyricsPageState extends State<LyricsPage>
       _lastProcessedIndex = 0;
       _lastPositionSeconds = 0.0;
     });
+    _activeSubtitleIndexNotifier.value = -1;
     _danmakuController?.clear();
   }
 
@@ -488,12 +555,24 @@ class _LyricsPageState extends State<LyricsPage>
 
     if (cachedResult != null) {
       Log.v(_tag, "Using cached subtitle result for $currentId");
+      final items = cachedResult.currentItems ?? [];
       setState(() {
         _subtitleResult = cachedResult;
-        _subtitles = cachedResult.currentItems ?? [];
+        _subtitles = items;
         _hasSubtitles = cachedResult.hasSubtitles;
+        _subtitleRequiresLogin = cachedResult.requiresLogin;
         _isLoadingSubtitles = false;
       });
+      if (PlatformUtils.isDesktop && items.isNotEmpty) {
+        DesktopLyricsService().syncExternalSubtitles(
+          song.bvid,
+          song.cid,
+          items,
+        );
+      }
+      _calculateSubtitleIndex(playerProvider.player.position);
+      _activeSubtitleIndexNotifier.value = _currentSubtitleIndex;
+      _scrollToCurrentSubtitle(animate: false);
     } else {
       setState(() => _isLoadingSubtitles = true);
     }
@@ -568,13 +647,27 @@ class _LyricsPageState extends State<LyricsPage>
     try {
       final result = await _subtitleApi.getSubtitleResult(song.bvid, cid);
       if (mounted && _currentSongId == originalId) {
-        _LyricsCache.setSubtitleResult(originalId, result);
+        final items = result.currentItems ?? [];
+        if (result.hasSubtitles) {
+          _LyricsCache.setSubtitleResult(originalId, result);
+        }
         setState(() {
           _subtitleResult = result;
-          _subtitles = result.currentItems ?? [];
+          _subtitles = items;
           _hasSubtitles = result.hasSubtitles;
+          _subtitleRequiresLogin = result.requiresLogin;
           _isLoadingSubtitles = false;
         });
+        if (PlatformUtils.isDesktop && items.isNotEmpty) {
+          DesktopLyricsService().syncExternalSubtitles(song.bvid, cid, items);
+        }
+        final playerProvider = Provider.of<PlayerProvider>(
+          context,
+          listen: false,
+        );
+        _calculateSubtitleIndex(playerProvider.player.position);
+        _activeSubtitleIndexNotifier.value = _currentSubtitleIndex;
+        _scrollToCurrentSubtitle(animate: false);
       }
     } catch (e) {
       Log.w(_tag, "Failed to load subtitles: $e");
@@ -642,13 +735,35 @@ class _LyricsPageState extends State<LyricsPage>
       await _subtitleApi.loadTrackContent(track);
     }
 
+    final switchedItems = track.cachedItems ?? [];
     setState(() {
       _subtitleResult!.selectedIndex = index;
-      _subtitles = track.cachedItems ?? [];
-      _hasSubtitles = _subtitles.isNotEmpty;
+      _subtitles = switchedItems;
+      _hasSubtitles = switchedItems.isNotEmpty;
       _currentSubtitleIndex = -1;
       _isLoadingSubtitles = false;
     });
+    final currentSong =
+        Provider.of<PlayerProvider>(context, listen: false).currentSong ??
+        widget.song;
+    if (PlatformUtils.isDesktop && currentSong != null) {
+      DesktopLyricsService().syncExternalSubtitles(
+        currentSong.bvid,
+        currentSong.cid,
+        switchedItems,
+      );
+    }
+    if (switchedItems.isNotEmpty) {
+      final pos = Provider.of<PlayerProvider>(
+        context,
+        listen: false,
+      ).player.position;
+      _calculateSubtitleIndex(pos);
+      _activeSubtitleIndexNotifier.value = _currentSubtitleIndex;
+      _scrollToCurrentSubtitle(animate: false);
+    } else {
+      _activeSubtitleIndexNotifier.value = -1;
+    }
   }
 
   void _showSubtitleSwitcher(BuildContext context) {
@@ -1084,6 +1199,12 @@ class _LyricsPageState extends State<LyricsPage>
       _wasViewVisible = isViewVisible;
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted) return;
+        if (visibilityChanged) {
+          _updateWakelock();
+          if (!isViewVisible) {
+            _danmakuController?.pause();
+          }
+        }
         if (songChanged) {
           _stopLiveDanmaku();
           _resetState();
@@ -1262,36 +1383,9 @@ class _LyricsPageState extends State<LyricsPage>
                           controller: _tabController,
                           children: [
                             _KeepAliveWrapper(
-                              child: StreamBuilder<Duration>(
-                                stream: playerProvider.player.positionStream,
-                                builder: (context, snapshot) {
-                                  final position =
-                                      snapshot.data ?? Duration.zero;
-                                  if (_hasSubtitles && !_isDragging) {
-                                    bool changed = _calculateSubtitleIndex(
-                                      position,
-                                    );
-                                    if (changed &&
-                                        _autoScroll &&
-                                        _currentSubtitleIndex != -1) {
-                                      WidgetsBinding.instance
-                                          .addPostFrameCallback((_) {
-                                            if (_itemScrollController
-                                                .isAttached) {
-                                              _itemScrollController.scrollTo(
-                                                index:
-                                                    _currentSubtitleIndex + 1,
-                                                duration: const Duration(
-                                                  milliseconds: 300,
-                                                ),
-                                                curve: Curves.easeInOut,
-                                                alignment: 0.4,
-                                              );
-                                            }
-                                          });
-                                    }
-                                  }
-
+                              child: ValueListenableBuilder<int>(
+                                valueListenable: _activeSubtitleIndexNotifier,
+                                builder: (context, _, _) {
                                   return _buildLyricsView(song, themeData);
                                 },
                               ),
@@ -1350,7 +1444,9 @@ class _LyricsPageState extends State<LyricsPage>
                                       durSnapshot.data ?? Duration.zero;
                                   return StreamBuilder<Duration>(
                                     stream:
-                                        playerProvider.player.positionStream,
+                                        playerProvider.coarsePositionStream,
+                                    initialData:
+                                        playerProvider.player.position,
                                     builder: (context, posSnapshot) {
                                       final position =
                                           posSnapshot.data ?? Duration.zero;
@@ -1451,51 +1547,71 @@ class _LyricsPageState extends State<LyricsPage>
         );
       }
       return Center(
-        child: Text(S.of(context).common_no_lyrics, style: baseTextStyle),
+        child: Text(
+          _subtitleRequiresLogin
+              ? '${S.of(context).common_no_lyrics}（${S.of(context).weight_video_detail_please_login_first}）'
+              : S.of(context).common_no_lyrics,
+          textAlign: TextAlign.center,
+          style: baseTextStyle,
+        ),
       );
     }
 
-    return ScrollablePositionedList.builder(
-      key: ValueKey(_subtitles),
-      itemCount: _subtitles.length + 2,
-      itemScrollController: _itemScrollController,
-      itemPositionsListener: _itemPositionsListener,
-      initialScrollIndex:
-          (_currentSubtitleIndex > -1 &&
-              _currentSubtitleIndex < _subtitles.length)
-          ? _currentSubtitleIndex + 1
-          : 0,
-      physics: const ClampingScrollPhysics(),
-      itemBuilder: (context, index) {
-        if (index == 0 || index == _subtitles.length + 1) {
-          return SizedBox(height: MediaQuery.of(context).size.height * 0.4);
+    return NotificationListener<UserScrollNotification>(
+      onNotification: (notification) {
+        if (notification.direction != ScrollDirection.idle) {
+          _autoScroll = false;
+          _resumeAutoScrollTimer?.cancel();
+          _resumeAutoScrollTimer = Timer(const Duration(seconds: 4), () {
+            if (!mounted) return;
+            _autoScroll = true;
+            _scrollToCurrentSubtitle(animate: true);
+          });
         }
-        final subtitleIndex = index - 1;
-        final subtitle = _subtitles[subtitleIndex];
-        final isActive = subtitleIndex == _currentSubtitleIndex;
-
-        return GestureDetector(
-          onTap: () {
-            Provider.of<PlayerProvider>(context, listen: false).player.seek(
-              Duration(milliseconds: (subtitle.from * 1000).toInt()),
-            );
-          },
-          child: Container(
-            padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 32),
-            alignment: Alignment.center,
-            child: AnimatedDefaultTextStyle(
-              duration: const Duration(milliseconds: 200),
-              style: TextStyle(
-                fontSize: isActive ? 24 : 18,
-                fontWeight: isActive ? FontWeight.bold : FontWeight.normal,
-                color: isActive ? highlightColor : normalColor,
-                height: 1.5,
-              ),
-              child: Text(subtitle.content, textAlign: TextAlign.center),
-            ),
-          ),
-        );
+        return false;
       },
+      child: ScrollablePositionedList.builder(
+        key: ValueKey(_subtitles),
+        itemCount: _subtitles.length + 2,
+        itemScrollController: _itemScrollController,
+        itemPositionsListener: _itemPositionsListener,
+        initialScrollIndex:
+            (_currentSubtitleIndex > -1 &&
+                _currentSubtitleIndex < _subtitles.length)
+            ? _currentSubtitleIndex + 1
+            : 0,
+        physics: const ClampingScrollPhysics(),
+        itemBuilder: (context, index) {
+          if (index == 0 || index == _subtitles.length + 1) {
+            return SizedBox(height: MediaQuery.of(context).size.height * 0.4);
+          }
+          final subtitleIndex = index - 1;
+          final subtitle = _subtitles[subtitleIndex];
+          final isActive = subtitleIndex == _currentSubtitleIndex;
+
+          return GestureDetector(
+            onTap: () {
+              Provider.of<PlayerProvider>(context, listen: false).player.seek(
+                Duration(milliseconds: (subtitle.from * 1000).toInt()),
+              );
+            },
+            child: Container(
+              padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 32),
+              alignment: Alignment.center,
+              child: AnimatedDefaultTextStyle(
+                duration: const Duration(milliseconds: 200),
+                style: TextStyle(
+                  fontSize: isActive ? 24 : 18,
+                  fontWeight: isActive ? FontWeight.bold : FontWeight.normal,
+                  color: isActive ? highlightColor : normalColor,
+                  height: 1.5,
+                ),
+                child: Text(subtitle.content, textAlign: TextAlign.center),
+              ),
+            ),
+          );
+        },
+      ),
     );
   }
 }

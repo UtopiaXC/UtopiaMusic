@@ -513,6 +513,7 @@ class VideoApi {
       viewCount: viewCount,
       danmakuCount: danmakuCount,
       isFollowed: isFollowed,
+      isCharging: Song.detectChargingFlag(item),
     );
   }
 

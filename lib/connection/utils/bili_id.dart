@@ -44,4 +44,17 @@ class BiliIdUtils {
     final variant = (8 + _random.nextInt(4)).toRadixString(16).toUpperCase();
     return '${hex(8)}-${hex(4)}-4${hex(3)}-$variant${hex(3)}-${hex(12)}infoc';
   }
+
+  /// Generates a locally valid `b_lsid` token matching Bilibili Web format:
+  /// `<8 uppercase hex chars>_<epoch millis in uppercase hex>`.
+  static String generateBLsid([int? epochMillis]) {
+    final buffer = StringBuffer();
+    for (int i = 0; i < 8; i++) {
+      buffer.write(_random.nextInt(16).toRadixString(16).toUpperCase());
+    }
+    final ts = (epochMillis ?? DateTime.now().millisecondsSinceEpoch)
+        .toRadixString(16)
+        .toUpperCase();
+    return '${buffer}_$ts';
+  }
 }

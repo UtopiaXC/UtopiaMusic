@@ -119,13 +119,9 @@ class _WebLoginPageState extends State<WebLoginPage> {
       _pollTimer?.cancel();
 
       final request = Request();
-      final cookieJar = await request.cookieJar;
-
-      await cookieJar.saveFromResponse(Uri.parse(Api.urlBase), allCookies);
-      await cookieJar.saveFromResponse(Uri.parse(Api.urlLoginBase), allCookies);
-      await cookieJar.saveFromResponse(Uri.parse(Api.urlSiteBase), allCookies);
-      await cookieJar.saveFromResponse(Uri.parse(Api.urlLiveBase), allCookies);
+      await request.syncCookiesToAllDomains(allCookies);
       await request.ensureBuvidCookies();
+      await request.refreshLoginState();
 
       Log.i(_tag, 'Cookies saved successfully');
 

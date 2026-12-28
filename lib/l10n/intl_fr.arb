@@ -620,5 +620,10 @@
   "sb_jump_to_segment": "Aller au segment",
   "sb_skip_segment": "Ignorer le segment",
   "pages_settings_appearance_liquid_glass_low_power": "Mode économie",
-  "pages_settings_appearance_liquid_glass_low_power_desc": "Réduire les effets de verre pour alléger le rendu"
+  "pages_settings_appearance_liquid_glass_low_power_desc": "Réduire les effets de verre pour alléger le rendu",
+  "pages_settings_appearance_liquid_glass_quality": "Qualité Liquid Glass",
+  "pages_settings_appearance_liquid_glass_quality_desc": "Ajuster la lisibilité, les effets optiques et l'autonomie",
+  "pages_settings_appearance_liquid_glass_quality_low": "Économie",
+  "pages_settings_appearance_liquid_glass_quality_balanced": "Équilibré (Défaut)",
+  "pages_settings_appearance_liquid_glass_quality_high": "Haute qualité"
 }

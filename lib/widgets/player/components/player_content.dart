@@ -1,3 +1,4 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:utopia_music/models/song.dart';
 import 'dart:math';
@@ -52,7 +53,7 @@ class PlayerContent extends StatelessWidget {
                 ],
                 image: song.coverUrl.isNotEmpty
                     ? DecorationImage(
-                        image: NetworkImage(optimizedCover),
+                        image: CachedNetworkImageProvider(optimizedCover),
                         fit: BoxFit.cover,
                         onError: (exception, stackTrace) {},
                       )

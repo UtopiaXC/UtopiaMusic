@@ -318,6 +318,9 @@ class VideoDetailApi {
       colorValue: 0xFF2196F3,
       bvid: item['bvid'] ?? '',
       cid: item['cid'] ?? 0,
+      isCharging:
+          Song.detectChargingFlag(item) ||
+          Song.detectChargingFlag(item['arc']),
     );
   }
 
@@ -340,6 +343,9 @@ class VideoDetailApi {
       colorValue: 0xFF2196F3,
       bvid: item['bvid'] ?? '',
       cid: item['cid'] ?? 0,
+      isCharging:
+          Song.detectChargingFlag(item) ||
+          Song.detectChargingFlag(item['arc']),
     );
   }
 }

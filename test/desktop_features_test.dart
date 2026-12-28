@@ -37,7 +37,7 @@ void main() {
       SubtitleItem(from: 5.5, to: 9.0, content: 'Second line'),
     ];
 
-    test('returns active and next subtitle lines when within range', () {
+    test('returns active and next subtitle lines and progress when within range', () {
       final res = DesktopLyricsMatcher.matchLines(
         items: items,
         position: const Duration(milliseconds: 3500),
@@ -45,15 +45,52 @@ void main() {
       );
       expect(res.primary, 'First line');
       expect(res.secondary, 'Second line');
+      expect(res.progress, closeTo(0.5, 0.01));
     });
 
-    test('returns upcoming cue shortly before subtitle start', () {
+    test('returns upcoming cue cleanly without music note prefix shortly before subtitle start', () {
       final res = DesktopLyricsMatcher.matchLines(
         items: items,
         position: const Duration(milliseconds: 1000),
         song: song,
       );
-      expect(res.primary, '♪ First line');
+      expect(res.primary, 'First line');
+      expect(res.primary.contains('♪'), isFalse);
+      expect(res.progress, 0.0);
+    });
+
+    test('keeps displaying active/next lines across normal inter-line pauses instead of flashing title', () {
+      final gappedItems = [
+        SubtitleItem(from: 1.0, to: 3.0, content: 'Line one'),
+        SubtitleItem(from: 7.0, to: 10.0, content: 'Line two'),
+      ];
+      final midGap = DesktopLyricsMatcher.matchLines(
+        items: gappedItems,
+        position: const Duration(milliseconds: 4000),
+        song: song,
+      );
+      expect(midGap.primary, 'Line one');
+      expect(midGap.secondary, 'Line two');
+      expect(midGap.progress, 1.0);
+
+      final nearNext = DesktopLyricsMatcher.matchLines(
+        items: gappedItems,
+        position: const Duration(milliseconds: 5200),
+        song: song,
+      );
+      expect(nearNext.primary, 'Line two');
+      expect(nearNext.progress, 0.0);
+    });
+
+    test('SubtitleItem.cleanLyricText strips Bilibili music note symbols and empty lines', () {
+      expect(SubtitleItem.cleanLyricText('♪ 你好世界 ♪'), '你好世界');
+      expect(SubtitleItem.cleanLyricText('♫♫  Chorus line  ♬'), 'Chorus line');
+      expect(SubtitleItem.cleanLyricText('🎵 歌を歌おう 🎶'), '歌を歌おう');
+      expect(SubtitleItem.cleanLyricText('♪ ♪'), '');
+      expect(
+        SubtitleItem.cleanLyricText('♪ Line A ♪\n♫\n  ♬ Line B ♩  '),
+        'Line A\nLine B',
+      );
     });
 
     test('falls back to song metadata when no subtitles exist or in live mode', () {
@@ -211,6 +248,18 @@ void main() {
         ),
         isNull,
       );
+    });
+  });
+
+  group('SubtitleResult login state', () {
+    test('defaults requiresLogin to false and exposes true when gated', () {
+      final normal = SubtitleResult(tracks: []);
+      expect(normal.requiresLogin, isFalse);
+      expect(normal.hasSubtitles, isFalse);
+
+      final gated = SubtitleResult(tracks: [], requiresLogin: true);
+      expect(gated.requiresLogin, isTrue);
+      expect(gated.hasSubtitles, isFalse);
     });
   });
 }

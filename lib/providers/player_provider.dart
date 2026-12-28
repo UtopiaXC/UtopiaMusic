@@ -51,6 +51,9 @@ class PlayerProvider extends ChangeNotifier {
   bool _saveProgress = true;
   bool _autoPlay = false;
   bool _autoSkipInvalid = true;
+  bool _skipChargingInvalid = true;
+  bool _skipRegionLockedInvalid = true;
+  bool _skipDeletedInvalid = true;
   bool _isTogglingPlayMode = false;
   int? _expectedIndexAfterToggle;
 
@@ -87,9 +90,33 @@ class PlayerProvider extends ChangeNotifier {
 
   bool get autoSkipInvalid => _autoSkipInvalid;
 
+  bool get skipChargingInvalid => _skipChargingInvalid;
+
+  bool get skipRegionLockedInvalid => _skipRegionLockedInvalid;
+
+  bool get skipDeletedInvalid => _skipDeletedInvalid;
+
+  bool shouldSkipInvalidCategory(PlaybackInvalidCategory? category) {
+    if (!_autoSkipInvalid) return false;
+    switch (category) {
+      case PlaybackInvalidCategory.charging:
+        return _skipChargingInvalid;
+      case PlaybackInvalidCategory.regionLocked:
+        return _skipRegionLockedInvalid;
+      case PlaybackInvalidCategory.deleted:
+        return _skipDeletedInvalid;
+      case PlaybackInvalidCategory.unknown:
+      case null:
+        return true;
+    }
+  }
+
   int get currentPlayingQuality => _currentPlayingQuality;
 
   AudioPlayer get player => _audioPlayerService.player;
+
+  Stream<Duration> get coarsePositionStream =>
+      _audioPlayerService.coarsePositionStream;
 
   bool get recommendationAutoPlay => _recommendationManager.isEnabled;
 
@@ -105,6 +132,10 @@ class PlayerProvider extends ChangeNotifier {
   static const String _saveProgressKey = 'save_progress';
   static const String _autoPlayKey = 'auto_play';
   static const String _autoSkipInvalidKey = 'auto_skip_invalid';
+  static const String _skipChargingInvalidKey = 'skip_charging_invalid';
+  static const String _skipRegionLockedInvalidKey =
+      'skip_region_locked_invalid';
+  static const String _skipDeletedInvalidKey = 'skip_deleted_invalid';
   static const String _lastPlayedIndexKey = 'last_played_index';
   static const String _lastPlayedBvidKey = 'last_played_bvid';
   static const String _lastPlayedCidKey = 'last_played_cid';
@@ -275,6 +306,10 @@ class PlayerProvider extends ChangeNotifier {
     _saveProgress = prefs.getBool(_saveProgressKey) ?? true;
     _autoPlay = prefs.getBool(_autoPlayKey) ?? false;
     _autoSkipInvalid = prefs.getBool(_autoSkipInvalidKey) ?? true;
+    _skipChargingInvalid = prefs.getBool(_skipChargingInvalidKey) ?? true;
+    _skipRegionLockedInvalid =
+        prefs.getBool(_skipRegionLockedInvalidKey) ?? true;
+    _skipDeletedInvalid = prefs.getBool(_skipDeletedInvalidKey) ?? true;
     await _recommendationManager.loadSettings();
     _audioPlayerService.setAutoSkipInvalid(_autoSkipInvalid);
     int quality = prefs.getInt(_defaultAudioQualityKey) ?? 30280;
@@ -350,7 +385,15 @@ class PlayerProvider extends ChangeNotifier {
       if (_disposed || generation != _validationGeneration) return;
       final res = await PlaybackValidatorService().validateSong(candidate);
       if (_disposed || generation != _validationGeneration) return;
-      if (res.isInvalid) {
+      if (res.isInvalid && shouldSkipInvalidCategory(res.category)) {
+        if (!res.shouldRemoveFromQueue) {
+          Log.i(
+            _tag,
+            'Lookahead validator detected non-deleted unplayable track '
+            '(${res.category}, ${res.reason}): ${candidate.title} (kept in queue)',
+          );
+          continue;
+        }
         final removeIdx = _playlist.indexWhere(
           (s) =>
               s.bvid == candidate.bvid &&
@@ -362,7 +405,7 @@ class PlayerProvider extends ChangeNotifier {
         if (removeIdx != -1) {
           Log.i(
             _tag,
-            'Lookahead validator removed unplayable upcoming track: '
+            'Lookahead validator removed deleted upcoming track: '
             '${candidate.title} (${res.reason})',
           );
           await removeSong(removeIdx);
@@ -701,7 +744,16 @@ class PlayerProvider extends ChangeNotifier {
     _exitLiveModeSession();
     final token = _playbackSessionToken;
     _onPlaybackStartCallback?.call();
-    _currentSong = _playlist[index];
+    final nextSong = _playlist[index];
+    final bool isNewSong =
+        _currentSong?.bvid != nextSong.bvid ||
+        _currentSong?.cid != nextSong.cid;
+    _currentSong = nextSong;
+    if (isNewSong) {
+      unawaited(_onSongChanged(nextSong));
+    } else {
+      notifyListeners();
+    }
     _historyManager.updateState(
       isPlaying: true,
       currentSong: _currentSong,
@@ -732,28 +784,44 @@ class PlayerProvider extends ChangeNotifier {
     final String bvid = error['bvid'] ?? '';
     final int cid = error['cid'] ?? 0;
 
-    int index = _playlist.indexWhere(
+    final int index = _playlist.indexWhere(
       (s) => s.bvid == bvid && (cid == 0 || s.cid == 0 || s.cid == cid),
     );
+    if (index == -1) return;
 
-    if (index != -1) {
-      final context = navigatorKey.currentContext;
-      if (context != null && context.mounted) {
-        try {
-          final messenger = ScaffoldMessenger.maybeOf(context);
-          messenger?.removeCurrentSnackBar();
-          messenger?.showSnackBar(
-            const SnackBar(
-              content: Text('发现无效资源，可能是网络问题、版权视频或充电视频，已自动跳过并清理。'),
-              duration: Duration(seconds: 3),
-              behavior: SnackBarBehavior.floating,
-            ),
-          );
-        } catch (e) {
-          Log.w(_tag, "Could not show playback error snackbar: $e");
-        }
+    final Song targetSong = _playlist[index];
+    final validation = await PlaybackValidatorService().validateSong(
+      targetSong,
+    );
+    final bool shouldSkip = shouldSkipInvalidCategory(validation.category);
+    final bool removeFromQueue =
+        shouldSkip && validation.shouldRemoveFromQueue;
+
+    final context = navigatorKey.currentContext;
+    if (context != null && context.mounted) {
+      try {
+        final messenger = ScaffoldMessenger.maybeOf(context);
+        messenger?.removeCurrentSnackBar();
+        final String message = shouldSkip
+            ? validation.describeForUser(targetSong.title)
+            : '「${targetSong.title}」当前无法播放（已按你的设置保留）';
+        messenger?.showSnackBar(
+          SnackBar(
+            content: Text(message),
+            duration: const Duration(seconds: 3),
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      } catch (e) {
+        Log.w(_tag, "Could not show playback error snackbar: $e");
       }
+    }
+
+    if (!shouldSkip) return;
+    if (removeFromQueue) {
       await removeSong(index);
+    } else if (hasNext) {
+      await playNext();
     }
   }
 
@@ -939,6 +1007,27 @@ class PlayerProvider extends ChangeNotifier {
     notifyListeners();
   }
 
+  Future<void> setSkipChargingInvalid(bool value) async {
+    _skipChargingInvalid = value;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_skipChargingInvalidKey, value);
+    notifyListeners();
+  }
+
+  Future<void> setSkipRegionLockedInvalid(bool value) async {
+    _skipRegionLockedInvalid = value;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_skipRegionLockedInvalidKey, value);
+    notifyListeners();
+  }
+
+  Future<void> setSkipDeletedInvalid(bool value) async {
+    _skipDeletedInvalid = value;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_skipDeletedInvalidKey, value);
+    notifyListeners();
+  }
+
   void setStopTimer(Duration duration, {bool stopAfterCurrent = false}) {
     Log.v(
       _tag,
@@ -1090,11 +1179,17 @@ class PlayerProvider extends ChangeNotifier {
     _saveProgress = true;
     _autoPlay = false;
     _autoSkipInvalid = true;
+    _skipChargingInvalid = true;
+    _skipRegionLockedInvalid = true;
+    _skipDeletedInvalid = true;
     final prefs = await SharedPreferences.getInstance();
     await prefs.setInt(_playModeKey, _playMode.index);
     await prefs.setBool(_saveProgressKey, _saveProgress);
     await prefs.setBool(_autoPlayKey, _autoPlay);
     await prefs.setBool(_autoSkipInvalidKey, _autoSkipInvalid);
+    await prefs.setBool(_skipChargingInvalidKey, _skipChargingInvalid);
+    await prefs.setBool(_skipRegionLockedInvalidKey, _skipRegionLockedInvalid);
+    await prefs.setBool(_skipDeletedInvalidKey, _skipDeletedInvalid);
     await _recommendationManager.resetToDefault();
     _audioPlayerService.setAutoSkipInvalid(_autoSkipInvalid);
     _audioPlayerService.setPreferredQuality(30280);

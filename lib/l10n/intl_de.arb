@@ -620,5 +620,10 @@
   "sb_jump_to_segment": "Zum Segment springen",
   "sb_skip_segment": "Segment überspringen",
   "pages_settings_appearance_liquid_glass_low_power": "Energiesparmodus",
-  "pages_settings_appearance_liquid_glass_low_power_desc": "Glaseffekte reduzieren, um die Renderlast zu senken"
+  "pages_settings_appearance_liquid_glass_low_power_desc": "Glaseffekte reduzieren, um die Renderlast zu senken",
+  "pages_settings_appearance_liquid_glass_quality": "Liquid-Glass-Qualität",
+  "pages_settings_appearance_liquid_glass_quality_desc": "Lesbarkeit, Brechungseffekte und Akkuverbrauch anpassen",
+  "pages_settings_appearance_liquid_glass_quality_low": "Energiesparen",
+  "pages_settings_appearance_liquid_glass_quality_balanced": "Ausgewogen (Standard)",
+  "pages_settings_appearance_liquid_glass_quality_high": "Hohe Qualität"
 }

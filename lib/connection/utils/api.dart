@@ -60,6 +60,9 @@ class Api {
   static const String urlTvLoginQRCodeAuthCode =
       '/x/passport-tv-login/qrcode/auth_code';
   static const String urlTvLoginQRCodePoll = '/x/passport-tv-login/qrcode/poll';
+  static const String urlOauthInfo = '/x/passport-login/oauth2/info';
+  static const String urlRefreshToken = '/x/passport-login/oauth2/refresh_token';
+  static const String urlConfirmRefresh = '/x/passport-login/confirm/refresh';
   static const String tvAppKey = '4409e2ce8ffd12b8';
   static const String tvAppSecret = '59b43e04ad6965f34319062b478f83dd';
   static const String androidAppKey = 'dfca71928277209b';

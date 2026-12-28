@@ -9,13 +9,41 @@ const String _tag = "PLAYBACK_VALIDATOR";
 
 enum PlaybackValidationStatus { valid, invalid, unknown }
 
+enum PlaybackInvalidCategory { charging, regionLocked, deleted, unknown }
+
 class PlaybackValidationResult {
   final PlaybackValidationStatus status;
+  final PlaybackInvalidCategory? category;
   final String? reason;
 
-  const PlaybackValidationResult(this.status, {this.reason});
+  const PlaybackValidationResult(
+    this.status, {
+    this.category,
+    this.reason,
+  });
 
   bool get isInvalid => status == PlaybackValidationStatus.invalid;
+
+  /// Only permanently deleted/unavailable resources should be removed from the
+  /// queue; charging and region-locked tracks are account/network-dependent so
+  /// we skip them without deleting them.
+  bool get shouldRemoveFromQueue =>
+      isInvalid && category == PlaybackInvalidCategory.deleted;
+
+  String describeForUser(String title) {
+    final label = title.isNotEmpty ? '「$title」' : '当前曲目';
+    switch (category) {
+      case PlaybackInvalidCategory.charging:
+        return '$label为充电专属视频，未解锁已自动跳过';
+      case PlaybackInvalidCategory.regionLocked:
+        return '$label受地区限制，当前地区无法播放，已自动跳过';
+      case PlaybackInvalidCategory.deleted:
+        return '$label已删除或失效，已自动跳过并清理';
+      case PlaybackInvalidCategory.unknown:
+      case null:
+        return '$label无法播放，已自动跳过';
+    }
+  }
 }
 
 class _CacheEntry {
@@ -53,11 +81,49 @@ class PlaybackValidatorService {
   static const Set<int> _terminalPlayUrlCodes = {
     -404,
     -403,
+    -688,
+    -689,
     -10403,
     62002,
     62004,
     87007,
+    87008,
   };
+
+  /// Classifies a Bilibili API error code/message into one of the three
+  /// user-facing invalid-resource categories (charging, region-locked, deleted).
+  static PlaybackInvalidCategory classifyError(int code, String? message) {
+    final msg = (message ?? '').toLowerCase();
+    if (code == 87007 ||
+        code == 87008 ||
+        msg.contains('充电') ||
+        msg.contains('upower') ||
+        msg.contains('付费')) {
+      return PlaybackInvalidCategory.charging;
+    }
+    if (code == -688 ||
+        code == -10403 ||
+        msg.contains('地区') ||
+        msg.contains('区域') ||
+        msg.contains('仅限') ||
+        msg.contains('region') ||
+        msg.contains('area') ||
+        msg.contains('geo')) {
+      return PlaybackInvalidCategory.regionLocked;
+    }
+    if (code == -404 ||
+        code == -689 ||
+        code == 62002 ||
+        code == 62004 ||
+        code == 62012 ||
+        msg.contains('删除') ||
+        msg.contains('失效') ||
+        msg.contains('版权') ||
+        msg.contains('不见了')) {
+      return PlaybackInvalidCategory.deleted;
+    }
+    return PlaybackInvalidCategory.unknown;
+  }
 
   final Map<String, _CacheEntry> _cache = {};
   final Map<String, Future<PlaybackValidationResult>> _inFlight = {};
@@ -156,10 +222,12 @@ class PlaybackValidatorService {
     }
 
     final int viewCode = viewResp['code'] is int ? viewResp['code'] as int : 0;
+    final String viewMsg = viewResp['message']?.toString() ?? '';
     if (viewCode != 0) {
       if (_terminalDetailCodes.contains(viewCode)) {
         return PlaybackValidationResult(
           PlaybackValidationStatus.invalid,
+          category: classifyError(viewCode, viewMsg),
           reason: 'view_code_$viewCode',
         );
       }
@@ -175,6 +243,7 @@ class PlaybackValidatorService {
     if (state < 0) {
       return PlaybackValidationResult(
         PlaybackValidationStatus.invalid,
+        category: PlaybackInvalidCategory.deleted,
         reason: 'video_state_$state',
       );
     }
@@ -229,10 +298,12 @@ class PlaybackValidatorService {
     }
 
     final int playCode = playResp['code'] is int ? playResp['code'] as int : 0;
+    final String playMsg = playResp['message']?.toString() ?? '';
     if (playCode != 0) {
       if (_terminalPlayUrlCodes.contains(playCode)) {
         return PlaybackValidationResult(
           PlaybackValidationStatus.invalid,
+          category: classifyError(playCode, playMsg),
           reason: 'playurl_code_$playCode',
         );
       }
@@ -249,6 +320,7 @@ class PlaybackValidatorService {
     if (isPreview && (isCharging || isUgcPay || isArcPay || isCourseRedirect)) {
       return const PlaybackValidationResult(
         PlaybackValidationStatus.invalid,
+        category: PlaybackInvalidCategory.charging,
         reason: 'preview_only_paid_or_charging',
       );
     }
@@ -258,8 +330,11 @@ class PlaybackValidatorService {
         dash['audio'] is List &&
         (dash['audio'] as List).isNotEmpty;
     if (!hasAudio && needsStreamVerification) {
-      return const PlaybackValidationResult(
+      return PlaybackValidationResult(
         PlaybackValidationStatus.invalid,
+        category: isCharging || isUgcPay || isArcPay || isCourseRedirect
+            ? PlaybackInvalidCategory.charging
+            : PlaybackInvalidCategory.deleted,
         reason: 'no_playable_audio_stream',
       );
     }

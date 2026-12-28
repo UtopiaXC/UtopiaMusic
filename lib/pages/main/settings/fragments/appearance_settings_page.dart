@@ -10,6 +10,7 @@ import 'package:utopia_music/providers/library_provider.dart';
 import 'package:utopia_music/providers/discover_provider.dart';
 import 'package:utopia_music/pages/main/library/widgets/playlist_category_widget.dart';
 import 'package:utopia_music/pages/main/settings/widgets/settings_widgets.dart';
+import 'package:utopia_music/theme/app_theme.dart';
 import 'package:utopia_music/theme/fluent_theme.dart';
 import 'package:utopia_music/widgets/common/liquid_glass_container.dart';
 import 'package:utopia_music/widgets/common/liquid_glass_controls.dart';
@@ -107,19 +108,53 @@ class AppearanceSettingsPage extends StatelessWidget {
                 onChanged: settingsProvider.setEnableLiquidGlass,
               ),
               if (settingsProvider.enableLiquidGlass)
-                LiquidGlassSwitchListTile(
+                ListTile(
                   title: Text(
                     S
                         .of(context)
-                        .pages_settings_appearance_liquid_glass_low_power,
+                        .pages_settings_appearance_liquid_glass_quality,
                   ),
                   subtitle: Text(
                     S
                         .of(context)
-                        .pages_settings_appearance_liquid_glass_low_power_desc,
+                        .pages_settings_appearance_liquid_glass_quality_desc,
                   ),
-                  value: settingsProvider.enableLiquidGlassLowPower,
-                  onChanged: settingsProvider.setEnableLiquidGlassLowPower,
+                  trailing: LiquidGlassDropdown<LiquidGlassQuality>(
+                    value: settingsProvider.liquidGlassQuality,
+                    underline: const SizedBox(),
+                    alignment: Alignment.centerRight,
+                    items: [
+                      DropdownMenuItem(
+                        value: LiquidGlassQuality.lowPower,
+                        child: Text(
+                          S
+                              .of(context)
+                              .pages_settings_appearance_liquid_glass_quality_low,
+                        ),
+                      ),
+                      DropdownMenuItem(
+                        value: LiquidGlassQuality.balanced,
+                        child: Text(
+                          S
+                              .of(context)
+                              .pages_settings_appearance_liquid_glass_quality_balanced,
+                        ),
+                      ),
+                      DropdownMenuItem(
+                        value: LiquidGlassQuality.high,
+                        child: Text(
+                          S
+                              .of(context)
+                              .pages_settings_appearance_liquid_glass_quality_high,
+                        ),
+                      ),
+                    ],
+                    onChanged: (value) {
+                      if (value != null) {
+                        settingsProvider.setLiquidGlassQuality(value);
+                      }
+                    },
+                  ),
                 ),
             ],
           ),

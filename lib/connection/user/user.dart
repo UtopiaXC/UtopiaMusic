@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:utopia_music/connection/utils/api.dart';
 import 'package:utopia_music/connection/utils/bili_id.dart';
 import 'package:utopia_music/connection/utils/request.dart';
+import 'package:utopia_music/models/song.dart';
 import 'package:utopia_music/utils/log.dart';
 import 'package:dio/dio.dart';
 
@@ -9,6 +10,12 @@ const String _tag = "USER_API";
 
 class UserApi {
   final Map<String, String> _spaceAidCursors = {};
+  static DateTime? _webSpaceVideosBlockedUntil;
+  static const Duration _webSpaceVideosCooldown = Duration(minutes: 10);
+
+  static void resetWebSpaceCooldown() {
+    _webSpaceVideosBlockedUntil = null;
+  }
 
   Options _spaceOptions(int mid) => Options(
         headers: {
@@ -67,31 +74,52 @@ class UserApi {
   }
 
   Future<List<dynamic>> getUserVideos(int mid, int page, String order) async {
-    try {
-      final data = await Request().get(
-        Api.urlUserVideo,
-        baseUrl: Api.urlBase,
-        params: {
-          'mid': mid,
-          'pn': page,
-          'ps': 20,
-          'order': order,
-          'web_location': 1550101,
-          'dm_img_list': '[]',
-          'dm_img_str': 'V2ViR0wgMS4wIChPcGVuR0wgRVMgMi4wIENocm9taXVtKQ',
-          'dm_cover_img_str':
-              'QU5HTEUgKEdvb2dsZSwgVnVsa2FuIDEuMy4wIChTd2lmdFNoYWRlciBEZXZpY2UgKFN1Ynplcm8pIChHb29nbGUgSW5jLikpLCBvciBzaW1pbGFyKQ',
-          'dm_img_inter': '{"ds":[],"wh":[0,0,0],"of":[0,0,0]}',
-        },
-        useWbi: true,
-        options: _spaceOptions(mid),
-      );
+    final blockedUntil = _webSpaceVideosBlockedUntil;
+    final bool skipWeb =
+        blockedUntil != null && DateTime.now().isBefore(blockedUntil);
+    if (!skipWeb) {
+      try {
+        final data = await Request().get(
+          Api.urlUserVideo,
+          baseUrl: Api.urlBase,
+          params: {
+            'mid': mid,
+            'pn': page,
+            'ps': 20,
+            'order': order,
+            'web_location': 1550101,
+            'dm_img_list': '[]',
+            'dm_img_str': 'V2ViR0wgMS4wIChPcGVuR0wgRVMgMi4wIENocm9taXVtKQ',
+            'dm_cover_img_str':
+                'QU5HTEUgKEdvb2dsZSwgVnVsa2FuIDEuMy4wIChTd2lmdFNoYWRlciBEZXZpY2UgKFN1Ynplcm8pIChHb29nbGUgSW5jLikpLCBvciBzaW1pbGFyKQ',
+            'dm_img_inter': '{"ds":[],"wh":[0,0,0],"of":[0,0,0]}',
+          },
+          useWbi: true,
+          options: _spaceOptions(mid),
+          suppressErrorDialog: true,
+        );
 
-      if (data != null && data is Map && data['code'] == 0) {
-        return data['data']['list']['vlist'] ?? [];
+        if (data is Map && data['code'] == 0) {
+          return data['data']['list']['vlist'] ?? [];
+        }
+        final bool isRiskBlocked =
+            (data is String && data.contains('<!DOCTYPE html>')) ||
+            (data is Map &&
+                (data['code'] == -412 ||
+                    data['code'] == -352 ||
+                    data['code'] == -403));
+        if (isRiskBlocked) {
+          _webSpaceVideosBlockedUntil = DateTime.now().add(
+            _webSpaceVideosCooldown,
+          );
+          Log.w(
+            _tag,
+            'Web arc/search hit risk control; switching to App space archive API for 10m',
+          );
+        }
+      } catch (e) {
+        Log.w(_tag, 'Error fetching user videos (web): $e');
       }
-    } catch (e) {
-      Log.w(_tag, 'Error fetching user videos (web): $e');
     }
 
     return _getUserVideosApp(mid, page, order);
@@ -181,6 +209,7 @@ class UserApi {
         'video_review': stat?['danmaku'] ?? item['danmaku'] ?? 0,
         'duration': duration,
         'cid': item['first_cid'] ?? 0,
+        'is_charging_arc': Song.detectChargingFlag(item),
       });
     }
     return mapped;

@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math';
 import 'package:crypto/crypto.dart';
 import 'package:cookie_jar/cookie_jar.dart';
 import 'package:dio/dio.dart';
@@ -38,6 +39,11 @@ class Request {
   static bool _isShowingErrorDialog = false;
 
   bool _isUserLoggedIn = false;
+  bool _buvidActivated = false;
+  Future<bool> Function()? onTokenExpiredRefresh;
+  Future<bool>? _tokenRefreshFuture;
+
+  bool get isUserLoggedIn => _isUserLoggedIn;
 
   factory Request() => _instance;
 
@@ -117,6 +123,11 @@ class Request {
             if (statusCode >= 200 && statusCode < 400) {
               return false;
             }
+            if (statusCode == 412 &&
+                response.data is String &&
+                (response.data as String).contains('<!DOCTYPE html>')) {
+              return false;
+            }
             return true;
           },
         ),
@@ -152,6 +163,25 @@ class Request {
 
   bool _hasCookie(List<Cookie> cookies, String name) {
     return cookies.any((c) => c.name == name && c.value.isNotEmpty);
+  }
+
+  bool hasAuthCookies(List<Cookie> cookies) {
+    return _hasCookie(cookies, 'DedeUserID') && _hasCookie(cookies, 'SESSDATA');
+  }
+
+  Future<bool> refreshLoginState() async {
+    await _initWait;
+    try {
+      final cookies = await _cookieJar.loadForRequest(Uri.parse(Api.urlBase));
+      _isUserLoggedIn = hasAuthCookies(cookies);
+      return _isUserLoggedIn;
+    } catch (_) {
+      return _isUserLoggedIn;
+    }
+  }
+
+  void setLoggedInState(bool loggedIn) {
+    _isUserLoggedIn = loggedIn;
   }
 
   Future<void> syncCookiesToAllDomains(List<Cookie> cookies) async {
@@ -228,12 +258,16 @@ class Request {
             : BiliIdUtils.generateBuvid3();
       }
       final bNut = (DateTime.now().millisecondsSinceEpoch ~/ 1000).toString();
+      final hasBLsid = _hasCookie(baseCookies, 'b_lsid');
       final newCookies = <Cookie>[
         _buildBiliCookie('buvid3', b3),
         if (b4.isNotEmpty) _buildBiliCookie('buvid4', b4),
         _buildBiliCookie('b_nut', bNut),
+        if (!hasBLsid || forceRefresh)
+          _buildBiliCookie('b_lsid', BiliIdUtils.generateBLsid()),
       ];
       await _syncCookiesToAllDomainsInternal(newCookies);
+      unawaited(_activateBuvidOnce());
     } catch (e) {
       Log.w(_tag, "Failed to ensure buvid cookies: $e");
     } finally {
@@ -244,6 +278,48 @@ class Request {
     }
   }
 
+  /// Sends Bilibili's lightweight `ExClimbWuzhi` device activation ping once per
+  /// session (matching PiliPlus `buvidActive`) to reduce `-352` / `412` hits.
+  Future<void> _activateBuvidOnce() async {
+    if (_buvidActivated) return;
+    _buvidActivated = true;
+    try {
+      final random = Random.secure();
+      final randPngEnd = base64.encode([
+        ...List<int>.generate(32, (_) => random.nextInt(256)),
+        0,
+        0,
+        0,
+        0,
+        73,
+        69,
+        78,
+        68,
+        ...List<int>.generate(4, (_) => random.nextInt(256)),
+      ]);
+      final platformLabel = Platform.isWindows
+          ? 'Windows'
+          : (Platform.isMacOS
+                ? 'MacIntel'
+                : (Platform.isAndroid ? 'Android' : 'Linux'));
+      final payload = jsonEncode({
+        '3064': 1,
+        '39c8': '333.1387.fp.risk',
+        '3c43': {
+          'adca': platformLabel,
+          'bfe9': randPngEnd.substring(randPngEnd.length - 50),
+        },
+      });
+      await _dio.post(
+        _buildUrl(Api.urlBase, Api.urlExClimbWuzhi),
+        data: {'payload': payload},
+        options: Options(contentType: Headers.jsonContentType),
+      );
+    } catch (_) {
+      // Never fail startup or offline requests on fingerprint activation.
+    }
+  }
+
   Future<void> _checkCookies() async {
     try {
       final uri = Uri.parse(Api.urlBase);
@@ -251,16 +327,18 @@ class Request {
       if (cookies.isEmpty) {
         await _fetchGuestCookiesInternal();
       } else {
-        _isUserLoggedIn = _hasCookie(cookies, 'DedeUserID');
+        _isUserLoggedIn = hasAuthCookies(cookies);
         final liveCookies = await _cookieJar.loadForRequest(
           Uri.parse(Api.urlLiveBase),
         );
-        final hasLiveAuth = _hasCookie(liveCookies, 'DedeUserID');
+        final hasLiveAuth = hasAuthCookies(liveCookies);
         if (_isUserLoggedIn && !hasLiveAuth) {
           await _syncCookiesToAllDomainsInternal(cookies);
         }
         if (!_hasCookie(cookies, 'buvid3') || !_hasCookie(cookies, 'b_nut')) {
           await _fetchGuestCookiesInternal();
+        } else {
+          unawaited(_activateBuvidOnce());
         }
       }
     } catch (e) {
@@ -283,7 +361,7 @@ class Request {
       } catch (_) {}
       await _ensureBuvidCookiesInternal(forceRefresh: true);
       final cookies = await _cookieJar.loadForRequest(Uri.parse(Api.urlBase));
-      _isUserLoggedIn = _hasCookie(cookies, 'DedeUserID');
+      _isUserLoggedIn = hasAuthCookies(cookies);
     } catch (e) {
       Log.w(_tag, "Failed to fetch guest cookies: $e");
     }
@@ -291,7 +369,12 @@ class Request {
 
   Map<String, dynamic> signParams(Map<String, dynamic> params) {
     final sortedKeys = params.keys.toList()..sort();
-    final query = sortedKeys.map((k) => '$k=${params[k]}').join('&');
+    final query = sortedKeys
+        .map(
+          (k) =>
+              '${Uri.encodeQueryComponent(k)}=${Uri.encodeQueryComponent('${params[k]}')}',
+        )
+        .join('&');
     final stringToSign = query + Api.tvAppSecret;
     final sign = md5.convert(utf8.encode(stringToSign)).toString();
 
@@ -323,24 +406,32 @@ class Request {
 
   Future<void> setManualCookies(String cookieString) async {
     await _initWait;
-    List<Cookie> cookies = [];
-    final splitCookies = cookieString.split(';');
-    for (var c in splitCookies) {
+    var normalized = cookieString.trim();
+    if (normalized.toLowerCase().startsWith('cookie:')) {
+      normalized = normalized.substring(7).trim();
+    }
+    final List<Cookie> cookies = [];
+    final splitCookies = normalized.split(';');
+    for (final c in splitCookies) {
       final trimmed = c.trim();
       if (trimmed.isEmpty) continue;
       final parts = trimmed.split('=');
       if (parts.length >= 2) {
         final name = parts[0].trim();
         final value = parts.sublist(1).join('=').trim();
+        if (name.isEmpty) continue;
         cookies.add(_buildBiliCookie(name, value));
       }
     }
 
     if (cookies.isNotEmpty) {
       await _syncCookiesToAllDomainsInternal(cookies);
-      _isUserLoggedIn = true;
+      _isUserLoggedIn = hasAuthCookies(cookies);
       await _ensureBuvidCookiesInternal(forceRefresh: true);
-      Log.i(_tag, "Manual cookies set (${cookies.length} items)");
+      Log.i(
+        _tag,
+        "Manual cookies set (${cookies.length} items, auth=$_isUserLoggedIn)",
+      );
     }
   }
 
@@ -488,9 +579,9 @@ class Request {
       suppressErrorDialog: suppressErrorDialog,
       onRiskControlRefresh: useAppSign || path == Api.urlFingerSpi
           ? null
-          : () async {
+          : ({bool invalidateWbi = true}) async {
               await ensureBuvidCookies(forceRefresh: true);
-              if (useWbi) {
+              if (useWbi && invalidateWbi) {
                 await WbiUtil.invalidateKeys();
               }
             },
@@ -506,7 +597,7 @@ class Request {
     Future<dynamic> Function() requestFunc, {
     int retryCount = 0,
     bool riskControlRefreshed = false,
-    Future<void> Function()? onRiskControlRefresh,
+    Future<void> Function({bool invalidateWbi})? onRiskControlRefresh,
     required bool suppressErrorDialog,
   }) async {
     try {
@@ -514,14 +605,21 @@ class Request {
 
       final int? statusCode = result is Response ? result.statusCode : null;
       final dynamic data = result is Response ? result.data : result;
+      final bool isHtmlWaf =
+          data is String && data.trimLeft().startsWith('<!DOCTYPE html>');
 
       if (!riskControlRefreshed &&
           onRiskControlRefresh != null &&
           _isRiskControlResponse(statusCode, data)) {
+        final bool shouldInvalidateWbi = !(statusCode == 412 && isHtmlWaf);
         if (kDebugMode) {
-          Log.d(_tag, "Risk control triggered ($statusCode), refreshing session...");
+          Log.d(
+            _tag,
+            "Risk control triggered ($statusCode), refreshing session"
+            "${shouldInvalidateWbi ? ' + WBI' : ''}...",
+          );
         }
-        await onRiskControlRefresh();
+        await onRiskControlRefresh(invalidateWbi: shouldInvalidateWbi);
         await Future.delayed(const Duration(milliseconds: 350));
         return await _requestWithRetry(
           requestFunc,
@@ -532,31 +630,45 @@ class Request {
         );
       }
 
-      if (data is String &&
-          data.toString().trim().startsWith('<!DOCTYPE html>')) {
-        if (retryCount < _maxRetries) {
-          await Future.delayed(Duration(milliseconds: 500 * (retryCount + 1)));
-          return await _requestWithRetry(
-            requestFunc,
-            retryCount: retryCount + 1,
-            riskControlRefreshed: riskControlRefreshed,
-            onRiskControlRefresh: onRiskControlRefresh,
-            suppressErrorDialog: suppressErrorDialog,
+      if (isHtmlWaf) {
+        final reqPath = result is Response ? result.requestOptions.path : '';
+        if (statusCode == 412 || riskControlRefreshed || retryCount >= _maxRetries) {
+          Log.w(
+            _tag,
+            "API returned HTTP ${statusCode ?? '?'} HTML WAF page for $reqPath. Stopping retries.",
           );
-        } else {
-          if (kDebugMode) {
-            Log.w(
-              _tag,
-              "API returned HTML content (WAF or Error Page). Suppressed dialog.",
-            );
-          }
           return result;
         }
+        await Future.delayed(Duration(milliseconds: 500 * (retryCount + 1)));
+        return await _requestWithRetry(
+          requestFunc,
+          retryCount: retryCount + 1,
+          riskControlRefreshed: riskControlRefreshed,
+          onRiskControlRefresh: onRiskControlRefresh,
+          suppressErrorDialog: suppressErrorDialog,
+        );
       }
 
       if (data is Map) {
         final int code = data['code'] ?? 0;
         final String message = data['message']?.toString() ?? '';
+
+        if (_isUserLoggedIn &&
+            !riskControlRefreshed &&
+            onTokenExpiredRefresh != null &&
+            (code == ErrorCode.notLoggedIn ||
+                code == ErrorCode.tokenExpired)) {
+          final refreshed = await _runSingleFlightTokenRefresh();
+          if (refreshed) {
+            return await _requestWithRetry(
+              requestFunc,
+              retryCount: retryCount,
+              riskControlRefreshed: true,
+              onRiskControlRefresh: onRiskControlRefresh,
+              suppressErrorDialog: suppressErrorDialog,
+            );
+          }
+        }
 
         if (_isUserLoggedIn &&
             [
@@ -567,6 +679,11 @@ class Request {
               ErrorCode.unauthorized,
               ErrorCode.ipRiskControl,
             ].contains(code)) {
+          if (suppressErrorDialog &&
+              (code == ErrorCode.notLoggedIn ||
+                  code == ErrorCode.tokenExpired)) {
+            return result;
+          }
           if (retryCount < _maxRetries) {
             await Future.delayed(
               Duration(milliseconds: 500 * (retryCount + 1)),
@@ -736,6 +853,24 @@ class Request {
       });
     } else {
       _isShowingErrorDialog = false;
+    }
+  }
+
+  Future<bool> _runSingleFlightTokenRefresh() async {
+    final hook = onTokenExpiredRefresh;
+    if (hook == null) return false;
+    final inFlight = _tokenRefreshFuture;
+    if (inFlight != null) {
+      return await inFlight;
+    }
+    final future = hook();
+    _tokenRefreshFuture = future;
+    try {
+      return await future;
+    } catch (_) {
+      return false;
+    } finally {
+      _tokenRefreshFuture = null;
     }
   }
 

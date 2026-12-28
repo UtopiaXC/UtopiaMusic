@@ -619,5 +619,10 @@
   "sb_jump_to_segment": "跳至此片段",
   "sb_skip_segment": "跳过此片段",
   "pages_settings_appearance_liquid_glass_low_power": "低消耗模式",
-  "pages_settings_appearance_liquid_glass_low_power_desc": "降低玻璃效果减少渲染压力"
+  "pages_settings_appearance_liquid_glass_low_power_desc": "降低玻璃效果减少渲染压力",
+  "pages_settings_appearance_liquid_glass_quality": "液态玻璃效果档位",
+  "pages_settings_appearance_liquid_glass_quality_desc": "调整玻璃毛玻璃衬底、折射强度与功耗表现",
+  "pages_settings_appearance_liquid_glass_quality_low": "省电",
+  "pages_settings_appearance_liquid_glass_quality_balanced": "均衡（默认）",
+  "pages_settings_appearance_liquid_glass_quality_high": "高画质"
 }

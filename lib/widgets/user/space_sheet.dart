@@ -293,7 +293,8 @@ class _SpaceSheetState extends State<SpaceSheet>
       lyrics: '',
       colorValue: 0xFF2196F3,
       bvid: item['bvid'] ?? '',
-      cid: 0,
+      cid: item['cid'] is int ? item['cid'] as int : 0,
+      isCharging: Song.detectChargingFlag(item),
     );
   }
 

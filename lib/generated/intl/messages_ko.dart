@@ -637,6 +637,16 @@ class MessageLookup extends MessageLookupByLibrary {
         MessageLookupByLibrary.simpleMessage("저전력 모드"),
     "pages_settings_appearance_liquid_glass_low_power_desc":
         MessageLookupByLibrary.simpleMessage("유리 효과를 줄여 렌더링 부하를 낮춥니다"),
+    "pages_settings_appearance_liquid_glass_quality":
+        MessageLookupByLibrary.simpleMessage("리퀴드 글래스 품질"),
+    "pages_settings_appearance_liquid_glass_quality_balanced":
+        MessageLookupByLibrary.simpleMessage("균형 (기본)"),
+    "pages_settings_appearance_liquid_glass_quality_desc":
+        MessageLookupByLibrary.simpleMessage("유리 가독성, 굴절 효과 및 배터리 소모를 조절합니다"),
+    "pages_settings_appearance_liquid_glass_quality_high":
+        MessageLookupByLibrary.simpleMessage("고화질"),
+    "pages_settings_appearance_liquid_glass_quality_low":
+        MessageLookupByLibrary.simpleMessage("절전"),
     "pages_settings_appearance_monet_active":
         MessageLookupByLibrary.simpleMessage("시스템 배경화면 팔레트 사용 중"),
     "pages_settings_appearance_monet_color":

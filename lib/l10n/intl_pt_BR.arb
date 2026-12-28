@@ -620,5 +620,10 @@
   "sb_jump_to_segment": "Ir para segmento",
   "sb_skip_segment": "Pular segmento",
   "pages_settings_appearance_liquid_glass_low_power": "Modo de baixo consumo",
-  "pages_settings_appearance_liquid_glass_low_power_desc": "Reduz efeitos de vidro para aliviar a renderização"
+  "pages_settings_appearance_liquid_glass_low_power_desc": "Reduz efeitos de vidro para aliviar a renderização",
+  "pages_settings_appearance_liquid_glass_quality": "Qualidade do Liquid Glass",
+  "pages_settings_appearance_liquid_glass_quality_desc": "Equilibre legibilidade, efeitos ópticos e consumo de bateria",
+  "pages_settings_appearance_liquid_glass_quality_low": "Economia",
+  "pages_settings_appearance_liquid_glass_quality_balanced": "Equilibrado (Padrão)",
+  "pages_settings_appearance_liquid_glass_quality_high": "Alta qualidade"
 }

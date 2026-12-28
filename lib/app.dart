@@ -29,6 +29,7 @@ class _UtopiaMusicAppState extends State<UtopiaMusicApp>
     with WidgetsBindingObserver {
   ColorScheme? _lightDynamic;
   ColorScheme? _darkDynamic;
+  bool _isUiActive = true;
 
   @override
   void initState() {
@@ -71,10 +72,25 @@ class _UtopiaMusicAppState extends State<UtopiaMusicApp>
     );
     if (state == AppLifecycleState.paused) {
       securityProvider.setAppPaused();
+      if (_isUiActive && mounted) {
+        setState(() => _isUiActive = false);
+      }
+    } else if (state == AppLifecycleState.hidden ||
+        state == AppLifecycleState.detached) {
+      if (_isUiActive && mounted) {
+        setState(() => _isUiActive = false);
+      }
     } else if (state == AppLifecycleState.resumed) {
       securityProvider.setAppResumed();
       _refreshMonetSchemes();
-    } else if (state == AppLifecycleState.detached) {}
+      if (!_isUiActive && mounted) {
+        setState(() => _isUiActive = true);
+      }
+    } else if (state == AppLifecycleState.inactive) {
+      if (!_isUiActive && mounted) {
+        setState(() => _isUiActive = true);
+      }
+    }
   }
 
   @override
@@ -105,6 +121,7 @@ class _UtopiaMusicAppState extends State<UtopiaMusicApp>
             brightness: Brightness.light,
             seedColor: settingsProvider.seedColor,
             enableLiquidGlass: settingsProvider.enableLiquidGlass,
+            liquidGlassQuality: settingsProvider.liquidGlassQuality,
             enableLiquidGlassLowPower:
                 settingsProvider.enableLiquidGlassLowPower,
             dynamicScheme: useAndroidMonet ? _lightDynamic : null,
@@ -123,6 +140,7 @@ class _UtopiaMusicAppState extends State<UtopiaMusicApp>
             brightness: Brightness.dark,
             seedColor: settingsProvider.seedColor,
             enableLiquidGlass: settingsProvider.enableLiquidGlass,
+            liquidGlassQuality: settingsProvider.liquidGlassQuality,
             enableLiquidGlassLowPower:
                 settingsProvider.enableLiquidGlassLowPower,
             dynamicScheme: useAndroidMonet ? _darkDynamic : null,
@@ -147,16 +165,18 @@ class _UtopiaMusicAppState extends State<UtopiaMusicApp>
       theme: lightTheme,
       darkTheme: darkTheme,
       themeMode: settingsProvider.themeMode,
-      builder: isDesktop
-          ? (context, child) {
-              final scale = settingsProvider.desktopUiScale;
-              final mq = MediaQuery.of(context);
-              return MediaQuery(
-                data: mq.copyWith(textScaler: TextScaler.linear(scale)),
-                child: child ?? const SizedBox.shrink(),
-              );
-            }
-          : null,
+      builder: (context, child) {
+        Widget content = child ?? const SizedBox.shrink();
+        if (isDesktop) {
+          final scale = settingsProvider.desktopUiScale;
+          final mq = MediaQuery.of(context);
+          content = MediaQuery(
+            data: mq.copyWith(textScaler: TextScaler.linear(scale)),
+            child: content,
+          );
+        }
+        return TickerMode(enabled: _isUiActive, child: content);
+      },
       home: securityProvider.isLocked
           ? const LockScreen()
           : const MainLayout(),

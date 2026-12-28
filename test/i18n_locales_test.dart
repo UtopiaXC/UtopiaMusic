@@ -52,12 +52,22 @@ void main() {
           'cache': s.pages_settings_tag_download_performance_cache,
           'download': s.common_download,
           'screenOn': s.pages_settings_appearance_always_turn_on,
+          'glassQuality': s.pages_settings_appearance_liquid_glass_quality,
+          'glassQualityDesc': s.pages_settings_appearance_liquid_glass_quality_desc,
+          'glassQualityLow': s.pages_settings_appearance_liquid_glass_quality_low,
+          'glassQualityBalanced': s.pages_settings_appearance_liquid_glass_quality_balanced,
+          'glassQualityHigh': s.pages_settings_appearance_liquid_glass_quality_high,
           'deleteConfirm': s.pages_library_playlist_delete_confirm('Sample'),
           'cloneFailed': s.pages_library_online_clone_failed('ERR_500'),
         };
 
         expect(captured[tag]!['settings'], isNotEmpty, reason: 'settings ($tag)');
         expect(captured[tag]!['refresh'], isNotEmpty, reason: 'refresh ($tag)');
+        expect(captured[tag]!['glassQuality'], isNotEmpty, reason: 'glassQuality ($tag)');
+        expect(captured[tag]!['glassQualityDesc'], isNotEmpty, reason: 'glassQualityDesc ($tag)');
+        expect(captured[tag]!['glassQualityLow'], isNotEmpty, reason: 'glassQualityLow ($tag)');
+        expect(captured[tag]!['glassQualityBalanced'], isNotEmpty, reason: 'glassQualityBalanced ($tag)');
+        expect(captured[tag]!['glassQualityHigh'], isNotEmpty, reason: 'glassQualityHigh ($tag)');
         expect(
           captured[tag]!['deleteConfirm'],
           contains('Sample'),

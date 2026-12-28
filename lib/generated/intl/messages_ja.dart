@@ -653,6 +653,16 @@ class MessageLookup extends MessageLookupByLibrary {
         MessageLookupByLibrary.simpleMessage("低消費電力モード"),
     "pages_settings_appearance_liquid_glass_low_power_desc":
         MessageLookupByLibrary.simpleMessage("ガラス効果を抑えて描画負荷を軽減します"),
+    "pages_settings_appearance_liquid_glass_quality":
+        MessageLookupByLibrary.simpleMessage("Liquid Glass 品質"),
+    "pages_settings_appearance_liquid_glass_quality_balanced":
+        MessageLookupByLibrary.simpleMessage("バランス（標準）"),
+    "pages_settings_appearance_liquid_glass_quality_desc":
+        MessageLookupByLibrary.simpleMessage("すりガラスの視認性・屈折効果・省電力性を調整します"),
+    "pages_settings_appearance_liquid_glass_quality_high":
+        MessageLookupByLibrary.simpleMessage("高画質"),
+    "pages_settings_appearance_liquid_glass_quality_low":
+        MessageLookupByLibrary.simpleMessage("省電力"),
     "pages_settings_appearance_monet_active":
         MessageLookupByLibrary.simpleMessage("システムの壁紙カラーを使用中"),
     "pages_settings_appearance_monet_color":

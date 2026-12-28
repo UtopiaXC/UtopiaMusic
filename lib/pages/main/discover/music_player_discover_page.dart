@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:liquid_glass_easy/liquid_glass_easy.dart' as lge;
 import 'package:provider/provider.dart';
 import 'package:utopia_music/connection/video/discover.dart';
 import 'package:utopia_music/connection/video/search.dart';
@@ -12,9 +13,9 @@ import 'package:utopia_music/pages/main/discover/fragments/subscribe_fragment.da
 import 'package:utopia_music/pages/search/search_page.dart';
 import 'package:utopia_music/providers/player_provider.dart';
 import 'package:utopia_music/theme/app_theme.dart';
-import 'package:utopia_music/widgets/common/auto_scroll_text.dart';
 import 'package:utopia_music/widgets/common/cached_cover_image.dart';
 import 'package:utopia_music/widgets/common/liquid_glass_container.dart';
+import 'package:utopia_music/widgets/common/liquid_glass_controls.dart';
 import 'package:utopia_music/widgets/fluent/fluent_horizontal_scroller.dart';
 import 'package:utopia_music/widgets/song_list/song_list.dart';
 import 'package:utopia_music/widgets/video/video_detail.dart';
@@ -251,67 +252,119 @@ class MusicPlayerDiscoverPageState extends State<MusicPlayerDiscoverPage>
     final l10n = S.of(context);
     final isLiquidGlass = AppTheme.isLiquidGlass(context);
 
-    final topBar = Padding(
-      padding: const EdgeInsets.fromLTRB(12, 6, 8, 4),
-      child: Row(
-        children: [
-          Expanded(
-            child: TabBar(
-              controller: _topTabController,
-              isScrollable: true,
-              tabAlignment: TabAlignment.start,
-              dividerColor: Colors.transparent,
-              labelColor: colorScheme.onSurface,
-              unselectedLabelColor: colorScheme.onSurfaceVariant,
-              labelStyle: const TextStyle(
-                fontSize: 17,
-                fontWeight: FontWeight.w700,
+    final topTabLabels = [
+      l10n.discover_tab_for_you,
+      l10n.discover_tab_hot,
+      l10n.discover_tab_new,
+      l10n.discover_tab_podcasts,
+      l10n.discover_tab_channels,
+    ];
+
+    final topBar = isLiquidGlass
+        ? Padding(
+            padding: const EdgeInsets.fromLTRB(14, 8, 14, 6),
+            child: lge.LiquidGlassBatch(
+              child: Row(
+                children: [
+                  Expanded(
+                    child: AnimatedBuilder(
+                      animation:
+                          _topTabController.animation ?? _topTabController,
+                      builder: (context, _) {
+                        final int activeIdx =
+                            (_topTabController.animation?.value ??
+                                    _topTabController.index.toDouble())
+                                .round()
+                                .clamp(0, topTabLabels.length - 1);
+                        return SingleChildScrollView(
+                          scrollDirection: Axis.horizontal,
+                          physics: const BouncingScrollPhysics(),
+                          child: Row(
+                            children: List.generate(topTabLabels.length, (i) {
+                              return Padding(
+                                padding: EdgeInsets.only(
+                                  right: i < topTabLabels.length - 1 ? 8 : 0,
+                                ),
+                                child: LiquidGlassPill(
+                                  height: 38,
+                                  selected: activeIdx == i,
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 15,
+                                    vertical: 8,
+                                  ),
+                                  onTap: () => _jumpToTopTab(i),
+                                  child: Text(
+                                    topTabLabels[i],
+                                    style: const TextStyle(fontSize: 14),
+                                  ),
+                                ),
+                              );
+                            }),
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  LiquidGlassIconButton(
+                    size: 40,
+                    onPressed: _openSearchPage,
+                    icon: const Icon(Icons.search_rounded, size: 20),
+                    tooltip: S.of(context).pages_search_hint_search_input,
+                  ),
+                ],
               ),
-              unselectedLabelStyle: const TextStyle(
-                fontSize: 15,
-                fontWeight: FontWeight.w500,
-              ),
-              indicator: UnderlineTabIndicator(
-                borderSide: BorderSide(width: 3, color: colorScheme.primary),
-                borderRadius: BorderRadius.circular(2),
-                insets: const EdgeInsets.symmetric(horizontal: 14),
-              ),
-              labelPadding: const EdgeInsets.symmetric(horizontal: 12),
-              splashFactory: NoSplash.splashFactory,
-              overlayColor: WidgetStateProperty.all(Colors.transparent),
-              tabs: [
-                Tab(text: l10n.discover_tab_for_you),
-                Tab(text: l10n.discover_tab_hot),
-                Tab(text: l10n.discover_tab_new),
-                Tab(text: l10n.discover_tab_podcasts),
-                Tab(text: l10n.discover_tab_channels),
+            ),
+          )
+        : Padding(
+            padding: const EdgeInsets.fromLTRB(12, 6, 8, 4),
+            child: Row(
+              children: [
+                Expanded(
+                  child: TabBar(
+                    controller: _topTabController,
+                    isScrollable: true,
+                    tabAlignment: TabAlignment.start,
+                    dividerColor: Colors.transparent,
+                    labelColor: colorScheme.onSurface,
+                    unselectedLabelColor: colorScheme.onSurfaceVariant,
+                    labelStyle: const TextStyle(
+                      fontSize: 17,
+                      fontWeight: FontWeight.w700,
+                    ),
+                    unselectedLabelStyle: const TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w500,
+                    ),
+                    indicator: UnderlineTabIndicator(
+                      borderSide: BorderSide(
+                        width: 3,
+                        color: colorScheme.primary,
+                      ),
+                      borderRadius: BorderRadius.circular(2),
+                      insets: const EdgeInsets.symmetric(horizontal: 14),
+                    ),
+                    labelPadding: const EdgeInsets.symmetric(horizontal: 12),
+                    splashFactory: NoSplash.splashFactory,
+                    overlayColor: WidgetStateProperty.all(Colors.transparent),
+                    tabs: topTabLabels.map((label) => Tab(text: label)).toList(),
+                  ),
+                ),
+                if (widget.showHeader)
+                  LiquidGlassIconButton(
+                    onPressed: _openSearchPage,
+                    icon: const Icon(Icons.search_rounded),
+                    tooltip: S.of(context).pages_search_hint_search_input,
+                  ),
               ],
             ),
-          ),
-          if (widget.showHeader)
-            LiquidGlassIconButton(
-              onPressed: _openSearchPage,
-              icon: const Icon(Icons.search_rounded),
-              tooltip: S.of(context).pages_search_hint_search_input,
-            ),
-        ],
-      ),
-    );
+          );
 
     return SafeArea(
       bottom: false,
       child: Column(
         children: [
-          if (widget.showHeader)
-            isLiquidGlass
-                ? LiquidGlassContainer(
-                    margin: const EdgeInsets.fromLTRB(12, 6, 12, 4),
-                    borderRadius: BorderRadius.circular(22),
-                    blurSigma: 8.0,
-                    refractionStrength: 18.0,
-                    child: topBar,
-                  )
-                : topBar,
+          if (widget.showHeader) topBar,
           Expanded(
             child: TabBarView(
               controller: _topTabController,
@@ -943,8 +996,10 @@ class _ThreeRowTrackCarouselState extends State<_ThreeRowTrackCarousel> {
                               children: [
                                 SizedBox(
                                   height: 20,
-                                  child: AutoScrollText(
-                                    text: song.title,
+                                  child: Text(
+                                    song.title,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
                                     style: const TextStyle(
                                       fontSize: 14,
                                       fontWeight: FontWeight.w500,
@@ -1150,7 +1205,7 @@ class _HotMusicTabState extends State<_HotMusicTab>
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
             child: Row(
               children: [
-                FilledButton.tonalIcon(
+                LiquidGlassActionButton.tonal(
                   onPressed: () => widget.onPlayQueue(_songs, _songs.first),
                   icon: const Icon(Icons.play_arrow_rounded, size: 20),
                   label: Text(

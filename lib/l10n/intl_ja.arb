@@ -620,5 +620,10 @@
   "sb_jump_to_segment": "この位置へ移動",
   "sb_skip_segment": "この区間をスキップ",
   "pages_settings_appearance_liquid_glass_low_power": "低消費電力モード",
-  "pages_settings_appearance_liquid_glass_low_power_desc": "ガラス効果を抑えて描画負荷を軽減します"
+  "pages_settings_appearance_liquid_glass_low_power_desc": "ガラス効果を抑えて描画負荷を軽減します",
+  "pages_settings_appearance_liquid_glass_quality": "Liquid Glass 品質",
+  "pages_settings_appearance_liquid_glass_quality_desc": "すりガラスの視認性・屈折効果・省電力性を調整します",
+  "pages_settings_appearance_liquid_glass_quality_low": "省電力",
+  "pages_settings_appearance_liquid_glass_quality_balanced": "バランス（標準）",
+  "pages_settings_appearance_liquid_glass_quality_high": "高画質"
 }

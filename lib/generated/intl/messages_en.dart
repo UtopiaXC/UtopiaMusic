@@ -743,6 +743,18 @@ class MessageLookup extends MessageLookupByLibrary {
         MessageLookupByLibrary.simpleMessage(
           "Reduce glass effects to ease rendering load",
         ),
+    "pages_settings_appearance_liquid_glass_quality":
+        MessageLookupByLibrary.simpleMessage("Liquid Glass Quality"),
+    "pages_settings_appearance_liquid_glass_quality_balanced":
+        MessageLookupByLibrary.simpleMessage("Balanced (Default)"),
+    "pages_settings_appearance_liquid_glass_quality_desc":
+        MessageLookupByLibrary.simpleMessage(
+          "Balance frosted readability, optical effects, and battery life",
+        ),
+    "pages_settings_appearance_liquid_glass_quality_high":
+        MessageLookupByLibrary.simpleMessage("High Quality"),
+    "pages_settings_appearance_liquid_glass_quality_low":
+        MessageLookupByLibrary.simpleMessage("Power Saving"),
     "pages_settings_appearance_monet_active":
         MessageLookupByLibrary.simpleMessage("Using system wallpaper palette"),
     "pages_settings_appearance_monet_color":

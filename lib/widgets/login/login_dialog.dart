@@ -30,6 +30,7 @@ class _LoginDialogState extends State<LoginDialog>
   bool _isScanned = false;
   bool _isSuccess = false;
   Timer? _pollTimer;
+  bool _isRefreshingToken = false;
   final LoginApi _loginApi = LoginApi();
   bool get _isMobile => !kIsWeb && (Platform.isIOS || Platform.isAndroid);
 
@@ -109,10 +110,13 @@ class _LoginDialogState extends State<LoginDialog>
           _isSuccess = true;
           _stopPolling();
           if (mounted) {
+            final tokenBundle = result['token_bundle'] is OAuthTokenBundle
+                ? result['token_bundle'] as OAuthTokenBundle
+                : null;
             await Provider.of<AuthProvider>(
               context,
               listen: false,
-            ).login(type: 'qr');
+            ).login(type: 'qr', oauthToken: tokenBundle);
             if (mounted) {
               Navigator.of(context).pop();
               ScaffoldMessenger.of(context).showSnackBar(
@@ -145,6 +149,7 @@ class _LoginDialogState extends State<LoginDialog>
         ).showSnackBar(SnackBar(content: Text(S.of(context).common_succeed)));
       }
     } catch (e) {
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('${S.of(context).common_failed}: $e')),
       );
@@ -245,8 +250,34 @@ class _LoginDialogState extends State<LoginDialog>
     );
   }
 
+  Future<void> _handleRefreshToken() async {
+    if (_isRefreshingToken) return;
+    setState(() => _isRefreshingToken = true);
+    final ok = await Provider.of<AuthProvider>(
+      context,
+      listen: false,
+    ).refreshTokenIfNeeded(force: true);
+    if (!mounted) return;
+    setState(() => _isRefreshingToken = false);
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          ok ? S.of(context).common_succeed : S.of(context).common_failed,
+        ),
+      ),
+    );
+  }
+
   Widget _buildLoggedInView(AuthProvider auth) {
     final bool isLiquidGlass = AppTheme.isLiquidGlass(context);
+    final int? remainingDays = auth.tokenRemainingDays;
+    final bool isExpired = auth.isSessionExpired;
+    final String? expiryText = remainingDays == null
+        ? null
+        : (remainingDays < 0
+              ? 'Token 已过期 ${remainingDays.abs()} 天'
+              : 'Token 约 $remainingDays 天后到期');
+
     return Dialog(
       backgroundColor: isLiquidGlass ? Colors.transparent : null,
       elevation: isLiquidGlass ? 0 : null,
@@ -255,7 +286,7 @@ class _LoginDialogState extends State<LoginDialog>
         fallbackColor: Theme.of(context).colorScheme.surface,
         borderRadius: BorderRadius.circular(24),
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 300, maxHeight: 250),
+          constraints: const BoxConstraints(maxWidth: 320, maxHeight: 340),
         child: Stack(
           children: [
             Padding(
@@ -263,7 +294,8 @@ class _LoginDialogState extends State<LoginDialog>
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  if (auth.userInfo?.avatarUrl != null)
+                  if (auth.userInfo?.avatarUrl != null &&
+                      auth.userInfo!.avatarUrl.isNotEmpty)
                     CircleAvatar(
                       radius: 32,
                       backgroundImage: NetworkImage(auth.userInfo!.avatarUrl),
@@ -278,10 +310,48 @@ class _LoginDialogState extends State<LoginDialog>
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    S.of(context).weight_login_over,
-                    style: TextStyle(color: Colors.grey),
+                    isExpired
+                        ? S.of(context).connection_error_login_invalid
+                        : S.of(context).weight_login_over,
+                    style: TextStyle(
+                      color: isExpired ? Colors.orange : Colors.grey,
+                      fontWeight: isExpired ? FontWeight.w600 : null,
+                    ),
                   ),
+                  if (expiryText != null) ...[
+                    const SizedBox(height: 6),
+                    Text(
+                      expiryText,
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: remainingDays! < 5
+                            ? Colors.orange
+                            : Theme.of(context).colorScheme.outline,
+                      ),
+                    ),
+                  ],
                   const Spacer(),
+                  if (auth.canAutoRefreshToken) ...[
+                    SizedBox(
+                      width: double.infinity,
+                      child: FilledButton.tonalIcon(
+                        onPressed: _isRefreshingToken
+                            ? null
+                            : _handleRefreshToken,
+                        icon: _isRefreshingToken
+                            ? const SizedBox(
+                                width: 16,
+                                height: 16,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                ),
+                              )
+                            : const Icon(Icons.refresh_rounded, size: 18),
+                        label: Text(S.of(context).common_refresh),
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                  ],
                   SizedBox(
                     width: double.infinity,
                     child: OutlinedButton(

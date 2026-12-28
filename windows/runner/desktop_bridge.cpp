@@ -652,6 +652,8 @@ class DesktopBridge::Impl {
       if (auto* map = std::get_if<flutter::EncodableMap>(call.arguments())) {
         lyrics_primary_ = Utf8ToWide(GetStringArg(*map, "primary"));
         lyrics_secondary_ = Utf8ToWide(GetStringArg(*map, "secondary"));
+        lyrics_progress_ = static_cast<float>(
+            std::clamp(GetDoubleArg(*map, "progress", 0.0), 0.0, 1.0));
         lyrics_is_playing_ = GetBoolArg(*map, "isPlaying", false);
         RenderLyricsOverlay();
       }
@@ -958,21 +960,58 @@ class DesktopBridge::Impl {
 
       Gdiplus::GraphicsPath text_path;
       const float pad_x = 18.0f * s;
+      const float avail_w = static_cast<float>(w_px) - pad_x * 2.0f;
       const float primary_top =
           (lyrics_secondary_.empty() ? 38.0f : 34.0f) * s;
       const float primary_size = lyrics_font_size_ * s;
-      Gdiplus::RectF primary_rect(pad_x, primary_top,
-                                  static_cast<float>(w_px) - pad_x * 2.0f,
-                                  48.0f * s);
-      text_path.AddString(primary.c_str(), -1, &ff, Gdiplus::FontStyleBold,
-                          primary_size, primary_rect, &fmt);
 
-      Gdiplus::Pen outline_pen(Gdiplus::Color(alpha, 12, 12, 16), 3.6f * s);
-      outline_pen.SetLineJoin(Gdiplus::LineJoinRound);
-      g.DrawPath(&outline_pen, &text_path);
+      // Measure natural unbounded width to scroll long lines horizontally.
+      Gdiplus::StringFormat measure_fmt;
+      measure_fmt.SetAlignment(Gdiplus::StringAlignmentNear);
+      measure_fmt.SetLineAlignment(Gdiplus::StringAlignmentCenter);
+      measure_fmt.SetFormatFlags(Gdiplus::StringFormatFlagsNoWrap |
+                                 Gdiplus::StringFormatFlagsMeasureTrailingSpaces);
+      Gdiplus::Font measure_font(&ff, primary_size, Gdiplus::FontStyleBold,
+                                 Gdiplus::UnitPixel);
+      Gdiplus::RectF measured_box;
+      g.MeasureString(primary.c_str(), -1, &measure_font,
+                      Gdiplus::PointF(0.0f, 0.0f), &measure_fmt, &measured_box);
+      const float measured_w = measured_box.Width;
 
-      Gdiplus::SolidBrush fill_brush(Gdiplus::Color(alpha, r, gr, b));
-      g.FillPath(&fill_brush, &text_path);
+      if (measured_w > avail_w + 2.0f) {
+        const float scroll_t =
+            std::clamp((lyrics_progress_ - 0.12f) / 0.76f, 0.0f, 1.0f);
+        const float draw_x = pad_x - (measured_w - avail_w) * scroll_t;
+        Gdiplus::RectF scroll_rect(draw_x, primary_top,
+                                   measured_w + 24.0f * s, 48.0f * s);
+        Gdiplus::StringFormat scroll_fmt;
+        scroll_fmt.SetAlignment(Gdiplus::StringAlignmentNear);
+        scroll_fmt.SetLineAlignment(Gdiplus::StringAlignmentCenter);
+        scroll_fmt.SetFormatFlags(Gdiplus::StringFormatFlagsNoWrap);
+        text_path.AddString(primary.c_str(), -1, &ff, Gdiplus::FontStyleBold,
+                            primary_size, scroll_rect, &scroll_fmt);
+
+        g.SetClip(Gdiplus::RectF(pad_x, primary_top - 4.0f * s, avail_w,
+                                 56.0f * s));
+        Gdiplus::Pen outline_pen(Gdiplus::Color(alpha, 12, 12, 16), 3.6f * s);
+        outline_pen.SetLineJoin(Gdiplus::LineJoinRound);
+        g.DrawPath(&outline_pen, &text_path);
+
+        Gdiplus::SolidBrush fill_brush(Gdiplus::Color(alpha, r, gr, b));
+        g.FillPath(&fill_brush, &text_path);
+        g.ResetClip();
+      } else {
+        Gdiplus::RectF primary_rect(pad_x, primary_top, avail_w, 48.0f * s);
+        text_path.AddString(primary.c_str(), -1, &ff, Gdiplus::FontStyleBold,
+                            primary_size, primary_rect, &fmt);
+
+        Gdiplus::Pen outline_pen(Gdiplus::Color(alpha, 12, 12, 16), 3.6f * s);
+        outline_pen.SetLineJoin(Gdiplus::LineJoinRound);
+        g.DrawPath(&outline_pen, &text_path);
+
+        Gdiplus::SolidBrush fill_brush(Gdiplus::Color(alpha, r, gr, b));
+        g.FillPath(&fill_brush, &text_path);
+      }
 
       if (!lyrics_secondary_.empty()) {
         const float sub_size = max(13.0f, lyrics_font_size_ * 0.58f) * s;
@@ -1042,6 +1081,7 @@ class DesktopBridge::Impl {
   bool lyrics_is_playing_ = false;
   std::wstring lyrics_primary_;
   std::wstring lyrics_secondary_;
+  float lyrics_progress_ = 0.0f;
   float lyrics_font_size_ = 26.0f;
   uint32_t lyrics_color_argb_ = 0xFFFFFFFF;
   float lyrics_opacity_ = 0.95f;

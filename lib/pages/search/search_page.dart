@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:liquid_glass_easy/liquid_glass_easy.dart' as lge;
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:utopia_music/models/song.dart';
@@ -725,7 +726,6 @@ class _SearchPageState extends State<SearchPage>
           }
 
           final bool isLiquidGlass = AppTheme.isLiquidGlass(context);
-          final bool isDark = Theme.of(context).brightness == Brightness.dark;
 
           final searchTextField = TextField(
             controller: _searchController,
@@ -788,36 +788,56 @@ class _SearchPageState extends State<SearchPage>
               ],
               bottom: isLiquidGlass
                   ? PreferredSize(
-                      preferredSize: const Size.fromHeight(48),
+                      preferredSize: const Size.fromHeight(50),
                       child: Padding(
                         padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
-                        child: LiquidGlassContainer(
-                          height: 40,
-                          borderRadius: BorderRadius.circular(20),
-                          blurSigma: 6.0,
-                          refractionStrength: 14.0,
-                          child: TabBar(
-                            controller: _tabController,
-                            padding: const EdgeInsets.all(3),
-                            dividerColor: Colors.transparent,
-                            indicator: BoxDecoration(
-                              borderRadius: BorderRadius.circular(17),
-                              color: colorScheme.primary.withValues(
-                                alpha: isDark ? 0.28 : 0.16,
-                              ),
-                            ),
-                            indicatorSize: TabBarIndicatorSize.tab,
-                            labelColor: colorScheme.primary,
-                            unselectedLabelColor: colorScheme.onSurfaceVariant,
-                            splashFactory: NoSplash.splashFactory,
-                            overlayColor: WidgetStateProperty.all(
-                              Colors.transparent,
-                            ),
-                            tabs: [
-                              Tab(text: S.of(context).pages_search_tag_live),
-                              Tab(text: S.of(context).pages_search_tag_video),
-                              Tab(text: S.of(context).pages_search_tag_user),
-                            ],
+                        child: lge.LiquidGlassBatch(
+                          child: AnimatedBuilder(
+                            animation:
+                                _tabController.animation ?? _tabController,
+                            builder: (context, _) {
+                              final labels = [
+                                S.of(context).pages_search_tag_live,
+                                S.of(context).pages_search_tag_video,
+                                S.of(context).pages_search_tag_user,
+                              ];
+                              final int activeIdx =
+                                  (_tabController.animation?.value ??
+                                          _tabController.index.toDouble())
+                                      .round()
+                                      .clamp(0, labels.length - 1);
+                              return Row(
+                                children: List.generate(labels.length, (i) {
+                                  return Expanded(
+                                    child: Padding(
+                                      padding: EdgeInsets.only(
+                                        right: i < labels.length - 1 ? 8 : 0,
+                                      ),
+                                      child: LiquidGlassPill(
+                                        height: 36,
+                                        selected: activeIdx == i,
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 10,
+                                          vertical: 6,
+                                        ),
+                                        onTap: () =>
+                                            _tabController.animateTo(i),
+                                        child: Center(
+                                          child: Text(
+                                            labels[i],
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: const TextStyle(
+                                              fontSize: 13.5,
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  );
+                                }),
+                              );
+                            },
                           ),
                         ),
                       ),

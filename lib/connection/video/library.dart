@@ -364,6 +364,7 @@ class LibraryApi {
       colorValue: 0xFF2196F3,
       bvid: item['bvid'] ?? '',
       cid: item['cid'] ?? 0,
+      isCharging: Song.detectChargingFlag(item),
     );
   }
 

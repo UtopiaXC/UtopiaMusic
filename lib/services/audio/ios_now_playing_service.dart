@@ -23,6 +23,8 @@ class IosNowPlayingService {
   Duration _position = Duration.zero;
   double _playbackRate = 1.0;
   bool _isPlaying = false;
+  DateTime _lastPositionPush = DateTime.fromMillisecondsSinceEpoch(0);
+  Duration _lastPushedPosition = Duration.zero;
 
   Function()? onPlay;
   Function()? onPause;
@@ -84,6 +86,8 @@ class IosNowPlayingService {
     _position = position;
     _isPlaying = isPlaying;
     _playbackRate = playbackRate;
+    _lastPositionPush = DateTime.now();
+    _lastPushedPosition = position;
 
     try {
       await _channel.invokeMethod('updateNowPlaying', {
@@ -105,6 +109,24 @@ class IosNowPlayingService {
 
     _position = position;
 
+    final now = DateTime.now();
+    final elapsedSincePush = now.difference(_lastPositionPush);
+    final expectedPosition = _isPlaying
+        ? _lastPushedPosition +
+              Duration(
+                milliseconds: (elapsedSincePush.inMilliseconds * _playbackRate)
+                    .round(),
+              )
+        : _lastPushedPosition;
+    final drift = (position - expectedPosition).abs();
+    if (drift < const Duration(seconds: 2) &&
+        elapsedSincePush < const Duration(seconds: 15)) {
+      return;
+    }
+
+    _lastPositionPush = now;
+    _lastPushedPosition = position;
+
     try {
       await _channel.invokeMethod('updatePosition', {
         'position': position.inSeconds.toDouble(),
@@ -117,6 +139,8 @@ class IosNowPlayingService {
     if (!Platform.isIOS || !_isInitialized) return;
 
     _isPlaying = isPlaying;
+    _lastPositionPush = DateTime.now();
+    _lastPushedPosition = _position;
 
     try {
       await _channel.invokeMethod('updatePlaybackState', {

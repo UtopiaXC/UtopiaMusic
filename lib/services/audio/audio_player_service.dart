@@ -268,6 +268,11 @@ class AudioPlayerService {
 
   AudioPlayer get player => _player;
 
+  /// Position stream coalesced to whole-second changes to avoid rebuilding
+  /// progress sliders and surrounding UI at 10Hz.
+  Stream<Duration> get coarsePositionStream =>
+      _player.positionStream.distinct((prev, next) => prev.inSeconds == next.inSeconds);
+
   Song? get currentSong =>
       (_currentIndex >= 0 && _currentIndex < _globalQueue.length)
       ? _globalQueue[_currentIndex]

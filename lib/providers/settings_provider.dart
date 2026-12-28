@@ -8,6 +8,7 @@ import 'package:talker_flutter/talker_flutter.dart';
 import 'package:utopia_music/services/audio/audio_player_service.dart';
 import 'package:utopia_music/services/database_service.dart';
 import 'package:utopia_music/services/download_manager.dart';
+import 'package:utopia_music/theme/app_theme.dart';
 import 'package:utopia_music/utils/log.dart';
 import 'package:utopia_music/utils/platform_utils.dart';
 
@@ -54,6 +55,7 @@ class SettingsProvider extends ChangeNotifier {
   static const String _enableLiquidGlassKey = 'enable_liquid_glass';
   static const String _enableLiquidGlassLowPowerKey =
       'enable_liquid_glass_low_power';
+  static const String _liquidGlassQualityKey = 'liquid_glass_quality';
   static const String _enableMonetColorKey = 'enable_monet_color';
   static const String _enableMusicPlayerModeKey = 'enable_music_player_mode';
   static const String _songListStyleKey = 'song_list_style';
@@ -103,7 +105,7 @@ class SettingsProvider extends ChangeNotifier {
 
   int _quickPlaylistReplace = 0;
   bool _enableLiquidGlass = _defaultLiquidGlass;
-  bool _enableLiquidGlassLowPower = false;
+  LiquidGlassQuality _liquidGlassQuality = LiquidGlassQuality.balanced;
   bool _enableMonetColor = false;
   bool _enableMusicPlayerMode = true;
   SongListStyle _songListStyle = SongListStyle.cardGrid;
@@ -175,8 +177,10 @@ class SettingsProvider extends ChangeNotifier {
       (!PlatformUtils.isDesktop || debugIsIosOverride == true) &&
       _enableLiquidGlass;
 
+  LiquidGlassQuality get liquidGlassQuality => _liquidGlassQuality;
+
   bool get enableLiquidGlassLowPower =>
-      enableLiquidGlass && _enableLiquidGlassLowPower;
+      enableLiquidGlass && _liquidGlassQuality == LiquidGlassQuality.lowPower;
 
   bool get enableMonetColor => _enableMonetColor;
 
@@ -213,19 +217,22 @@ class SettingsProvider extends ChangeNotifier {
   }
 
   void _syncLiquidGlassConfiguration() {
-    final bool lowPower = enableLiquidGlassLowPower;
-    lge.LiquidGlassConfiguration.blurMethod = lowPower
-        ? lge.LiquidGlassBlurMethod.shader
-        : lge.LiquidGlassBlurMethod.engine;
-    lge.LiquidGlassConfiguration.batchBlurMethod = lowPower
-        ? lge.LiquidGlassBlurMethod.shader
-        : lge.LiquidGlassBlurMethod.engine;
-    lge.LiquidGlassConfiguration.batchMode = lowPower
-        ? lge.LiquidGlassBatchMode.singlePass
-        : lge.LiquidGlassBatchMode.separatePass;
-    lge.LiquidGlassConfiguration.dispersionOverride = lowPower ? 0.0 : null;
-    lge.LiquidGlassConfiguration.shaderBlurDispersion = false;
-    lge.LiquidGlassConfiguration.batchShaderBlurDispersion = false;
+    final LiquidGlassQuality quality = _liquidGlassQuality;
+    final bool isHigh = quality == LiquidGlassQuality.high;
+    final bool isLowPower = quality == LiquidGlassQuality.lowPower;
+    lge.LiquidGlassConfiguration.blurMethod = isHigh
+        ? lge.LiquidGlassBlurMethod.engine
+        : lge.LiquidGlassBlurMethod.shader;
+    lge.LiquidGlassConfiguration.batchBlurMethod = isHigh
+        ? lge.LiquidGlassBlurMethod.engine
+        : lge.LiquidGlassBlurMethod.shader;
+    lge.LiquidGlassConfiguration.batchMode = isHigh
+        ? lge.LiquidGlassBatchMode.separatePass
+        : lge.LiquidGlassBatchMode.singlePass;
+    lge.LiquidGlassConfiguration.dispersionOverride = isHigh ? null : 0.0;
+    lge.LiquidGlassConfiguration.shaderBlurDispersion = isHigh;
+    lge.LiquidGlassConfiguration.batchShaderBlurDispersion = isHigh;
+    lge.LiquidGlassConfiguration.rimLiftOnDark = !isLowPower;
   }
 
   Future<void> _loadSettings() async {
@@ -278,8 +285,18 @@ class SettingsProvider extends ChangeNotifier {
     _quickPlaylistReplace = prefs.getInt(_quickPlaylistReplaceKey) ?? 0;
     _enableLiquidGlass =
         prefs.getBool(_enableLiquidGlassKey) ?? _defaultLiquidGlass;
-    _enableLiquidGlassLowPower =
-        prefs.getBool(_enableLiquidGlassLowPowerKey) ?? false;
+    final savedQualityIdx = prefs.getInt(_liquidGlassQualityKey);
+    if (savedQualityIdx != null &&
+        savedQualityIdx >= 0 &&
+        savedQualityIdx < LiquidGlassQuality.values.length) {
+      _liquidGlassQuality = LiquidGlassQuality.values[savedQualityIdx];
+    } else {
+      final legacyLowPower =
+          prefs.getBool(_enableLiquidGlassLowPowerKey) ?? false;
+      _liquidGlassQuality = legacyLowPower
+          ? LiquidGlassQuality.lowPower
+          : LiquidGlassQuality.balanced;
+    }
     _enableMonetColor = prefs.getBool(_enableMonetColorKey) ?? false;
     _syncLiquidGlassConfiguration();
     _enableMusicPlayerMode = prefs.getBool(_enableMusicPlayerModeKey) ?? true;
@@ -343,12 +360,22 @@ class SettingsProvider extends ChangeNotifier {
     await prefs.setBool(_enableLiquidGlassKey, value);
   }
 
-  Future<void> setEnableLiquidGlassLowPower(bool value) async {
-    _enableLiquidGlassLowPower = value;
+  Future<void> setLiquidGlassQuality(LiquidGlassQuality quality) async {
+    _liquidGlassQuality = quality;
     _syncLiquidGlassConfiguration();
     notifyListeners();
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setBool(_enableLiquidGlassLowPowerKey, value);
+    await prefs.setInt(_liquidGlassQualityKey, quality.index);
+    await prefs.setBool(
+      _enableLiquidGlassLowPowerKey,
+      quality == LiquidGlassQuality.lowPower,
+    );
+  }
+
+  Future<void> setEnableLiquidGlassLowPower(bool value) async {
+    await setLiquidGlassQuality(
+      value ? LiquidGlassQuality.lowPower : LiquidGlassQuality.balanced,
+    );
   }
 
   Future<void> setEnableMonetColor(bool value) async {
@@ -679,7 +706,7 @@ class SettingsProvider extends ChangeNotifier {
     _quickPlay = true;
     _quickPlaylistReplace = 0;
     _enableLiquidGlass = _defaultLiquidGlass;
-    _enableLiquidGlassLowPower = false;
+    _liquidGlassQuality = LiquidGlassQuality.balanced;
     _enableMonetColor = false;
     _syncLiquidGlassConfiguration();
     _enableMusicPlayerMode = true;
@@ -724,6 +751,7 @@ class SettingsProvider extends ChangeNotifier {
     await prefs.remove(_quickPlaylistReplaceKey);
     await prefs.remove(_enableLiquidGlassKey);
     await prefs.remove(_enableLiquidGlassLowPowerKey);
+    await prefs.remove(_liquidGlassQualityKey);
     await prefs.remove(_enableMonetColorKey);
     await prefs.remove(_enableMusicPlayerModeKey);
     await prefs.remove(_songListStyleKey);
@@ -767,7 +795,7 @@ class SettingsProvider extends ChangeNotifier {
     _quickPlay = true;
     _quickPlaylistReplace = 0;
     _enableLiquidGlass = _defaultLiquidGlass;
-    _enableLiquidGlassLowPower = false;
+    _liquidGlassQuality = LiquidGlassQuality.balanced;
     _enableMonetColor = false;
     _syncLiquidGlassConfiguration();
     _enableMusicPlayerMode = true;

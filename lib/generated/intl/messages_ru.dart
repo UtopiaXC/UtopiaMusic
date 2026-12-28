@@ -772,6 +772,18 @@ class MessageLookup extends MessageLookupByLibrary {
         MessageLookupByLibrary.simpleMessage(
           "Уменьшить эффекты стекла для снижения нагрузки на рендеринг",
         ),
+    "pages_settings_appearance_liquid_glass_quality":
+        MessageLookupByLibrary.simpleMessage("Качество Liquid Glass"),
+    "pages_settings_appearance_liquid_glass_quality_balanced":
+        MessageLookupByLibrary.simpleMessage("Сбалансированный"),
+    "pages_settings_appearance_liquid_glass_quality_desc":
+        MessageLookupByLibrary.simpleMessage(
+          "Баланс читаемости, оптических эффектов и энергопотребления",
+        ),
+    "pages_settings_appearance_liquid_glass_quality_high":
+        MessageLookupByLibrary.simpleMessage("Высокое качество"),
+    "pages_settings_appearance_liquid_glass_quality_low":
+        MessageLookupByLibrary.simpleMessage("Экономия"),
     "pages_settings_appearance_monet_active":
         MessageLookupByLibrary.simpleMessage(
           "Используется палитра системных обоев",
