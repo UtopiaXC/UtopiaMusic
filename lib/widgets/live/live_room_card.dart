@@ -23,7 +23,7 @@ class LiveRoomCard extends StatelessWidget {
     final double itemWidth =
         (width - horizontalPadding * 2 - crossSpacing * (columns - 1)) /
         columns;
-    final double mainAxisExtent = (itemWidth / 1.6) + 82;
+    final double mainAxisExtent = (itemWidth / (16 / 9)) + 70;
     return SliverGridDelegateWithFixedCrossAxisCount(
       crossAxisCount: columns,
       crossAxisSpacing: crossSpacing,
@@ -115,17 +115,21 @@ class LiveRoomCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            AspectRatio(
-              aspectRatio: 16 / 10,
-              child: Stack(
-                fit: StackFit.expand,
-                children: [
-                  CachedCoverImage(
-                    imageUrl: room.cover,
-                    fit: BoxFit.cover,
-                    sizeSuffix: '@640w_400h.webp',
-                    placeholderColor: colorScheme.primaryContainer,
-                  ),
+            ClipRRect(
+              borderRadius: const BorderRadius.vertical(
+                top: Radius.circular(11.5),
+              ),
+              child: AspectRatio(
+                aspectRatio: 16 / 9,
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    CachedCoverImage(
+                      imageUrl: room.cover,
+                      fit: BoxFit.cover,
+                      sizeSuffix: '@640w_360h.webp',
+                      placeholderColor: colorScheme.primaryContainer,
+                    ),
                   Positioned(
                     left: 6,
                     top: 6,
@@ -186,9 +190,10 @@ class LiveRoomCard extends StatelessWidget {
                 ],
               ),
             ),
+            ),
             Expanded(
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(8, 7, 8, 7),
+                padding: const EdgeInsets.fromLTRB(8, 6, 8, 5),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [

@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import 'package:utopia_music/connection/user/user.dart';
 import 'package:utopia_music/models/song.dart';
 import 'package:utopia_music/providers/auth_provider.dart';
+import 'package:utopia_music/utils/scroll_collapse_tracker.dart';
 import 'package:utopia_music/widgets/song_list/song_list.dart';
 import 'package:utopia_music/widgets/login/login_dialog.dart';
 import 'package:html_unescape/html_unescape.dart';
@@ -12,12 +13,14 @@ class HistoryFragment extends StatefulWidget {
   final ScrollController scrollController;
   final GlobalKey<RefreshIndicatorState> refreshIndicatorKey;
   final Function(Song)? onSongSelected;
+  final Widget? headerWidget;
 
   const HistoryFragment({
     super.key,
     required this.scrollController,
     required this.refreshIndicatorKey,
     this.onSongSelected,
+    this.headerWidget,
   });
 
   @override
@@ -154,7 +157,8 @@ class _HistoryFragmentState extends State<HistoryFragment>
     return Consumer<AuthProvider>(
       builder: (context, authProvider, child) {
         if (!authProvider.isLoggedIn) {
-          return Center(
+          final double floatingTop = FloatingHeaderInset.of(context);
+          final prompt = Center(
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
@@ -169,10 +173,20 @@ class _HistoryFragmentState extends State<HistoryFragment>
               ],
             ),
           );
+          if (widget.headerWidget == null) return prompt;
+          return Column(
+            children: [
+              SizedBox(height: floatingTop),
+              widget.headerWidget!,
+              Expanded(child: prompt),
+            ],
+          );
         }
 
+        final double floatingTop = FloatingHeaderInset.of(context);
         return RefreshIndicator(
           key: widget.refreshIndicatorKey,
+          edgeOffset: floatingTop,
           onRefresh: () => _loadData(refresh: true),
           child: SongList(
             songs: _songs,
@@ -182,6 +196,7 @@ class _HistoryFragmentState extends State<HistoryFragment>
             hasMore: _hasMore,
             followGlobalStyle: true,
             useCardStyle: true,
+            headerWidget: widget.headerWidget,
           ),
         );
       },

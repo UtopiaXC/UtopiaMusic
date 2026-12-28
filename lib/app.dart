@@ -175,6 +175,11 @@ class _UtopiaMusicAppState extends State<UtopiaMusicApp>
             child: content,
           );
         }
+        // Work around Flutter 3.50.x Windows accessibility_bridge.cc null-deref
+        // crash (0xc0000005 in ui::AXTree updates when switching tabs/lists).
+        if (!kIsWeb && Platform.isWindows) {
+          content = ExcludeSemantics(child: content);
+        }
         return TickerMode(enabled: _isUiActive, child: content);
       },
       home: securityProvider.isLocked

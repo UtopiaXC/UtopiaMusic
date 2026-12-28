@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:utopia_music/models/song.dart';
 import 'package:utopia_music/providers/settings_provider.dart';
+import 'package:utopia_music/utils/scroll_collapse_tracker.dart';
 import 'package:utopia_music/widgets/song_list/song_list_item.dart';
 import 'package:utopia_music/generated/l10n.dart';
 
@@ -22,6 +23,7 @@ class SongList extends StatelessWidget {
   final VoidCallback? onLoadMore;
   final int? dividerIndex;
   final Widget? dividerWidget;
+  final Widget? headerWidget;
 
   const SongList({
     super.key,
@@ -42,6 +44,7 @@ class SongList extends StatelessWidget {
     this.onLoadMore,
     this.dividerIndex,
     this.dividerWidget,
+    this.headerWidget,
   });
 
   Widget _buildFooter(BuildContext context) {
@@ -101,12 +104,33 @@ class SongList extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final double floatingTop = FloatingHeaderInset.of(context);
+
     if (isLoading && songs.isEmpty) {
+      if (headerWidget != null) {
+        return Column(
+          children: [
+            SizedBox(height: floatingTop),
+            headerWidget!,
+            const Expanded(child: Center(child: CircularProgressIndicator())),
+          ],
+        );
+      }
       return const Center(child: CircularProgressIndicator());
     }
 
     if (songs.isEmpty) {
-      return emptyWidget ?? Center(child: Text(S.of(context).common_no_data));
+      final empty = emptyWidget ?? Center(child: Text(S.of(context).common_no_data));
+      if (headerWidget != null) {
+        return Column(
+          children: [
+            SizedBox(height: floatingTop),
+            headerWidget!,
+            Expanded(child: empty),
+          ],
+        );
+      }
+      return empty;
     }
 
     final effectiveStyle = SongListItem.resolveStyle(
@@ -137,7 +161,7 @@ class SongList extends StatelessWidget {
           final double itemWidth =
               (width - horizontalPadding * 2 - crossSpacing * (columns - 1)) /
               columns;
-          final double mainAxisExtent = (itemWidth / 1.6) + 118;
+          final double mainAxisExtent = (itemWidth / (16 / 9)) + 92;
           final gridDelegate = SliverGridDelegateWithFixedCrossAxisCount(
             crossAxisCount: columns,
             crossAxisSpacing: crossSpacing,
@@ -149,9 +173,21 @@ class SongList extends StatelessWidget {
             controller: scrollController,
             physics: physics ?? const AlwaysScrollableScrollPhysics(),
             slivers: [
+              if (headerWidget != null)
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: EdgeInsets.only(top: floatingTop),
+                    child: headerWidget!,
+                  ),
+                ),
               if (hasDivider) ...[
                 SliverPadding(
-                  padding: const EdgeInsets.fromLTRB(12, 10, 12, 6),
+                  padding: EdgeInsets.fromLTRB(
+                    12,
+                    10 + (headerWidget == null ? floatingTop : 0),
+                    12,
+                    6,
+                  ),
                   sliver: SliverGrid(
                     gridDelegate: gridDelegate,
                     delegate: SliverChildBuilderDelegate((context, index) {
@@ -174,7 +210,12 @@ class SongList extends StatelessWidget {
                 ),
               ] else
                 SliverPadding(
-                  padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+                  padding: EdgeInsets.fromLTRB(
+                    12,
+                    10 + (headerWidget == null ? floatingTop : 0),
+                    12,
+                    10,
+                  ),
                   sliver: SliverGrid(
                     gridDelegate: gridDelegate,
                     delegate: SliverChildBuilderDelegate((context, index) {
@@ -202,9 +243,21 @@ class SongList extends StatelessWidget {
             controller: scrollController,
             physics: physics ?? const AlwaysScrollableScrollPhysics(),
             slivers: [
+              if (headerWidget != null)
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: EdgeInsets.only(top: floatingTop),
+                    child: headerWidget!,
+                  ),
+                ),
               if (hasDivider) ...[
                 SliverPadding(
-                  padding: const EdgeInsets.fromLTRB(20, 12, 20, 6),
+                  padding: EdgeInsets.fromLTRB(
+                    20,
+                    12 + (headerWidget == null ? floatingTop : 0),
+                    20,
+                    6,
+                  ),
                   sliver: SliverGrid(
                     gridDelegate: gridDelegate,
                     delegate: SliverChildBuilderDelegate((context, index) {
@@ -227,7 +280,12 @@ class SongList extends StatelessWidget {
                 ),
               ] else
                 SliverPadding(
-                  padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
+                  padding: EdgeInsets.fromLTRB(
+                    20,
+                    12 + (headerWidget == null ? floatingTop : 0),
+                    20,
+                    12,
+                  ),
                   sliver: SliverGrid(
                     gridDelegate: gridDelegate,
                     delegate: SliverChildBuilderDelegate((context, index) {
@@ -245,23 +303,30 @@ class SongList extends StatelessWidget {
           );
         } else {
           final isCard = effectiveStyle == SongListStyle.cardList;
+          final bool hasHeader = headerWidget != null;
           scrollChild = ListView.separated(
             controller: scrollController,
             physics: physics ?? const AlwaysScrollableScrollPhysics(),
-            itemCount: songs.length + 1 + (hasDivider ? 1 : 0),
+            itemCount: songs.length + 1 + (hasDivider ? 1 : 0) + (hasHeader ? 1 : 0),
             padding: EdgeInsets.only(
               bottom: 120,
-              top: isCard ? 4 : 8,
+              top: (isCard ? 4 : 8) + floatingTop,
             ),
             separatorBuilder: (context, index) {
+              if (hasHeader && index == 0) return const SizedBox.shrink();
+              final adj = hasHeader ? index - 1 : index;
               if (isCard) return const SizedBox.shrink();
               if (hasDivider &&
-                  (index == dividerIndex! || index == dividerIndex! - 1)) {
+                  (adj == dividerIndex! || adj == dividerIndex! - 1)) {
                 return const SizedBox.shrink();
               }
               return const Divider(height: 1, indent: 72);
             },
             itemBuilder: (context, index) {
+              if (hasHeader) {
+                if (index == 0) return headerWidget!;
+                index -= 1;
+              }
               if (hasDivider && index == dividerIndex!) {
                 return dividerWidget!;
               }

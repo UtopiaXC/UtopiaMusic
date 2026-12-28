@@ -4,6 +4,7 @@ import 'package:utopia_music/connection/video/discover.dart';
 import 'package:utopia_music/models/song.dart';
 import 'package:utopia_music/utils/log.dart';
 import 'package:utopia_music/providers/discover_provider.dart';
+import 'package:utopia_music/utils/scroll_collapse_tracker.dart';
 import 'package:utopia_music/widgets/song_list/song_list.dart';
 import 'package:utopia_music/generated/l10n.dart';
 
@@ -13,12 +14,14 @@ class RecommendFragment extends StatefulWidget {
   final Function(Song) onSongSelected;
   final ScrollController scrollController;
   final GlobalKey<RefreshIndicatorState> refreshIndicatorKey;
+  final Widget? headerWidget;
 
   const RecommendFragment({
     super.key,
     required this.onSongSelected,
     required this.scrollController,
     required this.refreshIndicatorKey,
+    this.headerWidget,
   });
 
   @override
@@ -273,14 +276,18 @@ class _RecommendFragmentState extends State<RecommendFragment>
     super.build(context);
 
     if (_hasError && _songs.isEmpty) {
+      final double floatingTop = FloatingHeaderInset.of(context);
       return RefreshIndicator(
         key: widget.refreshIndicatorKey,
+        edgeOffset: floatingTop,
         onRefresh: _onRefresh,
         child: ListView(
           controller: widget.scrollController,
           physics: const AlwaysScrollableScrollPhysics(),
+          padding: EdgeInsets.only(top: floatingTop),
           children: [
-            SizedBox(height: MediaQuery.of(context).size.height * 0.3),
+            if (widget.headerWidget != null) widget.headerWidget!,
+            SizedBox(height: MediaQuery.of(context).size.height * 0.24),
             Center(
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
@@ -316,6 +323,7 @@ class _RecommendFragmentState extends State<RecommendFragment>
           useCardStyle: true,
           dividerIndex: _lastRefreshAt,
           dividerWidget: _buildLastRefreshDivider(context),
+          headerWidget: widget.headerWidget,
           emptyWidget: ListView(
             controller: widget.scrollController,
             physics: const AlwaysScrollableScrollPhysics(),

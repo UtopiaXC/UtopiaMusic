@@ -2,11 +2,14 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:talker_flutter/talker_flutter.dart';
 import 'package:utopia_music/utils/app_data_paths.dart';
+import 'package:utopia_music/utils/file_export_service.dart';
+import 'package:utopia_music/utils/platform_utils.dart';
 
 class RawLog extends TalkerLog {
   RawLog(super.message, {super.logLevel});
@@ -335,31 +338,162 @@ class LogService {
     }
   }
 
-  Future<void> exportLogs() async {
+  String _buildExportFileName() {
+    final now = DateTime.now();
+    String two(int n) => n.toString().padLeft(2, '0');
+    return 'UtopiaMusic_logs_${now.year}${two(now.month)}${two(now.day)}_'
+        '${two(now.hour)}${two(now.minute)}${two(now.second)}.log';
+  }
+
+  Future<(File latest, File previous)> _resolveLogFiles() async {
+    final dir =
+        await AppDataPaths.resolveRootDir() ??
+        await getApplicationDocumentsDirectory();
+    final logDir = Directory('${dir.path}/logs');
+    return (
+      File('${logDir.path}/latest.log'),
+      File('${logDir.path}/previous.log'),
+    );
+  }
+
+  Future<Uint8List?> _buildCombinedLogBytes() async {
+    final (latestLog, previousLog) = await _resolveLogFiles();
+    final buffer = StringBuffer();
+    bool hasAny = false;
+    if (await previousLog.exists()) {
+      hasAny = true;
+      buffer.writeln('===== previous.log =====');
+      buffer.writeln(await previousLog.readAsString());
+      buffer.writeln();
+    }
+    if (await latestLog.exists()) {
+      hasAny = true;
+      buffer.writeln('===== latest.log =====');
+      buffer.writeln(await latestLog.readAsString());
+    }
+    if (!hasAny) return null;
+    return Uint8List.fromList(utf8.encode(buffer.toString()));
+  }
+
+  Future<void> shareLogs() async {
     try {
       await _flushSink();
-
-      final dir =
-          await AppDataPaths.resolveRootDir() ??
-          await getApplicationDocumentsDirectory();
-      final logDir = Directory('${dir.path}/logs');
-
-      final latestLog = File('${logDir.path}/latest.log');
-      final previousLog = File('${logDir.path}/previous.log');
-
-      List<XFile> filesToShare = [];
-
+      final (latestLog, previousLog) = await _resolveLogFiles();
+      final List<XFile> filesToShare = [];
       if (await latestLog.exists()) filesToShare.add(XFile(latestLog.path));
       if (await previousLog.exists()) filesToShare.add(XFile(previousLog.path));
-
       if (filesToShare.isEmpty) {
         _talker.warning('No log files found');
         return;
       }
-
       await SharePlus.instance.share(
         ShareParams(text: 'UtopiaMusic Logs', files: filesToShare),
       );
+    } catch (e, stack) {
+      _talker.handle(e, stack, 'Failed to share logs');
+    }
+  }
+
+  Future<FileExportResult> saveLogsToLocal() async {
+    try {
+      await _flushSink();
+      final bytes = await _buildCombinedLogBytes();
+      if (bytes == null || bytes.isEmpty) {
+        _talker.warning('No log files found');
+        return const FileExportResult(
+          status: FileExportStatus.error,
+          message: 'No log files found',
+        );
+      }
+      final fileName = _buildExportFileName();
+      return await FileExportService.saveLogFile(
+        fileName: fileName,
+        bytes: bytes,
+      );
+    } catch (e, stack) {
+      _talker.handle(e, stack, 'Failed to save logs locally');
+      return FileExportResult(
+        status: FileExportStatus.error,
+        message: e.toString(),
+      );
+    }
+  }
+
+  void _showExportFeedback(BuildContext context, FileExportResult result) {
+    if (!context.mounted || result.isCancelled) return;
+    final isZh = Localizations.localeOf(context).languageCode == 'zh';
+    final String msg;
+    if (result.isSaved) {
+      if (!kIsWeb && Platform.isIOS) {
+        msg = isZh
+            ? '日志已保存到「文件 → 我的 iPhone → Utopia Music → Logs」'
+            : 'Logs saved to Files → On My iPhone → Utopia Music → Logs';
+      } else {
+        msg = isZh
+            ? '日志已保存${result.path != null ? '：${result.path}' : ''}'
+            : 'Logs saved${result.path != null ? ': ${result.path}' : ''}';
+      }
+    } else if (result.status == FileExportStatus.permissionDenied) {
+      msg = isZh ? '未授予存储权限，无法保存日志' : 'Storage permission denied';
+    } else {
+      msg = isZh
+          ? '导出失败${result.message != null ? '：${result.message}' : ''}'
+          : 'Export failed${result.message != null ? ': ${result.message}' : ''}';
+    }
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
+  }
+
+  Future<void> exportLogs([BuildContext? context]) async {
+    try {
+      if (PlatformUtils.isDesktop) {
+        final result = await saveLogsToLocal();
+        if (context != null && context.mounted) {
+          _showExportFeedback(context, result);
+        }
+        return;
+      }
+
+      if (context == null || !context.mounted) {
+        await shareLogs();
+        return;
+      }
+
+      final isZh = Localizations.localeOf(context).languageCode == 'zh';
+      final choice = await showModalBottomSheet<String>(
+        context: context,
+        builder: (sheetContext) => SafeArea(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              ListTile(
+                leading: const Icon(Icons.save_alt_rounded),
+                title: Text(isZh ? '保存到本地' : 'Save to Local'),
+                subtitle: Text(
+                  !kIsWeb && Platform.isIOS
+                      ? (isZh ? '保存到系统「文件」App' : 'Save to iOS Files app')
+                      : (isZh ? '选择位置并保存日志文件' : 'Choose a location to save'),
+                ),
+                onTap: () => Navigator.of(sheetContext).pop('save'),
+              ),
+              ListTile(
+                leading: const Icon(Icons.share_rounded),
+                title: Text(isZh ? '分享' : 'Share'),
+                subtitle: Text(isZh ? '调用系统分享菜单发送日志' : 'Send via system share sheet'),
+                onTap: () => Navigator.of(sheetContext).pop('share'),
+              ),
+            ],
+          ),
+        ),
+      );
+
+      if (choice == 'save') {
+        final result = await saveLogsToLocal();
+        if (context.mounted) {
+          _showExportFeedback(context, result);
+        }
+      } else if (choice == 'share') {
+        await shareLogs();
+      }
     } catch (e, stack) {
       _talker.handle(e, stack, 'Failed to export logs');
     }

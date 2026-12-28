@@ -4,18 +4,21 @@ import 'package:utopia_music/connection/live/live_api.dart';
 import 'package:utopia_music/generated/l10n.dart';
 import 'package:utopia_music/models/live_room.dart';
 import 'package:utopia_music/providers/auth_provider.dart';
+import 'package:utopia_music/utils/scroll_collapse_tracker.dart';
 import 'package:utopia_music/widgets/live/live_room_card.dart';
 
 class LiveFragment extends StatefulWidget {
   final ScrollController scrollController;
   final GlobalKey<RefreshIndicatorState> refreshIndicatorKey;
   final LiveApi? liveApi;
+  final Widget? headerWidget;
 
   const LiveFragment({
     super.key,
     required this.scrollController,
     required this.refreshIndicatorKey,
     this.liveApi,
+    this.headerWidget,
   });
 
   @override
@@ -170,22 +173,35 @@ class _LiveFragmentState extends State<LiveFragment>
   @override
   Widget build(BuildContext context) {
     super.build(context);
+    final double floatingTop = FloatingHeaderInset.of(context);
 
     if (_isInitialLoading &&
         _followedRooms.isEmpty &&
         _recommendedRooms.isEmpty) {
+      if (widget.headerWidget != null) {
+        return Column(
+          children: [
+            SizedBox(height: floatingTop),
+            widget.headerWidget!,
+            const Expanded(child: Center(child: CircularProgressIndicator())),
+          ],
+        );
+      }
       return const Center(child: CircularProgressIndicator());
     }
 
     if (_hasError && _followedRooms.isEmpty && _recommendedRooms.isEmpty) {
       return RefreshIndicator(
         key: widget.refreshIndicatorKey,
+        edgeOffset: floatingTop,
         onRefresh: _loadInitial,
         child: ListView(
           controller: widget.scrollController,
           physics: const AlwaysScrollableScrollPhysics(),
+          padding: EdgeInsets.only(top: floatingTop),
           children: [
-            SizedBox(height: MediaQuery.of(context).size.height * 0.28),
+            if (widget.headerWidget != null) widget.headerWidget!,
+            SizedBox(height: MediaQuery.of(context).size.height * 0.24),
             Center(
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
@@ -208,6 +224,7 @@ class _LiveFragmentState extends State<LiveFragment>
 
     return RefreshIndicator(
       key: widget.refreshIndicatorKey,
+      edgeOffset: floatingTop,
       onRefresh: _loadInitial,
       child: LayoutBuilder(
         builder: (context, constraints) {
@@ -224,6 +241,10 @@ class _LiveFragmentState extends State<LiveFragment>
               controller: widget.scrollController,
               physics: const AlwaysScrollableScrollPhysics(),
               slivers: [
+                if (floatingTop > 0)
+                  SliverToBoxAdapter(child: SizedBox(height: floatingTop)),
+                if (widget.headerWidget != null)
+                  SliverToBoxAdapter(child: widget.headerWidget!),
                 SliverToBoxAdapter(
                   child: _buildSectionHeader(
                     context,

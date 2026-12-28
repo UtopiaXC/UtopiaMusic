@@ -79,9 +79,9 @@ Future<T?> showLiquidGlassMenuOverlay<T>({
       opaque: false,
       barrierDismissible: true,
       barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
-      barrierColor: Colors.black.withValues(alpha: 0.08),
-      transitionDuration: const Duration(milliseconds: 220),
-      reverseTransitionDuration: const Duration(milliseconds: 160),
+      barrierColor: Colors.transparent,
+      transitionDuration: const Duration(milliseconds: 210),
+      reverseTransitionDuration: const Duration(milliseconds: 145),
       pageBuilder: (routeContext, animation, secondaryAnimation) {
         final size = MediaQuery.sizeOf(routeContext);
         final padding = MediaQuery.paddingOf(routeContext);
@@ -101,100 +101,129 @@ Future<T?> showLiquidGlassMenuOverlay<T>({
                 (resolvedAnchor.top - safeTop);
         final bool alignRight = resolvedAnchor.center.dx > size.width * 0.48;
 
-        final Widget menuCard = Material(
-          type: MaterialType.transparency,
-          child: IntrinsicWidth(
+        final LiquidGlassQuality quality = AppTheme.liquidGlassQualityOf(
+          routeContext,
+        );
+        final bool isHigh = quality == LiquidGlassQuality.high;
+        final bool isLowPower = quality == LiquidGlassQuality.lowPower;
+
+        final CurvedAnimation curved = CurvedAnimation(
+          parent: animation,
+          curve: Curves.easeOutCubic,
+          reverseCurve: Curves.easeInCubic,
+        );
+
+        // Estimate natural width without IntrinsicWidth double-pass layout so
+        // the route opens smoothly without stalling on the first frame.
+        final double resolvedMenuWidth = math.min(
+          math.max(minWidth, math.min(maxWidth, 232.0)),
+          safeRight - safeLeft,
+        );
+
+        final Widget menuCard = RepaintBoundary(
+          child: Material(
+            type: MaterialType.transparency,
             child: ConstrainedBox(
               constraints: BoxConstraints(
                 minWidth: math.min(minWidth, safeRight - safeLeft),
-                maxWidth: math.min(maxWidth, safeRight - safeLeft),
+                maxWidth: resolvedMenuWidth,
                 maxHeight: maxMenuHeight,
               ),
               child: LiquidGlassContainer(
-                borderRadius: BorderRadius.circular(22),
+                borderRadius: BorderRadius.circular(20),
                 highContrastScrim: true,
                 elevated: true,
-                blurSigma: 2.8,
-                refractionStrength: 22.0,
-                bezelWidth: 16.0,
-                chromaticAberration: 2.2,
+                blurSigma: isLowPower ? 1.5 : (isHigh ? 10.0 : 5.5),
+                refractionStrength: isHigh ? 12.0 : 7.0,
+                bezelWidth: isHigh ? 10.0 : 7.0,
+                chromaticAberration: isHigh ? 1.0 : 0.0,
                 padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 6),
-                child: SingleChildScrollView(
-                  physics: const BouncingScrollPhysics(),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: items.map((item) {
-                      if (item.isDivider) {
-                        return const Divider(height: 8, thickness: 0.6);
-                      }
-                      final bool isSelected =
-                          (showSelectionCheck &&
-                              selectedValue != null &&
-                              item.value == selectedValue) ||
-                          item.checked;
-                      final colorScheme = Theme.of(routeContext).colorScheme;
-                      final isDark =
-                          Theme.of(routeContext).brightness == Brightness.dark;
+                child: FadeTransition(
+                  opacity: Tween<double>(begin: 0.0, end: 1.0).animate(
+                    CurvedAnimation(
+                      parent: animation,
+                      curve: const Interval(0.05, 0.9, curve: Curves.easeOut),
+                      reverseCurve: Curves.easeIn,
+                    ),
+                  ),
+                  child: SingleChildScrollView(
+                    physics: const BouncingScrollPhysics(),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: items.map((item) {
+                        if (item.isDivider) {
+                          return const Divider(height: 8, thickness: 0.6);
+                        }
+                        final bool isSelected =
+                            (showSelectionCheck &&
+                                selectedValue != null &&
+                                item.value == selectedValue) ||
+                            item.checked;
+                        final colorScheme = Theme.of(routeContext).colorScheme;
+                        final isDark =
+                            Theme.of(routeContext).brightness == Brightness.dark;
 
-                      return InkWell(
-                        borderRadius: BorderRadius.circular(14),
-                        onTap: item.enabled
-                            ? () => Navigator.of(routeContext).pop(item.value)
-                            : null,
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 12,
-                            vertical: 10,
-                          ),
-                          decoration: isSelected
-                              ? BoxDecoration(
-                                  borderRadius: BorderRadius.circular(14),
-                                  color: colorScheme.primary.withValues(
-                                    alpha: isDark ? 0.24 : 0.14,
-                                  ),
-                                )
+                        return InkWell(
+                          borderRadius: BorderRadius.circular(14),
+                          onTap: item.enabled
+                              ? () => Navigator.of(routeContext).pop(item.value)
                               : null,
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Expanded(
-                                child: DefaultTextStyle.merge(
-                                  style: TextStyle(
-                                    fontSize: 14,
-                                    fontWeight: isSelected
-                                        ? FontWeight.w600
-                                        : FontWeight.w500,
-                                    color: !item.enabled
-                                        ? Theme.of(routeContext).disabledColor
-                                        : (isSelected
-                                              ? colorScheme.primary
-                                              : colorScheme.onSurface),
-                                  ),
-                                  child: IconTheme.merge(
-                                    data: IconThemeData(
-                                      size: 19,
-                                      color: isSelected
-                                          ? colorScheme.primary
-                                          : colorScheme.onSurfaceVariant,
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 10,
+                            ),
+                            decoration: isSelected
+                                ? BoxDecoration(
+                                    borderRadius: BorderRadius.circular(14),
+                                    color: colorScheme.primary.withValues(
+                                      alpha: isDark ? 0.24 : 0.14,
                                     ),
-                                    child: item.child ?? const SizedBox.shrink(),
+                                  )
+                                : null,
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Expanded(
+                                  child: DefaultTextStyle.merge(
+                                    style: TextStyle(
+                                      fontSize: 14,
+                                      fontWeight: isSelected
+                                          ? FontWeight.w600
+                                          : FontWeight.w500,
+                                      color: !item.enabled
+                                          ? Theme.of(routeContext).disabledColor
+                                          : (isSelected
+                                                ? colorScheme.primary
+                                                : colorScheme.onSurface),
+                                    ),
+                                    child: IconTheme.merge(
+                                      data: IconThemeData(
+                                        size: 19,
+                                        color: isSelected
+                                            ? colorScheme.primary
+                                            : colorScheme.onSurfaceVariant,
+                                      ),
+                                      child:
+                                          item.child ?? const SizedBox.shrink(),
+                                    ),
                                   ),
                                 ),
-                              ),
-                              if (isSelected) ...[
-                                const SizedBox(width: 8),
-                                Icon(
-                                  Icons.check_rounded,
-                                  size: 17,
-                                  color: colorScheme.primary,
-                                ),
+                                if (isSelected) ...[
+                                  const SizedBox(width: 8),
+                                  Icon(
+                                    Icons.check_rounded,
+                                    size: 17,
+                                    color: colorScheme.primary,
+                                  ),
+                                ],
                               ],
-                            ],
+                            ),
                           ),
-                        ),
-                      );
-                    }).toList(),
+                        );
+                      }).toList(),
+                    ),
                   ),
                 ),
               ),
@@ -229,19 +258,19 @@ Future<T?> showLiquidGlassMenuOverlay<T>({
           openBelow ? -0.9 : 0.9,
         );
 
-        final CurvedAnimation curved = CurvedAnimation(
-          parent: animation,
-          curve: const Cubic(0.16, 1.0, 0.3, 1.0),
-          reverseCurve: const Cubic(0.7, 0.0, 0.84, 0.0),
-        );
-
         return themes.wrap(
           Stack(
             children: [
               Positioned.fill(
-                child: GestureDetector(
-                  behavior: HitTestBehavior.translucent,
-                  onTap: () => Navigator.of(routeContext).pop(),
+                child: FadeTransition(
+                  opacity: curved,
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.translucent,
+                    onTap: () => Navigator.of(routeContext).pop(),
+                    child: ColoredBox(
+                      color: Colors.black.withValues(alpha: 0.14),
+                    ),
+                  ),
                 ),
               ),
               Positioned(
@@ -249,10 +278,16 @@ Future<T?> showLiquidGlassMenuOverlay<T>({
                 bottom: bottomPos,
                 left: leftPos,
                 right: rightPos,
-                child: ScaleTransition(
-                  alignment: scaleOrigin,
-                  scale: Tween<double>(begin: 0.86, end: 1.0).animate(curved),
-                  child: menuCard,
+                child: SlideTransition(
+                  position: Tween<Offset>(
+                    begin: Offset(0, openBelow ? -0.04 : 0.04),
+                    end: Offset.zero,
+                  ).animate(curved),
+                  child: ScaleTransition(
+                    alignment: scaleOrigin,
+                    scale: Tween<double>(begin: 0.90, end: 1.0).animate(curved),
+                    child: menuCard,
+                  ),
                 ),
               ),
             ],
@@ -517,7 +552,7 @@ class LiquidGlassPopupMenuButton<T> extends StatelessWidget {
         }
 
         return LiquidGlassIconButton(
-          size: compact ? 28.0 : 38.0,
+          size: compact ? 26.0 : 38.0,
           tooltip: tooltip,
           onPressed: enabled ? () => _openGlassMenu(triggerContext) : null,
           icon: icon ?? const Icon(Icons.more_vert),

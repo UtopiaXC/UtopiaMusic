@@ -224,45 +224,64 @@ class VideoApi {
         params: {'timezone_offset': '-480', 'type': 'video', 'offset': offset},
       );
 
-      if (data != null) {
-        if (data['code'] == 0) {
-          final items = data['data']['items'] as List;
+      if (data is Map) {
+        if (data['code'] == 0 && data['data'] is Map) {
+          final payload = data['data'] as Map;
+          final rawItems = payload['items'];
+          final items = rawItems is List ? rawItems : const [];
           final songs = <Song>[];
-          for (var item in items) {
-            if (item['type'] == 'DYNAMIC_TYPE_AV') {
-              final modules = item['modules'];
-              final moduleDynamic = modules['module_dynamic'];
-              final major = moduleDynamic['major'];
-              final archive = major['archive'];
-              final author = modules['module_author'];
+          for (final item in items) {
+            if (item is! Map) continue;
+            if (item['type'] != 'DYNAMIC_TYPE_AV') continue;
+            final modules = item['modules'];
+            if (modules is! Map) continue;
+            final moduleDynamic = modules['module_dynamic'];
+            final major = moduleDynamic is Map ? moduleDynamic['major'] : null;
+            final archive = major is Map ? major['archive'] : null;
+            final author = modules['module_author'];
+            if (archive is! Map || author is! Map) continue;
 
-              final stat = archive['stat'] as Map<String, dynamic>?;
-              songs.add(
-                Song(
-                  title: _unescape.convert(
-                    archive['title'] ?? S.of(context).common_no_title,
-                  ),
-                  artist: _unescape.convert(
-                    author['name'] ?? S.of(context).common_unknown,
-                  ),
-                  coverUrl: archive['cover'],
-                  lyrics: '',
-                  colorValue: 0xFF2196F3,
-                  bvid: archive['bvid'],
-                  cid: 0,
-                  durationSeconds: _parseDuration(archive['duration_text']),
-                  viewCount: _parseCount(stat?['play']),
-                  danmakuCount: _parseCount(stat?['danmaku']),
-                  isFollowed: true,
+            final bvid = archive['bvid']?.toString() ?? '';
+            if (bvid.isEmpty) continue;
+            final stat = archive['stat'] is Map ? archive['stat'] as Map : null;
+            final cover = archive['cover']?.toString() ?? '';
+            final title = archive['title']?.toString();
+            final authorName = author['name']?.toString();
+            songs.add(
+              Song(
+                title: _unescape.convert(
+                  (title != null && title.isNotEmpty)
+                      ? title
+                      : (context.mounted
+                            ? S.of(context).common_no_title
+                            : 'No title'),
                 ),
-              );
-            }
+                artist: _unescape.convert(
+                  (authorName != null && authorName.isNotEmpty)
+                      ? authorName
+                      : (context.mounted
+                            ? S.of(context).common_unknown
+                            : 'Unknown'),
+                ),
+                coverUrl: cover,
+                lyrics: '',
+                colorValue: 0xFF2196F3,
+                bvid: bvid,
+                cid: 0,
+                durationSeconds: _parseDuration(
+                  archive['duration_text']?.toString(),
+                ),
+                viewCount: _parseCount(stat?['play']),
+                danmakuCount: _parseCount(stat?['danmaku']),
+                isFollowed: true,
+              ),
+            );
           }
           return {
             'code': 0,
             'songs': songs,
-            'offset': data['data']['offset'] ?? '',
-            'has_more': data['data']['has_more'] ?? false,
+            'offset': payload['offset']?.toString() ?? '',
+            'has_more': payload['has_more'] == true,
           };
         } else {
           return {'code': data['code'], 'message': data['message']};

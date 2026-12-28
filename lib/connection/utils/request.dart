@@ -787,21 +787,26 @@ class Request {
     _isShowingAuthDialog = true;
 
     final context = navigatorKey.currentContext;
-    if (context != null) {
+    if (context != null && context.mounted) {
       await showDialog(
         context: context,
         barrierDismissible: false,
-        builder: (context) => AlertDialog(
-          title: Text(S.of(context).connection_error_login_invalid),
+        builder: (dialogContext) => AlertDialog(
+          title: Text(S.of(dialogContext).connection_error_login_invalid),
           content: Text(
-            '${S.of(context).connection_error_code}: $code\n${S.of(context).connection_error_message}: ${ErrorCode.getMessage(code)}\n\n${S.of(context).connection_error_login_invalid_description}',
+            '${S.of(dialogContext).connection_error_code}: $code\n${S.of(dialogContext).connection_error_message}: ${ErrorCode.getMessage(code)}\n\n${S.of(dialogContext).connection_error_login_invalid_description}',
           ),
           actions: [
             TextButton(
               onPressed: () async {
-                Navigator.of(context).pop();
+                Navigator.of(dialogContext).pop();
                 try {
-                  Provider.of<AuthProvider>(context, listen: false).logout();
+                  if (dialogContext.mounted) {
+                    Provider.of<AuthProvider>(
+                      dialogContext,
+                      listen: false,
+                    ).logout();
+                  }
                 } catch (e) {
                   Log.w(_tag, "Failed to invoke AuthProvider logout: $e");
                   await _cookieJar.deleteAll();
@@ -809,11 +814,11 @@ class Request {
                   await fetchGuestCookies();
                 }
               },
-              child: Text(S.of(context).weight_login_logout),
+              child: Text(S.of(dialogContext).weight_login_logout),
             ),
             TextButton(
-              onPressed: () => Navigator.of(context).pop(),
-              child: Text(S.of(context).common_cancel),
+              onPressed: () => Navigator.of(dialogContext).pop(),
+              child: Text(S.of(dialogContext).common_cancel),
             ),
           ],
         ),
@@ -828,19 +833,24 @@ class Request {
     _isShowingErrorDialog = true;
 
     final context = navigatorKey.currentContext;
-    if (context != null) {
+    if (context != null && context.mounted) {
       Future.microtask(() {
+        final activeContext = navigatorKey.currentContext;
+        if (activeContext == null || !activeContext.mounted) {
+          _isShowingErrorDialog = false;
+          return;
+        }
         showDialog(
-          context: context,
-          builder: (context) => AlertDialog(
-            title: Text(S.of(context).common_network_error),
+          context: activeContext,
+          builder: (dialogContext) => AlertDialog(
+            title: Text(S.of(dialogContext).common_network_error),
             content: Text(
-              '${S.of(context).connection_error_code}: $code\n${S.of(context).connection_error_message}: ${ErrorCode.getMessage(code)}\n${S.of(context).connection_error_detail}: $message',
+              '${S.of(dialogContext).connection_error_code}: $code\n${S.of(dialogContext).connection_error_message}: ${ErrorCode.getMessage(code)}\n${S.of(dialogContext).connection_error_detail}: $message',
             ),
             actions: [
               TextButton(
                 onPressed: () {
-                  Navigator.of(context).pop();
+                  Navigator.of(dialogContext).pop();
                   _isShowingErrorDialog = false;
                 },
                 child: const Text('确定'),

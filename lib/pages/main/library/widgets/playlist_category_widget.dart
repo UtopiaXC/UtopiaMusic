@@ -1,7 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/material.dart';
-import 'package:liquid_glass_easy/liquid_glass_easy.dart' as lge;
 import 'package:provider/provider.dart';
 import 'package:utopia_music/models/song.dart';
 import 'package:utopia_music/pages/main/library/widgets/online_playlist_detail_sheet.dart';
@@ -530,8 +529,8 @@ class _PlaylistCategoryWidgetState extends State<PlaylistCategoryWidget>
     if (isLiquidGlass) {
       return LiquidGlassSurface(
         margin: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
-        borderRadius: BorderRadius.circular(22),
-        useRealLens: true,
+        borderRadius: BorderRadius.circular(18),
+        useRealLens: false,
         child: body,
       );
     }
@@ -573,30 +572,40 @@ class _PlaylistCategoryWidgetState extends State<PlaylistCategoryWidget>
     );
 
     if (isLiquidGlass) {
+      final bool isDark = Theme.of(context).brightness == Brightness.dark;
       return Padding(
-        padding: const EdgeInsets.all(12.0),
-        child: LiquidGlassContainer(
-          borderRadius: BorderRadius.circular(24),
-          blurSigma: 1.8,
-          refractionStrength: 18.0,
-          bezelWidth: 12.0,
-          chromaticAberration: 1.5,
-          touch: const lge.LiquidGlassTouch.flexing(
-            lge.LiquidGlassFlex(holdScale: 0.03, tapScale: 0.04, stretch: 6),
+        padding: const EdgeInsets.fromLTRB(10.0, 10.0, 10.0, 4.0),
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            color: isDark
+                ? Colors.white.withValues(alpha: 0.06)
+                : Colors.black.withValues(alpha: 0.035),
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(
+              color: isDark
+                  ? Colors.white.withValues(alpha: 0.07)
+                  : Colors.black.withValues(alpha: 0.05),
+              width: 0.5,
+            ),
           ),
-          child: InkWell(
-            borderRadius: BorderRadius.circular(24),
-            onTap: () {
-              setState(() {
-                _isExpanded = !_isExpanded;
-                if (_isExpanded) {
-                  _expandController.forward();
-                } else {
-                  _expandController.reverse();
-                }
-              });
-            },
-            child: headerContent,
+          child: Material(
+            type: MaterialType.transparency,
+            borderRadius: BorderRadius.circular(14),
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              borderRadius: BorderRadius.circular(14),
+              onTap: () {
+                setState(() {
+                  _isExpanded = !_isExpanded;
+                  if (_isExpanded) {
+                    _expandController.forward();
+                  } else {
+                    _expandController.reverse();
+                  }
+                });
+              },
+              child: headerContent,
+            ),
           ),
         ),
       );

@@ -3,6 +3,7 @@
 #include <dwmapi.h>
 #include <roapi.h>
 #include <shellapi.h>
+#include <shobjidl.h>
 #include <systemmediatransportcontrolsinterop.h>
 #include <windows.media.h>
 #include <windowsx.h>
@@ -258,6 +259,171 @@ class DesktopBridge::Impl {
         [this](const auto& call, auto result) {
           HandleLyricsMethod(call, std::move(result));
         });
+
+    file_export_channel_ =
+        std::make_unique<flutter::MethodChannel<flutter::EncodableValue>>(
+            messenger, "com.utopiaxc.utopia.music/file_export", &codec);
+    file_export_channel_->SetMethodCallHandler(
+        [this](const auto& call, auto result) {
+          HandleFileExportMethod(call, std::move(result));
+        });
+  }
+
+  // ---- Native File Export (IFileSaveDialog) ----
+  void HandleFileExportMethod(
+      const flutter::MethodCall<flutter::EncodableValue>& call,
+      std::unique_ptr<flutter::MethodResult<flutter::EncodableValue>> result) {
+    if (call.method_name() != "saveFile") {
+      result->NotImplemented();
+      return;
+    }
+    const auto* map = std::get_if<flutter::EncodableMap>(call.arguments());
+    if (!map) {
+      result->Success(flutter::EncodableValue(flutter::EncodableMap{
+          {flutter::EncodableValue("status"), flutter::EncodableValue("error")},
+          {flutter::EncodableValue("message"),
+           flutter::EncodableValue("Invalid arguments")},
+      }));
+      return;
+    }
+    const std::string file_name = GetStringArg(*map, "fileName");
+    auto bytes_it = map->find(flutter::EncodableValue("bytes"));
+    if (bytes_it == map->end()) {
+      result->Success(flutter::EncodableValue(flutter::EncodableMap{
+          {flutter::EncodableValue("status"), flutter::EncodableValue("error")},
+          {flutter::EncodableValue("message"),
+           flutter::EncodableValue("Missing bytes")},
+      }));
+      return;
+    }
+    const auto* bytes = std::get_if<std::vector<uint8_t>>(&bytes_it->second);
+    if (!bytes) {
+      result->Success(flutter::EncodableValue(flutter::EncodableMap{
+          {flutter::EncodableValue("status"), flutter::EncodableValue("error")},
+          {flutter::EncodableValue("message"),
+           flutter::EncodableValue("Invalid bytes payload")},
+      }));
+      return;
+    }
+
+    ComPtr<IFileSaveDialog> dialog;
+    HRESULT hr = CoCreateInstance(CLSID_FileSaveDialog, nullptr,
+                                  CLSCTX_INPROC_SERVER, IID_PPV_ARGS(&dialog));
+    if (FAILED(hr) || !dialog) {
+      result->Success(flutter::EncodableValue(flutter::EncodableMap{
+          {flutter::EncodableValue("status"), flutter::EncodableValue("error")},
+          {flutter::EncodableValue("message"),
+           flutter::EncodableValue("Failed to open Save dialog")},
+      }));
+      return;
+    }
+
+    DWORD options = 0;
+    if (SUCCEEDED(dialog->GetOptions(&options))) {
+      dialog->SetOptions(options | FOS_FORCEFILESYSTEM | FOS_OVERWRITEPROMPT);
+    }
+    COMDLG_FILTERSPEC filters[] = {
+        {L"Log Files (*.log)", L"*.log"},
+        {L"Text Files (*.txt)", L"*.txt"},
+        {L"All Files (*.*)", L"*.*"},
+    };
+    dialog->SetFileTypes(ARRAYSIZE(filters), filters);
+    dialog->SetDefaultExtension(L"log");
+    const std::wstring default_name =
+        file_name.empty() ? L"UtopiaMusic.log" : Utf8ToWide(file_name);
+    dialog->SetFileName(default_name.c_str());
+
+    hr = dialog->Show(hwnd_);
+    if (hr == HRESULT_FROM_WIN32(ERROR_CANCELLED)) {
+      result->Success(flutter::EncodableValue(flutter::EncodableMap{
+          {flutter::EncodableValue("status"),
+           flutter::EncodableValue("cancelled")},
+      }));
+      return;
+    }
+    if (FAILED(hr)) {
+      result->Success(flutter::EncodableValue(flutter::EncodableMap{
+          {flutter::EncodableValue("status"), flutter::EncodableValue("error")},
+          {flutter::EncodableValue("message"),
+           flutter::EncodableValue("Save dialog failed")},
+      }));
+      return;
+    }
+
+    ComPtr<IShellItem> item;
+    if (FAILED(dialog->GetResult(&item)) || !item) {
+      result->Success(flutter::EncodableValue(flutter::EncodableMap{
+          {flutter::EncodableValue("status"), flutter::EncodableValue("error")},
+          {flutter::EncodableValue("message"),
+           flutter::EncodableValue("Failed to resolve selected path")},
+      }));
+      return;
+    }
+
+    PWSTR raw_path = nullptr;
+    if (FAILED(item->GetDisplayName(SIGDN_FILESYSPATH, &raw_path)) ||
+        !raw_path) {
+      result->Success(flutter::EncodableValue(flutter::EncodableMap{
+          {flutter::EncodableValue("status"), flutter::EncodableValue("error")},
+          {flutter::EncodableValue("message"),
+           flutter::EncodableValue("Failed to get file path")},
+      }));
+      return;
+    }
+    std::wstring wide_path(raw_path);
+    CoTaskMemFree(raw_path);
+
+    HANDLE file = CreateFileW(wide_path.c_str(), GENERIC_WRITE, 0, nullptr,
+                              CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
+    if (file == INVALID_HANDLE_VALUE) {
+      result->Success(flutter::EncodableValue(flutter::EncodableMap{
+          {flutter::EncodableValue("status"), flutter::EncodableValue("error")},
+          {flutter::EncodableValue("message"),
+           flutter::EncodableValue("Failed to open destination file")},
+      }));
+      return;
+    }
+
+    bool write_ok = true;
+    size_t written_total = 0;
+    while (written_total < bytes->size()) {
+      DWORD chunk = static_cast<DWORD>(
+          min<size_t>(bytes->size() - written_total, 64 * 1024));
+      DWORD written = 0;
+      if (!WriteFile(file, bytes->data() + written_total, chunk, &written,
+                     nullptr) ||
+          written == 0) {
+        write_ok = false;
+        break;
+      }
+      written_total += written;
+    }
+    CloseHandle(file);
+
+    if (!write_ok) {
+      result->Success(flutter::EncodableValue(flutter::EncodableMap{
+          {flutter::EncodableValue("status"), flutter::EncodableValue("error")},
+          {flutter::EncodableValue("message"),
+           flutter::EncodableValue("Failed to write file")},
+      }));
+      return;
+    }
+
+    int utf8_len = WideCharToMultiByte(
+        CP_UTF8, 0, wide_path.data(), static_cast<int>(wide_path.size()),
+        nullptr, 0, nullptr, nullptr);
+    std::string utf8_path(utf8_len > 0 ? static_cast<size_t>(utf8_len) : 0,
+                          '\0');
+    if (utf8_len > 0) {
+      WideCharToMultiByte(CP_UTF8, 0, wide_path.data(),
+                          static_cast<int>(wide_path.size()), utf8_path.data(),
+                          utf8_len, nullptr, nullptr);
+    }
+
+    result->Success(flutter::EncodableValue(flutter::EncodableMap{
+        {flutter::EncodableValue("status"), flutter::EncodableValue("saved")},
+        {flutter::EncodableValue("path"), flutter::EncodableValue(utf8_path)},
+    }));
   }
 
   // ---- Window methods ----
@@ -298,8 +464,8 @@ class DesktopBridge::Impl {
       force_quit_ = true;
       DestroyLyricsWindow();
       RemoveTrayIcon();
-      DestroyWindow(hwnd_);
       result->Success();
+      PostMessageW(hwnd_, WM_CLOSE, 0, 0);
     } else if (method == "setAlwaysOnTop") {
       bool on_top = false;
       if (auto* map = std::get_if<flutter::EncodableMap>(call.arguments())) {
@@ -1063,6 +1229,8 @@ class DesktopBridge::Impl {
       media_channel_;
   std::unique_ptr<flutter::MethodChannel<flutter::EncodableValue>>
       lyrics_channel_;
+  std::unique_ptr<flutter::MethodChannel<flutter::EncodableValue>>
+      file_export_channel_;
 
   bool tray_added_ = false;
   std::string tray_song_title_;

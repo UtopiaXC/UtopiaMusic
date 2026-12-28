@@ -1,4 +1,7 @@
+import 'dart:ui' as ui;
+
 import 'package:flutter/material.dart';
+import 'package:liquid_glass_easy/liquid_glass_easy.dart' as lge;
 import 'package:provider/provider.dart';
 import 'package:utopia_music/pages/main/library/downloaded_sheet.dart';
 import 'package:utopia_music/pages/main/library/widgets/playlist_category_widget.dart';
@@ -8,7 +11,7 @@ import 'package:utopia_music/providers/library_provider.dart';
 import 'package:utopia_music/services/database_service.dart';
 import 'package:utopia_music/theme/app_theme.dart';
 import 'package:utopia_music/theme/fluent_theme.dart';
-import 'package:utopia_music/utils/platform_utils.dart';
+import 'package:utopia_music/utils/scroll_collapse_tracker.dart';
 import 'package:utopia_music/widgets/common/liquid_glass_container.dart';
 import 'package:utopia_music/widgets/common/liquid_glass_controls.dart';
 import 'package:utopia_music/widgets/common/liquid_glass_switch.dart';
@@ -24,14 +27,28 @@ class MusicPage extends StatefulWidget {
   State<MusicPage> createState() => _MusicPageState();
 }
 
-class _MusicPageState extends State<MusicPage> {
+class _MusicPageState extends State<MusicPage>
+    with SingleTickerProviderStateMixin {
   late VoidCallback _authListener;
   final UserApi _userApi = UserApi();
   AuthProvider? _authProvider;
+  final ScrollCollapseTracker _collapseTracker = ScrollCollapseTracker(
+    collapseDistance: 220.0,
+    expandThreshold: 140.0,
+    expandDistance: 180.0,
+    topResetThreshold: 8.0,
+  );
+  late final AnimationController _headerCollapseController;
+  double? _snapTarget;
 
   @override
   void initState() {
     super.initState();
+    _headerCollapseController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 280),
+      value: 0.0,
+    );
     _authListener = () {
       if (!mounted) return;
       final authProvider = _authProvider;
@@ -46,8 +63,44 @@ class _MusicPageState extends State<MusicPage> {
 
   @override
   void dispose() {
+    _headerCollapseController.dispose();
     _authProvider?.removeListener(_authListener);
     super.dispose();
+  }
+
+  void _animateHeaderTo(double target) {
+    if (_snapTarget == target && _headerCollapseController.isAnimating) return;
+    if ((_headerCollapseController.value - target).abs() < 0.001) {
+      _collapseTracker.setProgress(target);
+      _snapTarget = target;
+      return;
+    }
+    _snapTarget = target;
+    _collapseTracker.setProgress(target);
+    _headerCollapseController.animateTo(
+      target,
+      duration: const Duration(milliseconds: 280),
+      curve: Curves.easeOutCubic,
+    );
+  }
+
+  bool _handleScrollNotification(ScrollNotification notification) {
+    final action = _collapseTracker.handleNotification(notification);
+    switch (action) {
+      case ScrollCollapseAction.update:
+        _snapTarget = null;
+        _headerCollapseController.value = _collapseTracker.progress;
+        break;
+      case ScrollCollapseAction.snapToCollapsed:
+        _animateHeaderTo(1.0);
+        break;
+      case ScrollCollapseAction.snapToExpanded:
+        _animateHeaderTo(0.0);
+        break;
+      case ScrollCollapseAction.none:
+        break;
+    }
+    return false;
   }
 
   void _handleCreateLocalPlaylist() {
@@ -164,7 +217,11 @@ class _MusicPageState extends State<MusicPage> {
   @override
   Widget build(BuildContext context) {
     final isDesktop =
-        PlatformUtils.isDesktop || FluentTheme.isFluent(context);
+        FluentTheme.isFluent(context) && MediaQuery.sizeOf(context).width > 600;
+
+    final double safeTop = MediaQuery.paddingOf(context).top;
+    const double headerBarHeight = 52.0;
+    final double mobileTopInset = isDesktop ? 0.0 : safeTop + headerBarHeight + 4.0;
 
     final listContent = Consumer<LibraryProvider>(
       builder: (context, libraryProvider, child) {
@@ -172,7 +229,7 @@ class _MusicPageState extends State<MusicPage> {
         final fullList = libraryProvider.categoryOrder;
 
         return ReorderableListView.builder(
-          padding: const EdgeInsets.only(top: 8, bottom: 120),
+          padding: EdgeInsets.only(top: 8 + mobileTopInset, bottom: 120),
           itemCount: visibleCategories.length,
           buildDefaultDragHandles: false,
           onReorder: (oldIndex, newIndex) {
@@ -292,60 +349,176 @@ class _MusicPageState extends State<MusicPage> {
       );
     }
 
-    return Scaffold(
-      backgroundColor: AppTheme.isLiquidGlass(context)
-          ? Colors.transparent
-          : null,
-      appBar: AppBar(
-        centerTitle: true,
-        title: Text(S.of(context).pages_tag_library),
-        actions: [
-          LiquidGlassIconButton(
-            icon: const Icon(Icons.download),
-            onPressed: _showDownloads,
-          ),
-          const SizedBox(width: 6),
-          LiquidGlassPopupMenuButton<String>(
-            icon: const Icon(Icons.more_vert),
-            onSelected: (value) {
-              if (value == 'create_local') {
-                _handleCreateLocalPlaylist();
-              } else if (value == 'create_bilibili') {
-                _handleCreateBilibiliFolder();
-              }
-            },
-            itemBuilder: (BuildContext context) {
-              return [
-                PopupMenuItem<String>(
-                  value: 'create_bilibili',
-                  child: Row(
-                    children: [
-                      const Icon(Icons.folder_special_outlined, size: 20),
-                      const SizedBox(width: 12),
-                      Text(
-                        S.of(context).common_save_in_bilibili_favourite_folder,
-                      ),
-                    ],
-                  ),
-                ),
-                PopupMenuItem<String>(
-                  value: 'create_local',
-                  child: Row(
-                    children: [
-                      const Icon(Icons.add_circle_outline, size: 20),
-                      const SizedBox(width: 12),
-                      Text(S.of(context).pages_libiray_create_local_song_list),
-                    ],
-                  ),
-                ),
-              ];
-            },
-          ),
-          const SizedBox(width: 8),
-        ],
+    final bool isLiquidGlass = AppTheme.isLiquidGlass(context);
+    final colorScheme = Theme.of(context).colorScheme;
+    final double screenWidth = MediaQuery.sizeOf(context).width;
+    const double orbSize = 40.0;
+    const double sidePad = 14.0;
+    const double orbGap = 8.0;
+    final double collapsedRightClusterWidth = orbSize * 2 + orbGap;
+
+    Widget buildActionOrb({required Widget child}) {
+      if (isLiquidGlass) {
+        return SizedBox(width: orbSize, height: orbSize, child: child);
+      }
+      return Material(
+        color: colorScheme.surfaceContainerHigh.withValues(alpha: 0.75),
+        elevation: 0.0,
+        shape: const CircleBorder(),
+        clipBehavior: Clip.antiAlias,
+        child: SizedBox(width: orbSize, height: orbSize, child: child),
+      );
+    }
+
+    final Widget downloadButton = buildActionOrb(
+      child: LiquidGlassIconButton(
+        size: orbSize,
+        icon: const Icon(Icons.download_rounded, size: 21),
+        onPressed: _showDownloads,
       ),
-      body: LiquidGlassScrollWrapper(
-        child: RefreshIndicator(onRefresh: _handleRefresh, child: listContent),
+    );
+
+    final Widget moreButton = buildActionOrb(
+      child: LiquidGlassPopupMenuButton<String>(
+        icon: const Icon(Icons.more_vert_rounded, size: 21),
+        padding: EdgeInsets.zero,
+        constraints: const BoxConstraints.tightFor(
+          width: orbSize,
+          height: orbSize,
+        ),
+        onSelected: (value) {
+          if (value == 'create_local') {
+            _handleCreateLocalPlaylist();
+          } else if (value == 'create_bilibili') {
+            _handleCreateBilibiliFolder();
+          }
+        },
+        itemBuilder: (BuildContext context) {
+          return [
+            PopupMenuItem<String>(
+              value: 'create_bilibili',
+              child: Row(
+                children: [
+                  const Icon(Icons.folder_special_outlined, size: 20),
+                  const SizedBox(width: 12),
+                  Text(
+                    S.of(context).common_save_in_bilibili_favourite_folder,
+                  ),
+                ],
+              ),
+            ),
+            PopupMenuItem<String>(
+              value: 'create_local',
+              child: Row(
+                children: [
+                  const Icon(Icons.add_circle_outline, size: 20),
+                  const SizedBox(width: 12),
+                  Text(S.of(context).pages_libiray_create_local_song_list),
+                ],
+              ),
+            ),
+          ];
+        },
+      ),
+    );
+
+    return Scaffold(
+      backgroundColor: isLiquidGlass ? Colors.transparent : null,
+      body: Stack(
+        children: [
+          Positioned.fill(
+            child: NotificationListener<ScrollNotification>(
+              onNotification: _handleScrollNotification,
+              child: LiquidGlassScrollWrapper(
+                child: RefreshIndicator(
+                  edgeOffset: mobileTopInset,
+                  onRefresh: _handleRefresh,
+                  child: listContent,
+                ),
+              ),
+            ),
+          ),
+          Positioned(
+            left: 0,
+            right: 0,
+            top: 0,
+            height: safeTop + headerBarHeight,
+            child: AnimatedBuilder(
+              animation: _headerCollapseController,
+              builder: (context, _) {
+                final double t = _headerCollapseController.value;
+                final double titleOpacity = (1.0 - t * 1.45).clamp(0.0, 1.0);
+                final double barWidth = ui.lerpDouble(
+                  screenWidth,
+                  collapsedRightClusterWidth + sidePad * 2,
+                  t,
+                )!;
+
+                final Widget headerRow = Stack(
+                  children: [
+                    // Solid opaque bar surface matching bottom NavigationBar when expanded;
+                    // shrinks/fades to transparent leaving just the two floating orbs when collapsed.
+                    if (!isLiquidGlass && titleOpacity > 0.01)
+                      Positioned(
+                        right: 0,
+                        top: 0,
+                        width: barWidth,
+                        height: safeTop + headerBarHeight,
+                        child: Opacity(
+                          opacity: titleOpacity,
+                          child: IgnorePointer(
+                            child: ColoredBox(
+                              color:
+                                  Theme.of(
+                                    context,
+                                  ).navigationBarTheme.backgroundColor ??
+                                  colorScheme.surfaceContainer,
+                            ),
+                          ),
+                        ),
+                      ),
+                    if (titleOpacity > 0.01)
+                      Positioned(
+                        left: ui.lerpDouble(0.0, 56.0, t)!,
+                        right: ui.lerpDouble(0.0, 56.0, t)!,
+                        top: safeTop + 6,
+                        height: orbSize,
+                        child: IgnorePointer(
+                          child: Opacity(
+                            opacity: titleOpacity,
+                            child: Center(
+                              child: Text(
+                                S.of(context).pages_tag_library,
+                                style: Theme.of(context).textTheme.titleLarge
+                                    ?.copyWith(fontWeight: FontWeight.w600),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    Positioned(
+                      right: sidePad,
+                      top: safeTop + 6,
+                      height: orbSize,
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          downloadButton,
+                          const SizedBox(width: orbGap),
+                          moreButton,
+                        ],
+                      ),
+                    ),
+                  ],
+                );
+
+                return isLiquidGlass
+                    ? lge.LiquidGlassBatch(child: headerRow)
+                    : headerRow;
+              },
+            ),
+          ),
+        ],
       ),
     );
   }

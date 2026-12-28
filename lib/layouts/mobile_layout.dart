@@ -7,6 +7,7 @@ import 'package:provider/provider.dart';
 import 'package:utopia_music/generated/l10n.dart';
 import 'package:utopia_music/providers/player_provider.dart';
 import 'package:utopia_music/theme/app_theme.dart';
+import 'package:utopia_music/utils/scroll_collapse_tracker.dart';
 import 'package:utopia_music/widgets/common/liquid_glass_container.dart';
 import 'package:utopia_music/widgets/player/full_player_card.dart';
 import 'package:utopia_music/widgets/player/mini_player.dart';
@@ -40,22 +41,22 @@ class _MobileLayoutState extends State<MobileLayout>
 
   final GlobalKey _md3BarKey = GlobalKey();
   double? _measuredMd3BarHeight;
-  bool _isBottomBarCollapsed = false;
-  double _scrollDeltaAccumulator = 0.0;
+  final ScrollCollapseTracker _collapseTracker = ScrollCollapseTracker(
+    collapseDistance: 240.0,
+    expandThreshold: 140.0,
+    expandDistance: 200.0,
+    topResetThreshold: 8.0,
+  );
   late final AnimationController _collapseController;
-  late final Animation<double> _collapseAnim;
+  double? _snapTarget;
 
   @override
   void initState() {
     super.initState();
     _collapseController = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 300),
-    );
-    _collapseAnim = CurvedAnimation(
-      parent: _collapseController,
-      curve: Curves.easeOutCubic,
-      reverseCurve: Curves.easeOutCubic,
+      duration: const Duration(milliseconds: 280),
+      value: 0.0,
     );
   }
 
@@ -63,8 +64,8 @@ class _MobileLayoutState extends State<MobileLayout>
   void didUpdateWidget(covariant MobileLayout oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.selectedIndex != widget.selectedIndex &&
-        _isBottomBarCollapsed) {
-      _setCollapsed(false);
+        _collapseController.value > 0.0) {
+      _animateCollapseTo(0.0);
     }
   }
 
@@ -74,50 +75,37 @@ class _MobileLayoutState extends State<MobileLayout>
     super.dispose();
   }
 
-  void _setCollapsed(bool collapsed) {
-    if (_isBottomBarCollapsed == collapsed) return;
-    _scrollDeltaAccumulator = 0.0;
-    setState(() {
-      _isBottomBarCollapsed = collapsed;
-    });
-    if (collapsed) {
-      _collapseController.forward();
-    } else {
-      _collapseController.reverse();
+  void _animateCollapseTo(double target) {
+    if (_snapTarget == target && _collapseController.isAnimating) return;
+    if ((_collapseController.value - target).abs() < 0.001) {
+      _collapseTracker.setProgress(target);
+      _snapTarget = target;
+      return;
     }
+    _snapTarget = target;
+    _collapseTracker.setProgress(target);
+    _collapseController.animateTo(
+      target,
+      duration: const Duration(milliseconds: 280),
+      curve: Curves.easeOutCubic,
+    );
   }
 
   bool _handleScrollNotification(ScrollNotification notification) {
-    if (notification.metrics.axis != Axis.vertical) return false;
-
-    final metrics = notification.metrics;
-    if (metrics.pixels <= 8.0) {
-      if (_isBottomBarCollapsed) _setCollapsed(false);
-      _scrollDeltaAccumulator = 0.0;
-      return false;
-    }
-
-    if (metrics.pixels < 0 || metrics.pixels > metrics.maxScrollExtent) {
-      return false;
-    }
-
-    if (notification is ScrollUpdateNotification) {
-      final delta = notification.scrollDelta;
-      if (delta == null || delta == 0) return false;
-
-      if ((_scrollDeltaAccumulator > 0 && delta < 0) ||
-          (_scrollDeltaAccumulator < 0 && delta > 0)) {
-        _scrollDeltaAccumulator = 0.0;
-      }
-      _scrollDeltaAccumulator += delta;
-
-      if (_scrollDeltaAccumulator > 22.0 &&
-          metrics.pixels > 24.0 &&
-          !_isBottomBarCollapsed) {
-        _setCollapsed(true);
-      } else if (_scrollDeltaAccumulator < -18.0 && _isBottomBarCollapsed) {
-        _setCollapsed(false);
-      }
+    final action = _collapseTracker.handleNotification(notification);
+    switch (action) {
+      case ScrollCollapseAction.update:
+        _snapTarget = null;
+        _collapseController.value = _collapseTracker.progress;
+        break;
+      case ScrollCollapseAction.snapToCollapsed:
+        _animateCollapseTo(1.0);
+        break;
+      case ScrollCollapseAction.snapToExpanded:
+        _animateCollapseTo(0.0);
+        break;
+      case ScrollCollapseAction.none:
+        break;
     }
     return false;
   }
@@ -266,7 +254,7 @@ class _MobileLayoutState extends State<MobileLayout>
       ),
     );
 
-    if (!isLiquidGlass && !_isBottomBarCollapsed) {
+    if (!isLiquidGlass && _collapseController.value < 0.01) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted) return;
         final ctx = _md3BarKey.currentContext;
@@ -304,10 +292,10 @@ class _MobileLayoutState extends State<MobileLayout>
     );
 
     final Widget bodyStack = AnimatedBuilder(
-      animation: _collapseAnim,
+      animation: _collapseController,
       child: paddedPagesStack,
       builder: (context, child) {
-        final double t = _collapseAnim.value;
+        final double t = _collapseController.value;
         final double miniLeft = ui.lerpDouble(
           _sideInset,
           _sideInset + _collapsedOrbSize + _orbToMiniGap,
@@ -441,7 +429,7 @@ class _MobileLayoutState extends State<MobileLayout>
                       label: _activeTabLabel(context, widget.selectedIndex),
                       child: GestureDetector(
                         behavior: HitTestBehavior.opaque,
-                        onTap: () => _setCollapsed(false),
+                        onTap: () => _animateCollapseTo(0.0),
                         child: LiquidGlassContainer(
                           width: barWidth,
                           height: _barHeight,
@@ -476,7 +464,7 @@ class _MobileLayoutState extends State<MobileLayout>
                     label: _activeTabLabel(context, widget.selectedIndex),
                     child: GestureDetector(
                       behavior: HitTestBehavior.opaque,
-                      onTap: () => _setCollapsed(false),
+                      onTap: () => _animateCollapseTo(0.0),
                       child: Material(
                         color: colorScheme.surfaceContainerHigh,
                         elevation: 3.0,

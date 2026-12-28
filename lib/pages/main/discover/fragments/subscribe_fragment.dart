@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:utopia_music/connection/user/user.dart';
 import 'package:utopia_music/providers/auth_provider.dart';
+import 'package:utopia_music/utils/scroll_collapse_tracker.dart';
 import 'package:utopia_music/widgets/fluent/fluent_widgets.dart';
 import 'package:utopia_music/widgets/user/space_sheet.dart';
 import 'package:utopia_music/widgets/user/user_list_item.dart';
@@ -11,11 +12,13 @@ import 'package:utopia_music/generated/l10n.dart';
 class SubscribeFragment extends StatefulWidget {
   final ScrollController scrollController;
   final GlobalKey<RefreshIndicatorState> refreshIndicatorKey;
+  final Widget? headerWidget;
 
   const SubscribeFragment({
     super.key,
     required this.scrollController,
     required this.refreshIndicatorKey,
+    this.headerWidget,
   });
 
   @override
@@ -93,7 +96,8 @@ class _SubscribeFragmentState extends State<SubscribeFragment>
     return Consumer<AuthProvider>(
       builder: (context, authProvider, child) {
         if (!authProvider.isLoggedIn) {
-          return Center(
+          final double floatingTop = FloatingHeaderInset.of(context);
+          final prompt = Center(
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
@@ -108,10 +112,21 @@ class _SubscribeFragmentState extends State<SubscribeFragment>
               ],
             ),
           );
+          if (widget.headerWidget == null) return prompt;
+          return Column(
+            children: [
+              SizedBox(height: floatingTop),
+              widget.headerWidget!,
+              Expanded(child: prompt),
+            ],
+          );
         }
 
+        final double floatingTop = FloatingHeaderInset.of(context);
+        final bool hasHeader = widget.headerWidget != null;
         return RefreshIndicator(
           key: widget.refreshIndicatorKey,
+          edgeOffset: floatingTop,
           onRefresh: () => _loadData(refresh: true),
           child: NotificationListener<ScrollNotification>(
             onNotification: (notification) {
@@ -129,8 +144,13 @@ class _SubscribeFragmentState extends State<SubscribeFragment>
               radius: const Radius.circular(3),
               child: ListView.builder(
                 controller: widget.scrollController,
-                itemCount: _users.length + 1,
+                padding: EdgeInsets.only(top: floatingTop, bottom: 120),
+                itemCount: _users.length + 1 + (hasHeader ? 1 : 0),
                 itemBuilder: (context, index) {
+                  if (hasHeader) {
+                    if (index == 0) return widget.headerWidget!;
+                    index -= 1;
+                  }
                   if (index == _users.length) {
                     if (_isLoading) {
                       return const Padding(

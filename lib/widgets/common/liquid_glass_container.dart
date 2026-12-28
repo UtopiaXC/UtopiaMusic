@@ -165,21 +165,21 @@ class LiquidGlassContainer extends StatelessWidget {
         ),
         specular: lge.LiquidGlassLight.specular(
           angle: 39,
-          thickness: isHigh ? 5.0 : 3.8,
-          intensity: (resolvedHighlight * (isDark ? 0.72 : 1.0)).clamp(
-            0.2,
-            1.6,
+          thickness: isHigh ? 2.6 : 1.8,
+          intensity: (resolvedHighlight * (isDark ? 0.42 : 0.68)).clamp(
+            0.12,
+            0.95,
           ),
-          color: Colors.white.withValues(alpha: isDark ? 0.42 : 0.86),
+          color: Colors.white.withValues(alpha: isDark ? 0.28 : 0.72),
         ),
         glow: lge.LiquidGlassLight.glow(
           angle: 129,
-          thickness: isHigh ? 9.0 : 6.5,
-          intensity: (resolvedHighlight * (isDark ? 0.38 : 0.56)).clamp(
-            0.1,
-            1.0,
+          thickness: isHigh ? 5.0 : 3.5,
+          intensity: (resolvedHighlight * (isDark ? 0.18 : 0.30)).clamp(
+            0.05,
+            0.55,
           ),
-          color: Colors.white.withValues(alpha: isDark ? 0.18 : 0.42),
+          color: Colors.white.withValues(alpha: isDark ? 0.10 : 0.26),
         ),
         color: resolvedTint,
         blur: resolvedBlur,
@@ -402,7 +402,6 @@ class LiquidGlassSurface extends StatelessWidget {
     BorderRadius borderRadius = const BorderRadius.all(Radius.circular(14)),
   }) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final glass = AppTheme.glassOf(context);
     final surface = Theme.of(context).colorScheme.surfaceContainerLow;
     final Color topTint = Color.alphaBlend(
       Colors.white.withValues(alpha: isDark ? 0.08 : 0.45),
@@ -412,9 +411,9 @@ class LiquidGlassSurface extends StatelessWidget {
       Colors.white.withValues(alpha: isDark ? 0.03 : 0.25),
       surface.withValues(alpha: isDark ? 0.62 : 0.66),
     );
-    final Color borderColor = glass.enabled
-        ? glass.borderColor.withValues(alpha: isDark ? 0.24 : 0.80)
-        : Colors.white.withValues(alpha: isDark ? 0.20 : 0.75);
+    final Color borderColor = isDark
+        ? Colors.white.withValues(alpha: 0.085)
+        : Colors.black.withValues(alpha: 0.06);
 
     return BoxDecoration(
       borderRadius: borderRadius,
@@ -423,13 +422,13 @@ class LiquidGlassSurface extends StatelessWidget {
         end: Alignment.bottomRight,
         colors: [topTint, bottomTint],
       ),
-      border: Border.all(color: borderColor, width: 1.0),
+      border: Border.all(color: borderColor, width: 0.5),
       boxShadow: [
         BoxShadow(
-          color: Colors.black.withValues(alpha: isDark ? 0.22 : 0.05),
-          blurRadius: 12,
-          spreadRadius: -2,
-          offset: const Offset(0, 4),
+          color: Colors.black.withValues(alpha: isDark ? 0.16 : 0.04),
+          blurRadius: 10,
+          spreadRadius: -3,
+          offset: const Offset(0, 3),
         ),
       ],
     );
@@ -486,10 +485,13 @@ class LiquidGlassSurface extends StatelessWidget {
     final bool isHigh = AppTheme.isLiquidGlassHighQuality(context);
     final colorScheme = Theme.of(context).colorScheme;
     final double cornerRadius = _resolveRadius();
-    final Widget inner = Material(
-      type: MaterialType.transparency,
+    final Widget inner = ClipRRect(
       borderRadius: resolvedRadius,
-      child: padding != null ? Padding(padding: padding!, child: child) : child,
+      child: Material(
+        type: MaterialType.transparency,
+        borderRadius: resolvedRadius,
+        child: padding != null ? Padding(padding: padding!, child: child) : child,
+      ),
     );
 
     if (useRealLens && isHigh) {
@@ -499,27 +501,28 @@ class LiquidGlassSurface extends StatelessWidget {
           shape: lge.LiquidGlassShape.continuousRoundedRectangle(
             cornerRadius: cornerRadius,
           ),
+          // Native iOS-style subtle hairline card rim instead of thick bezel.
           specular: lge.LiquidGlassLight.specular(
             angle: 39,
-            thickness: 4.5,
-            intensity: isDark ? 0.72 : 1.0,
-            color: Colors.white.withValues(alpha: isDark ? 0.42 : 0.86),
+            thickness: 1.4,
+            intensity: isDark ? 0.22 : 0.42,
+            color: Colors.white.withValues(alpha: isDark ? 0.22 : 0.62),
           ),
           glow: lge.LiquidGlassLight.glow(
             angle: 129,
-            thickness: 8.0,
-            intensity: isDark ? 0.32 : 0.50,
-            color: Colors.white.withValues(alpha: isDark ? 0.18 : 0.40),
+            thickness: 2.8,
+            intensity: isDark ? 0.08 : 0.16,
+            color: Colors.white.withValues(alpha: isDark ? 0.08 : 0.22),
           ),
           color: lensFill,
           blur: 7.0,
-          refractionIndex: 1.14,
-          refractionWidth: 14.0,
-          dispersion: 1.8,
-          saturation: 1.24,
+          refractionIndex: 1.06,
+          refractionWidth: 6.0,
+          dispersion: 0.6,
+          saturation: 1.18,
           shadow: lge.LiquidGlassShadow(
-            blur: 14.0,
-            opacity: isDark ? 0.24 : 0.07,
+            blur: 12.0,
+            opacity: isDark ? 0.18 : 0.05,
             color: Colors.black,
             cornerRadius: cornerRadius,
           ),
@@ -532,26 +535,34 @@ class LiquidGlassSurface extends StatelessWidget {
       return lens;
     }
 
-    final Color fillTint = Color.alphaBlend(
-      AppTheme.frostedGlassBase(context).withValues(alpha: isDark ? 0.50 : 0.55),
-      colorScheme.surfaceContainerLow.withValues(alpha: isDark ? 0.82 : 0.84),
-    );
+    // Native iOS-style subtle card surface across all non-lens tiers:
+    // a single crisp hairline border + gentle translucent fill with no heavy
+    // glowing white double-bezel.
+    final Color cardFill = isDark
+        ? Color.alphaBlend(
+            Colors.white.withValues(alpha: 0.045),
+            colorScheme.surfaceContainerLow.withValues(alpha: 0.88),
+          )
+        : Color.alphaBlend(
+            Colors.white.withValues(alpha: 0.55),
+            colorScheme.surfaceContainerLow.withValues(alpha: 0.90),
+          );
 
     Widget lite = DecoratedBox(
       decoration: BoxDecoration(
         borderRadius: resolvedRadius,
         border: Border.all(
-          color: colorScheme.outlineVariant.withValues(
-            alpha: isDark ? 0.22 : 0.28,
-          ),
-          width: 0.8,
+          color: isDark
+              ? Colors.white.withValues(alpha: 0.075)
+              : Colors.black.withValues(alpha: 0.055),
+          width: 0.5,
         ),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: isDark ? 0.20 : 0.05),
-            blurRadius: 12,
-            spreadRadius: -2,
-            offset: const Offset(0, 4),
+            color: Colors.black.withValues(alpha: isDark ? 0.14 : 0.035),
+            blurRadius: 10,
+            spreadRadius: -3,
+            offset: const Offset(0, 3),
           ),
         ],
       ),
@@ -560,18 +571,18 @@ class LiquidGlassSurface extends StatelessWidget {
           cornerRadius: cornerRadius,
         ),
         blur: 0.0,
-        color: fillTint,
+        color: cardFill,
         specular: lge.LiquidGlassLight.specular(
           angle: 39,
-          thickness: 3.5,
-          intensity: isDark ? 0.60 : 0.90,
-          color: Colors.white.withValues(alpha: isDark ? 0.35 : 0.90),
+          thickness: 0.9,
+          intensity: isDark ? 0.12 : 0.24,
+          color: Colors.white.withValues(alpha: isDark ? 0.18 : 0.45),
         ),
         glow: lge.LiquidGlassLight.glow(
           angle: 129,
-          thickness: 7.0,
-          intensity: isDark ? 0.28 : 0.45,
-          color: Colors.white.withValues(alpha: isDark ? 0.16 : 0.36),
+          thickness: 1.4,
+          intensity: isDark ? 0.04 : 0.08,
+          color: Colors.white.withValues(alpha: isDark ? 0.06 : 0.16),
         ),
         child: inner,
       ),

@@ -218,11 +218,11 @@ class SongListItem extends StatelessWidget {
       icon: Icon(
         Icons.more_vert,
         color: Theme.of(context).colorScheme.onSurfaceVariant,
-        size: compact ? 18 : 22,
+        size: compact ? 17 : 22,
       ),
       padding: compact ? EdgeInsets.zero : const EdgeInsets.all(8),
       constraints: compact
-          ? const BoxConstraints(minWidth: 28, minHeight: 28)
+          ? const BoxConstraints(minWidth: 26, minHeight: 26)
           : null,
       compact: compact,
       shape: RoundedRectangleBorder(
@@ -284,80 +284,86 @@ class SongListItem extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            AspectRatio(
-              aspectRatio: 16 / 10,
-              child: Stack(
-                fit: StackFit.expand,
-                children: [
-                  CachedCoverImage(
-                    imageUrl: song.coverUrl,
-                    fit: BoxFit.cover,
-                    sizeSuffix: '@640w_400h.webp',
-                    placeholderColor: colorScheme.primaryContainer,
-                  ),
-                  if (song.isCharging)
-                    Positioned(
-                      right: 6,
-                      top: 6,
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 5,
-                          vertical: 2,
-                        ),
-                        decoration: BoxDecoration(
-                          color: colorScheme.error.withValues(alpha: 0.92),
-                          borderRadius: BorderRadius.circular(4),
-                        ),
-                        child: const Text(
-                          '充电专属',
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontSize: 10,
-                            fontWeight: FontWeight.w600,
-                            height: 1.1,
+            ClipRRect(
+              borderRadius: const BorderRadius.vertical(
+                top: Radius.circular(11.5),
+              ),
+              child: AspectRatio(
+                aspectRatio: 16 / 9,
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    CachedCoverImage(
+                      imageUrl: song.coverUrl,
+                      fit: BoxFit.cover,
+                      sizeSuffix: '@640w_360h.webp',
+                      placeholderColor: colorScheme.primaryContainer,
+                    ),
+                    if (song.isCharging)
+                      Positioned(
+                        right: 6,
+                        top: 6,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 5,
+                            vertical: 2,
+                          ),
+                          decoration: BoxDecoration(
+                            color: colorScheme.error.withValues(alpha: 0.92),
+                            borderRadius: BorderRadius.circular(4),
+                          ),
+                          child: const Text(
+                            '充电专属',
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontSize: 10,
+                              fontWeight: FontWeight.w600,
+                              height: 1.1,
+                            ),
                           ),
                         ),
                       ),
-                    ),
-                  if (song.durationSeconds != null && song.durationSeconds! > 0)
-                    Positioned(
-                      right: 6,
-                      bottom: 6,
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 6,
-                          vertical: 2,
-                        ),
-                        decoration: BoxDecoration(
-                          color: Colors.black.withValues(alpha: 0.62),
-                          borderRadius: BorderRadius.circular(4),
-                        ),
-                        child: Text(
-                          _formatDuration(song.durationSeconds!),
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 11,
-                            fontWeight: FontWeight.w500,
-                            fontFeatures: [FontFeature.tabularFigures()],
+                    if (song.durationSeconds != null &&
+                        song.durationSeconds! > 0)
+                      Positioned(
+                        right: 6,
+                        bottom: 6,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 6,
+                            vertical: 2,
+                          ),
+                          decoration: BoxDecoration(
+                            color: Colors.black.withValues(alpha: 0.62),
+                            borderRadius: BorderRadius.circular(4),
+                          ),
+                          child: Text(
+                            _formatDuration(song.durationSeconds!),
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 11,
+                              fontWeight: FontWeight.w500,
+                              fontFeatures: [FontFeature.tabularFigures()],
+                            ),
                           ),
                         ),
                       ),
-                    ),
-                ],
+                  ],
+                ),
               ),
             ),
             Expanded(
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(8, 7, 4, 6),
+                padding: const EdgeInsets.fromLTRB(8, 6, 4, 4),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
                       song.title,
                       style: theme.textTheme.bodyMedium?.copyWith(
-                        fontSize: 13.5,
+                        fontSize: 13.0,
                         fontWeight: FontWeight.w500,
-                        height: 1.25,
+                        height: 1.22,
                       ),
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
@@ -365,20 +371,20 @@ class SongListItem extends StatelessWidget {
                     const Spacer(),
                     if (hasStats)
                       Padding(
-                        padding: const EdgeInsets.only(bottom: 3, right: 4),
+                        padding: const EdgeInsets.only(bottom: 2, right: 4),
                         child: Row(
                           children: [
                             if (song.viewCount != null) ...[
                               Icon(
                                 Icons.play_circle_outline,
-                                size: 13,
+                                size: 12.5,
                                 color: colorScheme.onSurfaceVariant,
                               ),
                               const SizedBox(width: 3),
                               Text(
                                 _formatCount(context, song.viewCount!),
                                 style: TextStyle(
-                                  fontSize: 11.5,
+                                  fontSize: 11,
                                   color: colorScheme.onSurfaceVariant,
                                 ),
                               ),
@@ -387,14 +393,14 @@ class SongListItem extends StatelessWidget {
                             if (song.danmakuCount != null) ...[
                               Icon(
                                 Icons.subtitles_outlined,
-                                size: 13,
+                                size: 12.5,
                                 color: colorScheme.onSurfaceVariant,
                               ),
                               const SizedBox(width: 3),
                               Text(
                                 _formatCount(context, song.danmakuCount!),
                                 style: TextStyle(
-                                  fontSize: 11.5,
+                                  fontSize: 11,
                                   color: colorScheme.onSurfaceVariant,
                                 ),
                               ),
@@ -402,46 +408,49 @@ class SongListItem extends StatelessWidget {
                           ],
                         ),
                       ),
-                    Row(
-                      children: [
-                        if (song.isFollowed == true) ...[
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 4,
-                              vertical: 1,
-                            ),
-                            margin: const EdgeInsets.only(right: 4),
-                            decoration: BoxDecoration(
-                              color: colorScheme.primaryContainer,
-                              borderRadius: BorderRadius.circular(4),
-                            ),
-                            child: Text(
-                              S.of(context).live_badge_followed,
-                              style: TextStyle(
-                                fontSize: 10,
-                                fontWeight: FontWeight.w600,
-                                color: colorScheme.onPrimaryContainer,
+                    SizedBox(
+                      height: 26,
+                      child: Row(
+                        children: [
+                          if (song.isFollowed == true) ...[
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 4,
+                                vertical: 1,
+                              ),
+                              margin: const EdgeInsets.only(right: 4),
+                              decoration: BoxDecoration(
+                                color: colorScheme.primaryContainer,
+                                borderRadius: BorderRadius.circular(4),
+                              ),
+                              child: Text(
+                                S.of(context).live_badge_followed,
+                                style: TextStyle(
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.w600,
+                                  color: colorScheme.onPrimaryContainer,
+                                ),
                               ),
                             ),
+                          ],
+                          Expanded(
+                            child: Text(
+                              song.artist,
+                              style: TextStyle(
+                                color: colorScheme.onSurfaceVariant,
+                                fontSize: 11.5,
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                          SizedBox(
+                            width: 26,
+                            height: 26,
+                            child: _buildPopupMenu(context, compact: true),
                           ),
                         ],
-                        Expanded(
-                          child: Text(
-                            song.artist,
-                            style: TextStyle(
-                              color: colorScheme.onSurfaceVariant,
-                              fontSize: 12,
-                            ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
-                        SizedBox(
-                          width: 28,
-                          height: 28,
-                          child: _buildPopupMenu(context, compact: true),
-                        ),
-                      ],
+                      ),
                     ),
                   ],
                 ),

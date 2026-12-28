@@ -40,6 +40,7 @@ final class MacDesktopBridge: NSObject {
   private let trayChannel: FlutterMethodChannel
   private let mediaChannel: FlutterMethodChannel
   private let lyricsChannel: FlutterMethodChannel
+  private let fileExportChannel: FlutterMethodChannel
 
   private var windowInitialized = false
   private var forceQuitRequested = false
@@ -79,12 +80,56 @@ final class MacDesktopBridge: NSObject {
       name: "com.utopiaxc.utopia.music/desktop_lyrics",
       binaryMessenger: messenger
     )
+    self.fileExportChannel = FlutterMethodChannel(
+      name: "com.utopiaxc.utopia.music/file_export",
+      binaryMessenger: messenger
+    )
     super.init()
 
     windowChannel.setMethodCallHandler(handleWindowCall)
     trayChannel.setMethodCallHandler(handleTrayCall)
     mediaChannel.setMethodCallHandler(handleMediaCall)
     lyricsChannel.setMethodCallHandler(handleLyricsCall)
+    fileExportChannel.setMethodCallHandler(handleFileExportCall)
+  }
+
+  // MARK: - File Export Channel (NSSavePanel)
+  private func handleFileExportCall(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
+    guard call.method == "saveFile" else {
+      result(FlutterMethodNotImplemented)
+      return
+    }
+    guard let args = call.arguments as? [String: Any],
+          let typedData = args["bytes"] as? FlutterStandardTypedData else {
+      result(["status": "error", "message": "Invalid arguments"])
+      return
+    }
+    let fileName = (args["fileName"] as? String) ?? "UtopiaMusic.log"
+    DispatchQueue.main.async { [weak self] in
+      let panel = NSSavePanel()
+      panel.canCreateDirectories = true
+      panel.nameFieldStringValue = fileName
+      if #available(macOS 11.0, *) {
+        panel.allowedContentTypes = []
+      }
+      let finish: (NSApplication.ModalResponse) -> Void = { response in
+        guard response == .OK, let url = panel.url else {
+          result(["status": "cancelled"])
+          return
+        }
+        do {
+          try typedData.data.write(to: url, options: .atomic)
+          result(["status": "saved", "path": url.path])
+        } catch {
+          result(["status": "error", "message": error.localizedDescription])
+        }
+      }
+      if let win = self?.window {
+        panel.beginSheetModal(for: win, completionHandler: finish)
+      } else {
+        finish(panel.runModal())
+      }
+    }
   }
 
   func handleWindowShouldClose() -> Bool {

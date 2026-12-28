@@ -10,7 +10,7 @@ import 'package:utopia_music/layouts/desktop/fluent_full_player.dart';
 import 'package:utopia_music/layouts/desktop/fluent_title_bar.dart';
 import 'package:utopia_music/pages/main/discover/music_player_discover_page.dart';
 import 'package:utopia_music/pages/main/library/downloaded_sheet.dart';
-import 'package:utopia_music/pages/search/search_page.dart';
+import 'package:utopia_music/pages/search/search_overlay.dart';
 import 'package:utopia_music/providers/discover_provider.dart';
 import 'package:utopia_music/providers/player_provider.dart';
 import 'package:utopia_music/providers/settings_provider.dart';
@@ -52,9 +52,9 @@ class DesktopLayout extends StatefulWidget {
 class _DesktopLayoutState extends State<DesktopLayout> {
   bool _isQueueDrawerOpen = false;
   bool _downloadsSelected = false;
-  bool _isSearchOpen = false;
   bool _isRefreshing = false;
   final GlobalKey<DownloadedSheetState> _downloadedKey = GlobalKey();
+  final GlobalKey _searchCapsuleKey = GlobalKey();
 
   /// Desktop tab index: 0 = Discover, 1 = Library, 2 = Downloads, 3 = Settings.
   int get _effectiveDesktopTab {
@@ -81,7 +81,6 @@ class _DesktopLayoutState extends State<DesktopLayout> {
     if (desktopTabIndex == 2) {
       setState(() {
         _downloadsSelected = true;
-        _isSearchOpen = false;
       });
       final playerProvider = Provider.of<PlayerProvider>(
         context,
@@ -95,16 +94,12 @@ class _DesktopLayoutState extends State<DesktopLayout> {
 
     setState(() {
       _downloadsSelected = false;
-      _isSearchOpen = false;
     });
     final mappedMainIndex = desktopTabIndex == 3 ? 2 : desktopTabIndex;
     widget.onItemTapped(mappedMainIndex);
   }
 
   String _resolveTopBarTitle(BuildContext context, int desktopTab) {
-    if (_isSearchOpen) {
-      return S.of(context).common_search;
-    }
     if (desktopTab == 0) {
       final isMusicMode = Provider.of<SettingsProvider>(
         context,
@@ -180,9 +175,11 @@ class _DesktopLayoutState extends State<DesktopLayout> {
     if (playerProvider.isPlayerExpanded) {
       playerProvider.collapsePlayer();
     }
-    setState(() {
-      _isSearchOpen = true;
-    });
+    showSearchOverlay(
+      context,
+      onSongSelected: playerProvider.playSong,
+      originContext: _searchCapsuleKey.currentContext,
+    );
   }
 
   Future<void> _handleRefresh() async {
@@ -222,13 +219,7 @@ class _DesktopLayoutState extends State<DesktopLayout> {
         desktopTab == 0 ||
         desktopTab == 1;
 
-    final Widget activeContent = _isSearchOpen
-        ? SearchPage(
-            embedded: true,
-            onClose: () => setState(() => _isSearchOpen = false),
-            onSongSelected: playerProvider.playSong,
-          )
-        : _downloadsSelected
+    final Widget activeContent = _downloadsSelected
         ? DownloadedSheet(key: _downloadedKey, asPage: true, showAppBar: false)
         : IndexedStack(index: widget.selectedIndex, children: widget.pages);
 
@@ -240,6 +231,7 @@ class _DesktopLayoutState extends State<DesktopLayout> {
           navPosition: navPos,
           onSelectTab: _selectDesktopTab,
           onOpenSearch: _openSearch,
+          searchKey: _searchCapsuleKey,
           onRefresh: _handleRefresh,
           isRefreshing: _isRefreshing,
           desktopLyricsEnabled: settingsProvider.desktopLyricsEnabled,
@@ -258,7 +250,6 @@ class _DesktopLayoutState extends State<DesktopLayout> {
                   onSelectDiscoverCategory: (cat) {
                     setState(() {
                       _downloadsSelected = false;
-                      _isSearchOpen = false;
                     });
                     widget.onSelectDiscoverCategory(cat);
                   },
@@ -266,7 +257,6 @@ class _DesktopLayoutState extends State<DesktopLayout> {
                   onSelectMusicSection: (sec) {
                     setState(() {
                       _downloadsSelected = false;
-                      _isSearchOpen = false;
                     });
                     widget.onSelectMusicSection?.call(sec);
                   },
@@ -351,8 +341,6 @@ class _DesktopLayoutState extends State<DesktopLayout> {
             playerProvider.collapsePlayer();
           } else if (_isQueueDrawerOpen) {
             setState(() => _isQueueDrawerOpen = false);
-          } else if (_isSearchOpen) {
-            setState(() => _isSearchOpen = false);
           }
         },
       },
@@ -367,10 +355,6 @@ class _DesktopLayoutState extends State<DesktopLayout> {
             } else if (_isQueueDrawerOpen) {
               setState(() {
                 _isQueueDrawerOpen = false;
-              });
-            } else if (_isSearchOpen) {
-              setState(() {
-                _isSearchOpen = false;
               });
             }
           },

@@ -15,9 +15,7 @@ import 'package:utopia_music/models/song.dart';
 import 'package:utopia_music/pages/main/settings/fragments/appearance_settings_page.dart';
 import 'package:utopia_music/pages/main/settings/fragments/search_settings_page.dart';
 import 'package:utopia_music/pages/main/settings/settings_page.dart';
-import 'package:utopia_music/pages/search/search_page.dart';
 import 'package:utopia_music/providers/auth_provider.dart';
-import 'package:utopia_music/widgets/fluent/fluent_widgets.dart';
 import 'package:utopia_music/widgets/player/mini_player.dart';
 import 'package:utopia_music/providers/discover_provider.dart';
 import 'package:utopia_music/providers/library_provider.dart';
@@ -125,18 +123,17 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byIcon(Icons.menu), findsOneWidget);
 
-      // Open desktop inline Search and verify Fluent SearchPage stays inside DesktopLayout without mobile MiniPlayer
+      // Open frosted-glass Search overlay and verify it stays over DesktopLayout without mobile MiniPlayer
       await tester.tap(find.text('搜索...'));
       await tester.pumpAndSettle();
-      expect(find.byType(SearchPage), findsOneWidget);
+      expect(find.byType(BackdropFilter), findsOneWidget);
       expect(find.byType(FluentTitleBar), findsOneWidget);
-      expect(find.byType(FluentSegmentedControl<int>), findsOneWidget);
       expect(find.byType(MiniPlayer), findsNothing);
 
-      // Close inline Search via Fluent back icon button
-      await tester.tap(find.byIcon(Icons.arrow_back_rounded));
+      // Close Search overlay via Escape / Cancel
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
       await tester.pumpAndSettle();
-      expect(find.byType(SearchPage), findsNothing);
+      expect(find.byType(BackdropFilter), findsNothing);
 
       // Build DesktopPlayerBar + DesktopPlaylistDrawer directly and verify queue & desktop lyrics toggle
       bool drawerOpen = false;

@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import 'package:utopia_music/connection/video/discover.dart';
 import 'package:utopia_music/models/song.dart';
 import 'package:utopia_music/providers/auth_provider.dart';
+import 'package:utopia_music/utils/scroll_collapse_tracker.dart';
 import 'package:utopia_music/widgets/song_list/song_list.dart';
 import 'package:utopia_music/widgets/login/login_dialog.dart';
 import 'package:utopia_music/generated/l10n.dart';
@@ -10,11 +11,13 @@ import 'package:utopia_music/generated/l10n.dart';
 class FeedFragment extends StatefulWidget {
   final ScrollController scrollController;
   final GlobalKey<RefreshIndicatorState> refreshIndicatorKey;
+  final Widget? headerWidget;
 
   const FeedFragment({
     super.key,
     required this.scrollController,
     required this.refreshIndicatorKey,
+    this.headerWidget,
   });
 
   @override
@@ -98,6 +101,9 @@ class _FeedFragmentState extends State<FeedFragment>
     if (!mounted) return;
 
     if (result['code'] == -101) {
+      setState(() {
+        _hasMore = false;
+      });
       return;
     }
 
@@ -164,7 +170,8 @@ class _FeedFragmentState extends State<FeedFragment>
     return Consumer<AuthProvider>(
       builder: (context, authProvider, child) {
         if (!authProvider.isLoggedIn) {
-          return Center(
+          final double floatingTop = FloatingHeaderInset.of(context);
+          final prompt = Center(
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
@@ -179,10 +186,20 @@ class _FeedFragmentState extends State<FeedFragment>
               ],
             ),
           );
+          if (widget.headerWidget == null) return prompt;
+          return Column(
+            children: [
+              SizedBox(height: floatingTop),
+              widget.headerWidget!,
+              Expanded(child: prompt),
+            ],
+          );
         }
 
+        final double floatingTop = FloatingHeaderInset.of(context);
         return RefreshIndicator(
           key: widget.refreshIndicatorKey,
+          edgeOffset: floatingTop,
           onRefresh: _handleRefresh,
           child: SongList(
             songs: _songs,
@@ -192,6 +209,7 @@ class _FeedFragmentState extends State<FeedFragment>
             hasMore: _hasMore,
             followGlobalStyle: true,
             useCardStyle: true,
+            headerWidget: widget.headerWidget,
           ),
         );
       },

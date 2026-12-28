@@ -14,6 +14,8 @@ constexpr char kTrayChannelName[] = "com.utopiaxc.utopia.music/desktop_tray";
 constexpr char kMediaChannelName[] = "com.utopiaxc.utopia.music/desktop_media";
 constexpr char kLyricsChannelName[] =
     "com.utopiaxc.utopia.music/desktop_lyrics";
+constexpr char kFileExportChannelName[] =
+    "com.utopiaxc.utopia.music/file_export";
 
 constexpr int kLyricsWidth = 820;
 constexpr int kLyricsHeight = 116;
@@ -144,6 +146,7 @@ struct _DesktopBridge {
   FlMethodChannel* tray_channel = nullptr;
   FlMethodChannel* media_channel = nullptr;
   FlMethodChannel* lyrics_channel = nullptr;
+  FlMethodChannel* file_export_channel = nullptr;
 
   bool window_initialized = false;
   bool force_quit = false;
@@ -1040,6 +1043,71 @@ static void HandleLyricsMethodCall(FlMethodChannel*,
   }
 }
 
+static void HandleFileExportMethodCall(FlMethodChannel*,
+                                       FlMethodCall* call,
+                                       gpointer user_data) {
+  auto* bridge = static_cast<DesktopBridge*>(user_data);
+  const gchar* method = fl_method_call_get_name(call);
+  if (g_strcmp0(method, "saveFile") != 0) {
+    fl_method_call_respond_not_implemented(call, nullptr);
+    return;
+  }
+
+  FlValue* args = fl_method_call_get_args(call);
+  if (!args || fl_value_get_type(args) != FL_VALUE_TYPE_MAP) {
+    g_autoptr(FlValue) res = fl_value_new_map();
+    fl_value_set_string_take(res, "status", fl_value_new_string("error"));
+    fl_value_set_string_take(res, "message",
+                             fl_value_new_string("Invalid arguments"));
+    fl_method_call_respond_success(call, res, nullptr);
+    return;
+  }
+
+  std::string file_name = LookupString(args, "fileName");
+  if (file_name.empty()) file_name = "UtopiaMusic.log";
+  FlValue* bytes_val = fl_value_lookup_string(args, "bytes");
+  if (!bytes_val || fl_value_get_type(bytes_val) != FL_VALUE_TYPE_UINT8_LIST) {
+    g_autoptr(FlValue) res = fl_value_new_map();
+    fl_value_set_string_take(res, "status", fl_value_new_string("error"));
+    fl_value_set_string_take(res, "message",
+                             fl_value_new_string("Missing bytes payload"));
+    fl_method_call_respond_success(call, res, nullptr);
+    return;
+  }
+
+  GtkWidget* dialog = gtk_file_chooser_dialog_new(
+      "Save Logs", bridge->window, GTK_FILE_CHOOSER_ACTION_SAVE, "_Cancel",
+      GTK_RESPONSE_CANCEL, "_Save", GTK_RESPONSE_ACCEPT, nullptr);
+  gtk_file_chooser_set_do_overwrite_confirmation(GTK_FILE_CHOOSER(dialog), TRUE);
+  gtk_file_chooser_set_current_name(GTK_FILE_CHOOSER(dialog), file_name.c_str());
+
+  gint resp = gtk_dialog_run(GTK_DIALOG(dialog));
+  g_autoptr(FlValue) res = fl_value_new_map();
+  if (resp == GTK_RESPONSE_ACCEPT) {
+    char* path = gtk_file_chooser_get_filename(GTK_FILE_CHOOSER(dialog));
+    const uint8_t* data = fl_value_get_uint8_list(bytes_val);
+    const size_t len = fl_value_get_length(bytes_val);
+    GError* err = nullptr;
+    if (path &&
+        g_file_set_contents(path, reinterpret_cast<const gchar*>(data),
+                            static_cast<gssize>(len), &err)) {
+      fl_value_set_string_take(res, "status", fl_value_new_string("saved"));
+      fl_value_set_string_take(res, "path", fl_value_new_string(path));
+    } else {
+      fl_value_set_string_take(res, "status", fl_value_new_string("error"));
+      fl_value_set_string_take(
+          res, "message",
+          fl_value_new_string(err ? err->message : "Failed to write file"));
+      if (err) g_error_free(err);
+    }
+    if (path) g_free(path);
+  } else {
+    fl_value_set_string_take(res, "status", fl_value_new_string("cancelled"));
+  }
+  gtk_widget_destroy(dialog);
+  fl_method_call_respond_success(call, res, nullptr);
+}
+
 DesktopBridge* desktop_bridge_new(GtkWindow* window, FlView* view) {
   auto* bridge = new DesktopBridge();
   bridge->window = window;
@@ -1073,6 +1141,11 @@ DesktopBridge* desktop_bridge_new(GtkWindow* window, FlView* view) {
       messenger, kLyricsChannelName, FL_METHOD_CODEC(codec));
   fl_method_channel_set_method_call_handler(
       bridge->lyrics_channel, HandleLyricsMethodCall, bridge, nullptr);
+
+  bridge->file_export_channel = fl_method_channel_new(
+      messenger, kFileExportChannelName, FL_METHOD_CODEC(codec));
+  fl_method_channel_set_method_call_handler(
+      bridge->file_export_channel, HandleFileExportMethodCall, bridge, nullptr);
 
   return bridge;
 }
@@ -1111,5 +1184,6 @@ void desktop_bridge_free(DesktopBridge* bridge) {
   g_clear_object(&bridge->tray_channel);
   g_clear_object(&bridge->media_channel);
   g_clear_object(&bridge->lyrics_channel);
+  g_clear_object(&bridge->file_export_channel);
   delete bridge;
 }

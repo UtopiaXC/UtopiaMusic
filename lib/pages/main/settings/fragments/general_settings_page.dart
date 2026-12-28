@@ -243,9 +243,12 @@ class GeneralSettingsPage extends StatelessWidget {
                         .of(context)
                         .pages_settings_tag_general_development_log_export,
                   ),
-                  trailing: const Icon(Icons.share, size: 20),
+                  trailing: Icon(
+                    isDesktopUi ? Icons.save_alt_rounded : Icons.ios_share_rounded,
+                    size: 20,
+                  ),
                   onTap: () async {
-                    await LogService.instance.exportLogs();
+                    await LogService.instance.exportLogs(context);
                   },
                 ),
               ],

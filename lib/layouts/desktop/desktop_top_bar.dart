@@ -21,6 +21,7 @@ class DesktopTopBar extends StatelessWidget {
   final DesktopNavPosition navPosition;
   final ValueChanged<int> onSelectTab;
   final VoidCallback onOpenSearch;
+  final GlobalKey? searchKey;
   final VoidCallback onRefresh;
   final bool isRefreshing;
   final VoidCallback? onToggleDesktopLyrics;
@@ -33,6 +34,7 @@ class DesktopTopBar extends StatelessWidget {
     required this.navPosition,
     required this.onSelectTab,
     required this.onOpenSearch,
+    this.searchKey,
     required this.onRefresh,
     this.isRefreshing = false,
     this.onToggleDesktopLyrics,
@@ -81,7 +83,10 @@ class DesktopTopBar extends StatelessWidget {
             ),
           ],
           const Spacer(),
-          _SearchCapsule(onTap: onOpenSearch),
+          KeyedSubtree(
+            key: searchKey,
+            child: _SearchCapsule(onTap: onOpenSearch),
+          ),
           const SizedBox(width: 8),
           Tooltip(
             message: '${S.of(context).common_refresh} (F5 / Ctrl+R)',
